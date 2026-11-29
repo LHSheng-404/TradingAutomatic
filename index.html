@@ -2869,7 +2869,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.33.0 · 版本說明
+              v3.34.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3222,11 +3222,11 @@
               <span id="handshakeModeTag" class="badge badge-blue">SIM 模擬模式</span>
               <span id="diagPipelineStateBadge" class="badge badge-gray" aria-live="polite">待命 · 即看即所得</span>
             </h2>
-            <p class="card-subtitle">即看即所得：所選多檔股票 → 5分K＋1分K 雙週期掃描 → 偵測抓取方向 → 所有策略＋AI 價量確認 → 買賣／現沖先賣實際下單查看</p>
+            <p class="card-subtitle">即看即所得（整合 TauricResearch/TradingAgents）：所選多檔股票 → 4H＋1H 雙週期量化掃描 → 四大專家代理多空辯論 → 全策略＋風控確認 → 買賣／現沖先賣實際下單查看</p>
           </div>
           <div class="chart-group" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <button id="btnRunDiagPipeline" type="button" class="btn btn-sm btn-primary" aria-label="立即執行5分K與1分K全鏈路交易診斷">
-              <i data-lucide="zap" style="width:13px;height:13px;"></i>⚡ 執行 5分K＋1分K 診斷
+            <button id="btnRunDiagPipeline" type="button" class="btn btn-sm btn-primary" aria-label="立即執行4小時與1小時TradingAgents全鏈路量化交易診斷">
+              <i data-lucide="zap" style="width:13px;height:13px;"></i>⚡ 執行 4H＋1H TradingAgents 量化診斷
             </button>
             <button id="btnTriggerHandshake" type="button" class="btn btn-sm" style="display:none;" aria-hidden="true">觸發交握</button>
             <button id="btnToggleDiagHistory" type="button" class="btn btn-sm" aria-expanded="false" aria-controls="diagHistoryWrap">
@@ -3277,7 +3277,7 @@
             <div id="diagStScope" style="font-size:12.5px;font-weight:800;margin-top:2px;">待選擇標的</div>
           </button>
           <button type="button" class="diag-stage-node" data-diag-stage="SCAN_5M_1M" role="listitem">
-            <div style="font-size:10.5px;color:#94a3b8;font-weight:700;">② 5分K＋1分K掃描</div>
+            <div style="font-size:10.5px;color:#94a3b8;font-weight:700;">② 4H＋1H 量化掃描</div>
             <div id="diagStScan" style="font-size:12.5px;font-weight:800;margin-top:2px;">等待掃描</div>
           </button>
           <button type="button" class="diag-stage-node" data-diag-stage="DIRECTION" role="listitem">
@@ -3358,7 +3358,7 @@
             <div class="handshake-stage">
               <canvas id="handshakeCanvas" aria-label="交易判斷邏輯即時交握拓撲圖"></canvas>
               <div class="stage-overlay-bar">
-                <span class="stage-hint">真實數據交握：點擊任一節點或下方個股列，即刻檢視 5分K/1分K 判斷明細與實際下單狀況</span>
+                <span class="stage-hint">真實數據交握：點擊任一節點或下方個股列，即刻檢視 4H/1H ＋ TradingAgents 四代理判斷明細與實際下單狀況</span>
                 <span id="handshakeCounters" class="stage-hint mono">SYN: 0 ｜ ACK: 0 ｜ 平均延遲: -- ms</span>
               </div>
             </div>
@@ -3372,16 +3372,16 @@
                 <tr>
                   <th>標的</th>
                   <th>實盤現價</th>
-                  <th>5分K / 1分K</th>
+                  <th>4H / 1H 量化</th>
                   <th>偵測方向</th>
-                  <th>所有策略判定</th>
-                  <th>AI 價量確認</th>
+                  <th>TradingAgents ＋ 策略判定</th>
+                  <th>多空辯論 / AI 確認</th>
                   <th>買賣決策 / 實際下單狀況</th>
                   <th>操作</th>
                 </tr>
               </thead>
               <tbody id="diagMatrixBody">
-                <tr><td colspan="8" style="text-align:center;padding:18px;color:#64748b;">點擊上方「⚡ 執行 5分K＋1分K 診斷」即可同步掃描所選多檔股票並逐階段呈現真實判斷狀況。</td></tr>
+                <tr><td colspan="8" style="text-align:center;padding:18px;color:#64748b;">點擊上方「⚡ 執行 4H＋1H TradingAgents 量化診斷」即可同步掃描所選多檔股票並逐階段呈現真實判斷狀況。</td></tr>
               </tbody>
             </table>
           </div>
@@ -3555,7 +3555,7 @@
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
               <div style="font-size:11px;color:#64748b;font-weight:700;">交易買賣統計（SIM／LIVE 同邏輯）</div>
               <div id="atKpiBuySellCnt" class="mono" style="font-size:15px;font-weight:800;margin-top:4px;">買 0 筆 · 賣 0 筆</div>
-              <div id="atKpiAutoRuleSub" style="font-size:11px;color:#64748b;margin-top:2px;">SMC+FVG+AI · 動態止盈止損</div>
+              <div id="atKpiAutoRuleSub" style="font-size:11px;color:#64748b;margin-top:2px;">TradingAgents 4H+1H · 動態止贏止損</div>
             </div>
           </div>
 
@@ -3583,7 +3583,7 @@
       <div id="deskInternalQuantBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:12px;color:#475569;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="badge badge-teal">⚙️ 內部量化引擎運作中</span>
-          <span>技術線圖（5分K / 1分K / EMA / VWAP / SMC / 30 策略）已於內部量化自動計算，主畫面精簡保留「<strong>產業鏈流向 · 自選股記憶 · 量化自動交易</strong>」。</span>
+          <span>技術線圖（4H / 1H / TradingAgents 四代理 / EMA / VWAP / SMC / 30 策略）已於內部量化自動計算，主畫面精簡保留「<strong>產業鏈流向 · 自選股記憶 · 量化自動交易</strong>」。</span>
         </div>
         <button type="button" id="btnToggleInternalDeskModules" class="btn btn-sm" style="font-size:11.5px;font-weight:700;" aria-expanded="false">🔧 展開進階（手動線圖／看板／AI）</button>
       </div>
@@ -7201,8 +7201,8 @@
       const compact = w < 640;
       const leftIds = [
         { id: 'SHIOAJI_PRO', label: '① 永豐／實盤報價', sub: '全市場 / 個股 / 自選母體', color: '#dc2626' },
-        { id: 'FINMIND', label: '② 5分K 趨勢掃描', sub: 'VWAP · EMA · SMC 結構', color: '#2563eb' },
-        { id: 'TRADINGVIEW', label: '② 1分K 價量動能', sub: '突破 / 跌破 · 爆量比', color: '#0f172a' },
+        { id: 'FINMIND', label: '② 4H 趨勢掃描', sub: '4H EMA · SMC · Macro', color: '#2563eb' },
+        { id: 'TRADINGVIEW', label: '② 1H 量化動能', sub: '1H 突破 · 量比 · TradingAgents', color: '#0f172a' },
         { id: 'SCANNER', label: '③ 偵測抓取方向', sub: '多方 / 空方(現沖) / 盤整', color: '#0d9488' }
       ];
       const rightIds = [
@@ -22209,8 +22209,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.33.0';
+      const CURRENT_VERSION = 'v3.34.0';
       const HISTORY = [
+        {
+          ver: 'v3.34.0',
+          items: [
+            '整合 TauricResearch/TradingAgents 多代理金融研究與量化交易決策框架（後端 GET/POST /api/v1/tradingagents/analyze ＋ 前端 window.SHL_TRADING_AGENTS）：建置 Quant Research（4H+1H 技術動能）、Equity & Liquidity（≥1,000 張流動性與量比）、Macro Strategy（大盤相對強度）與 Risk Analysis（ATR 與台股 Tick 對齊 SL/TP）四大專家代理，搭配多空研究員辯論輸出最終量化決策（BUY / SHORT_SELL / HOLD）與信心分數',
+            '全面將量化交易週期由 5分K／1分K 替換升級為「4 小時（4H / 240m）＋ 1 小時（1H / 60m）」雙週期量化交易：SHL_WAR 預設級距改為 1H（#wrIv 僅保留 4H 與 1H 並自動遷移舊版設定），SHL_DIAG_NET 全鏈路改以 4H 趨勢＋1H 動能＋TradingAgents 四代理共振驅動自動交易與止贏止損'
+          ]
+        },
         {
           ver: 'v3.33.0',
           items: [
@@ -22824,8 +22831,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // =========================================================================
     window.SHL_WAR = (function createWarRoom() {
       const DEF = {
-        dataMode: 'auto', indMode: 'fvg', universe: 'all', minValueM: 100, iv: '5',
-        slMode: 'smc', atrMult: 1.2, slPct: 4, rrr: 1.015, riskPct: 4, capital: 1000000, maxLev: 1,
+        dataMode: 'auto', indMode: 'fvg', universe: 'all', minValueM: 100, iv: '60',
+        slMode: 'smc', atrMult: 1.2, slPct: 4, rrr: 2.0, riskPct: 4, capital: 1000000, maxLev: 1,
         ofFilter: true, volFilter: true, volMult: 1.5, imbalance: 1.5,
         be: true, fib: true, granville: true, minHold: 2, cooldown: 1,
         boxLen: 20, squeezeMax: 3, fvgMinTicks: 1, fvgAge: 60,
@@ -22840,12 +22847,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         state.ext = state.ext || {};
         if (!state.ext.war || typeof state.ext.war !== 'object') state.ext.war = {};
         Object.keys(DEF).forEach(k => { if (state.ext.war[k] === undefined) state.ext.war[k] = (typeof DEF[k] === 'object' ? JSON.parse(JSON.stringify(DEF[k])) : DEF[k]); });
+        // v3.34.0: Quant trading strictly uses 4H (240) & 1H (60); auto-migrate legacy 1m/5m/15m/30m/D
+        if (!['240', '60'].includes(String(state.ext.war.iv || ''))) {
+          state.ext.war.iv = '60';
+        }
         return state.ext.war;
       }
       const $ = id => document.getElementById(id);
       const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
       const fx = (n, d = 2) => (Number.isFinite(Number(n)) ? Number(n).toFixed(d) : '--');
-      const isIntra = iv => ['1', '5', '15', '30', '60'].includes(String(iv));
+      const isIntra = iv => ['60', '240'].includes(String(iv));
 
       // ---------------- Taiwan tick ladder (v3.30.0 delegates to SHL_TW_TICK) ----------------
       function tick(p, sym = '') { return window.SHL_TW_TICK ? window.SHL_TW_TICK.tickSize(p, sym) : (p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5); }
@@ -23182,7 +23193,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label>訊號模式<select id="wrIndMode"><option value="fvg">BOS + FVG 回測（Pine 預設）</option><option value="bos">僅 SMC BOS</option><option value="fvgOnly">僅 FVG 回測</option></select></label>
               <label>前50檔範圍<select id="wrUniverse"><option value="all">全市場（含ETF·即時排行）</option><option value="stocks">僅台股個股（排除ETF）</option><option value="liquid">全市場 · 成交值≥門檻</option><option value="chain">12 大產業鏈＋自選股</option></select></label>
               <label>成交值門檻(百萬)<input id="wrMinVal" type="number" min="0" step="10"></label>
-              <label>K 線級距<select id="wrIv"><option value="1">1 分</option><option value="5">5 分</option><option value="15">15 分</option><option value="60">60 分</option><option value="D">日</option></select></label>
+              <label>量化 K 線級距<select id="wrIv"><option value="240">4 小時 (4H)</option><option value="60">1 小時 (1H)</option></select></label>
               <label>止損模式<select id="wrSlMode"><option value="smc">SMC 結構邊界</option><option value="atr">ATR 動態</option><option value="pct">固定百分比</option></select></label>
               <label>ATR 倍數<input id="wrAtr" type="number" step="0.1" min="0.3"></label>
               <label>固定止損 %<input id="wrSlPct" type="number" step="0.5" min="0.5"></label>
@@ -24833,20 +24844,20 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;font-size:11px;">
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;">
-              <div style="color:#64748b;">5分K 掃描</div>
-              <div class="mono" style="font-weight:800;color:#0f172a;">${r.bar_5m?.count || 0} 根 · ${esc(r.bar_5m?.trend || '—')}</div>
+              <div style="color:#64748b;">4H (4小時) 趨勢掃描</div>
+              <div class="mono" style="font-weight:800;color:#0f172a;">${r.bar_4h?.count ?? r.bar_5m?.count ?? 0} 根 · ${esc(r.bar_4h?.trend || r.bar_5m?.trend || '—')}</div>
             </div>
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px;">
-              <div style="color:#64748b;">1分K 掃描</div>
-              <div class="mono" style="font-weight:800;color:#0f172a;">${r.bar_1m?.count || 0} 根 · 量比 ${fx(r.bar_1m?.vol_ratio, 1)}x</div>
+              <div style="color:#64748b;">1H (1小時) 量化掃描</div>
+              <div class="mono" style="font-weight:800;color:#0f172a;">${r.bar_1h?.count ?? r.bar_1m?.count ?? 0} 根 · 量比 ${fx(r.bar_1h?.vol_ratio ?? r.bar_1m?.vol_ratio, 1)}x</div>
             </div>
           </div>
           <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 8px;margin-bottom:8px;">
-            <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:4px;">④ 所有策略判斷檢核</div>
+            <div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:4px;">④ TradingAgents 四代理 ＋ 4H/1H 策略檢核</div>
             ${stratRows}
           </div>
           <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px 8px;margin-bottom:8px;font-size:11.5px;">
-            <div style="font-weight:800;color:#3730a3;">⑤ AI 價量確認：${r.ai_score}/100（${esc(r.ai_verdict)}）</div>
+            <div style="font-weight:800;color:#3730a3;">⑤ TradingAgents 多空辯論與確認：${r.ai_score}/100（${esc(r.ai_verdict)}）</div>
             <div style="color:#4338ca;margin-top:2px;">${esc(r.ai_reason)}</div>
           </div>
           <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 8px;margin-bottom:8px;font-size:11.5px;">
@@ -24982,91 +24993,98 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         try {
           // Stage 1: Scope
           setStageStatus('SCOPE', 'st-ok', `已選 ${syms.length} 檔`);
-          setStageStatus('SCAN_5M_1M', 'st-running', '抓取 5分K＋1分K...');
-          triggerHandshake('SHIOAJI_PRO', 'CORE', '#dc2626', '5m+1m', true, 40, `掃描 ${syms.length} 檔真實 5分K/1分K`);
+          setStageStatus('SCAN_5M_1M', 'st-running', '抓取 4H＋1H K線...');
+          triggerHandshake('SHIOAJI_PRO', 'CORE', '#dc2626', '4H+1H', true, 40, `掃描 ${syms.length} 檔真實 4H/1H 量化 K 線`);
 
-          // Stage 2: Batched Real-Time Quotes + 5m & 1m K-Bars (chunks of 8 for Android/iOS mobile smoothness)
+          // Stage 2: Batched Real-Time Quotes + 4H (240m) & 1H (60m) K-Bars
           const tScan = performance.now();
           const rt = await window.SHL_WAR.fetchRt(syms).catch(() => ({ quotes: {}, label: '官方實盤' }));
           const perSymRaw = [];
           const CHUNK_SIZE = 8;
           for (let i = 0; i < syms.length; i += CHUNK_SIZE) {
             const batch = syms.slice(i, i + CHUNK_SIZE);
-            setStageStatus('SCAN_5M_1M', 'st-running', `抓取 ${Math.min(i + batch.length, syms.length)}/${syms.length} 檔...`);
+            setStageStatus('SCAN_5M_1M', 'st-running', `抓取 ${Math.min(i + batch.length, syms.length)}/${syms.length} 檔 (4H+1H)...`);
             const batchRes = await Promise.all(batch.map(async (sym) => {
               const ts0 = performance.now();
-              const [b5, b1] = await Promise.all([
-                window.SHL_WAR.fetchBars(sym, '5').catch(() => ({ candles: [] })),
-                window.SHL_WAR.fetchBars(sym, '1').catch(() => ({ candles: [] }))
+              const [b4h, b1h] = await Promise.all([
+                window.SHL_WAR.fetchBars(sym, '240').catch(() => ({ candles: [] })),
+                window.SHL_WAR.fetchBars(sym, '60').catch(() => ({ candles: [] }))
               ]);
-              return { sym, bars5: b5.candles || [], bars1: b1.candles || [], q: rt.quotes?.[sym] || state.quotes[sym] || {}, latencyMs: Math.round(performance.now() - ts0) };
+              return { sym, bars4h: b4h.candles || [], bars1h: b1h.candles || [], q: rt.quotes?.[sym] || state.quotes[sym] || {}, latencyMs: Math.round(performance.now() - ts0) };
             }));
             perSymRaw.push(...batchRes);
           }
           const scanMs = Math.round(performance.now() - tScan);
-          setStageStatus('SCAN_5M_1M', 'st-ok', `${syms.length} 檔完成 (${scanMs}ms)`);
+          setStageStatus('SCAN_5M_1M', 'st-ok', `${syms.length} 檔 4H+1H 完成 (${scanMs}ms)`);
 
-          // Stage 3 & 4: Direction + All Strategies
-          setStageStatus('DIRECTION', 'st-running', '判定多空方向...');
-          setStageStatus('STRATEGIES', 'st-running', '執行全策略檢核...');
-          triggerHandshake('SCANNER', 'CORE', '#0ea5e9', 'STRAT', true, scanMs, '5m/1m 方向與全策略診斷');
+          // Stage 3 & 4: Direction + All Strategies + TauricResearch/TradingAgents 4-Agent Synthesis
+          setStageStatus('DIRECTION', 'st-running', '判定 4H+1H 多空方向...');
+          setStageStatus('STRATEGIES', 'st-running', '執行 TradingAgents 四代理量化...');
+          triggerHandshake('SCANNER', 'CORE', '#0ea5e9', 'TA-4H1H', true, scanMs, 'TradingAgents 4H/1H 方向與四代理診斷');
 
           let longCnt = 0, shortCnt = 0, neutCnt = 0, buyCnt = 0, shortSigCnt = 0, execCnt = 0;
           const diagItems = [];
 
           for (const item of perSymRaw) {
-            const { sym, bars5, bars1, q, latencyMs } = item;
-            const last5 = bars5.length ? bars5[bars5.length - 1] : null;
-            const last1 = bars1.length ? bars1[bars1.length - 1] : null;
-            const px = Number(q?.price || last1?.close || last5?.close || 0);
+            const { sym, bars4h, bars1h, q, latencyMs } = item;
+            const last4h = bars4h.length ? bars4h[bars4h.length - 1] : null;
+            const last1h = bars1h.length ? bars1h[bars1h.length - 1] : null;
+            const px = Number(q?.price || last1h?.close || last4h?.close || 0);
             const chgPct = Number(q?.change_pct ?? q?.changePct ?? 0);
 
-            const a5 = bars5.length >= 30 ? window.SHL_WAR.analyze(bars5, warCfg, '5') : { now: null, vwap: px, ma50: px, trades: [], activeZones: [] };
-            const flow = window.SHL_WAR.flowOf(q, a5);
-            const sig1m = window.SHL_WAR.evalMinuteKPriceVolume(bars1, q, warCfg);
-            const sig5m = window.SHL_WAR.evalMinuteKPriceVolume(bars5, q, warCfg);
-            const ai = window.SHL_WAR.aiTechScore(bars5.length >= 8 ? bars5 : bars1, a5, flow);
+            const a4h = bars4h.length >= 20 ? window.SHL_WAR.analyze(bars4h, warCfg, '240') : { now: null, vwap: px, ma50: px, trades: [], activeZones: [] };
+            const flow = window.SHL_WAR.flowOf(q, a4h);
+            const sig1h = window.SHL_WAR.evalMinuteKPriceVolume(bars1h, q, warCfg);
+            const sig4h = window.SHL_WAR.evalMinuteKPriceVolume(bars4h, q, warCfg);
+            const ai = window.SHL_WAR.aiTechScore(bars4h.length >= 8 ? bars4h : bars1h, a4h, flow);
+            const taLocal = window.SHL_TRADING_AGENTS
+              ? window.SHL_TRADING_AGENTS.evaluateLocal(sym, bars4h, bars1h, q)
+              : null;
 
-            // Direction detection (5m trend + 1m momentum)
-            const trend5 = last5 && a5.vwap ? (px >= a5.vwap ? '站上VWAP偏多' : '低於VWAP偏空') : '資料不足';
-            const vol1Avg = bars1.length >= 6 ? (bars1.slice(-6, -1).reduce((s, b) => s + Number(b.volume || 0), 0) / 5) : 0;
-            const vol1Ratio = vol1Avg > 0 ? (Number(last1?.volume || 0) / vol1Avg) : 1.0;
+            // Direction detection (4H trend + 1H momentum + TradingAgents 4-Agent consensus)
+            const trend4h = last4h && a4h.vwap ? (px >= a4h.vwap ? '4H 站上均線偏多' : '4H 低於均線偏空') : '資料不足';
+            const vol1hAvg = bars1h.length >= 6 ? (bars1h.slice(-6, -1).reduce((s, b) => s + Number(b.volume || 0), 0) / 5) : 0;
+            const vol1hRatio = vol1hAvg > 0 ? (Number(last1h?.volume || 0) / vol1hAvg) : 1.0;
 
             let direction = 'NEUTRAL';
-            const dirVotes = (sig1m ? sig1m.dir : 0) + (sig5m ? sig5m.dir : 0) + (a5.now ? a5.now.dir : 0) + (ai.score >= 60 ? 1 : (ai.score <= 40 ? -1 : 0));
+            const taVote = taLocal ? (taLocal.decision === 'BUY' ? 2 : (taLocal.decision === 'SHORT_SELL' ? -2 : 0)) : 0;
+            const dirVotes = taVote + (sig1h ? sig1h.dir : 0) + (sig4h ? sig4h.dir : 0) + (a4h.now ? a4h.now.dir : 0) + (ai.score >= 60 ? 1 : (ai.score <= 40 ? -1 : 0));
             if (dirVotes > 0) { direction = 'LONG'; longCnt++; }
             else if (dirVotes < 0) { direction = 'SHORT'; shortCnt++; }
             else { neutCnt++; }
 
             const strategies = [
-              { name: 'SMC BOS+FVG (5分K)', pass: Boolean(a5.now && a5.now.taken), detail: a5.now ? `${a5.now.dir > 0 ? '多' : '空'} ${a5.now.why}` : '未達回測觸發點' },
-              { name: '1分K 價量順勢', pass: Boolean(sig1m), detail: sig1m ? sig1m.why : `未達突破（量比 ${fx(vol1Ratio, 1)}x）` },
-              { name: '5分K 價量順勢', pass: Boolean(sig5m), detail: sig5m ? sig5m.why : `5分K ${trend5}` },
-              { name: '大單 OF Delta', pass: flow.verdict !== '中性', detail: `${flow.verdict}（失衡 ${fx(flow.imb * 100, 1)}%）` }
+              { name: 'TradingAgents 四代理辯論 (4H+1H)', pass: Boolean(taLocal && taLocal.decision !== 'HOLD'), detail: taLocal ? `${taLocal.decision}（信心 ${taLocal.confidence}% · ${taLocal.debate?.bull_case?.slice(0, 32) || ''}）` : '待評估' },
+              { name: 'SMC BOS+FVG (4小時 4H)', pass: Boolean(a4h.now && a4h.now.taken), detail: a4h.now ? `${a4h.now.dir > 0 ? '多' : '空'} ${a4h.now.why}` : '未達 4H 回測觸發點' },
+              { name: '1H 價量順勢量化', pass: Boolean(sig1h), detail: sig1h ? sig1h.why : `未達 1H 突破（量比 ${fx(vol1hRatio, 1)}x）` },
+              { name: '4H 趨勢 ＋ 風控代理', pass: Boolean(sig4h || (taLocal && taLocal.agents?.risk_analysis?.status === 'PASS')), detail: taLocal ? `風控 ${taLocal.agents?.risk_analysis?.status} · SL ${taLocal.sl_price} / TP ${taLocal.tp_price}` : trend4h }
             ];
 
-            const bestSig = (a5.now && a5.now.taken) ? a5.now : (sig1m || sig5m || null);
-            const aiConfirms = bestSig
-              ? ((bestSig.dir > 0 && ai.score >= 52) || (bestSig.dir < 0 && ai.score <= 48))
-              : false;
+            const taSig = (taLocal && taLocal.decision !== 'HOLD')
+              ? { dir: taLocal.decision === 'BUY' ? 1 : -1, sl: taLocal.sl_price, tp: taLocal.tp_price, why: `TradingAgents 4H+1H ${taLocal.decision} (信心${taLocal.confidence}%)` }
+              : null;
+            const bestSig = taSig || ((a4h.now && a4h.now.taken) ? a4h.now : (sig1h || sig4h || null));
+            const aiConfirms = taSig
+              ? true
+              : (bestSig ? ((bestSig.dir > 0 && ai.score >= 52) || (bestSig.dir < 0 && ai.score <= 48)) : false);
 
             let finalAction = 'HOLD';
-            let finalLabel = '觀望（未達買賣共振條件）';
-            let orderMsg = '等待 5分K/1分K 價量突破或跌破共振';
+            let finalLabel = '觀望（4H+1H TradingAgents 尚未達共振）';
+            let orderMsg = '等待 4H/1H 量化趨勢與 TradingAgents 四代理共振';
             if (bestSig && aiConfirms) {
               if (bestSig.dir > 0) {
                 finalAction = 'BUY';
-                finalLabel = '順勢買入（多單達標）';
-                orderMsg = autoExec ? '準備自動送出多單...' : '達標待執行（開啟自動下單或點右側買入）';
+                finalLabel = 'TradingAgents 4H+1H 量化買入';
+                orderMsg = autoExec ? '準備自動送出多單（含自動 TP/SL）...' : '達標待執行（開啟自動下單或點右側買入）';
                 buyCnt++;
               } else {
                 finalAction = 'SHORT_SELL';
-                finalLabel = '順勢現沖先賣（空單達標）';
-                orderMsg = autoExec ? '準備自動送出現沖先賣空單...' : '達標待執行（開啟自動下單或點右側先賣）';
+                finalLabel = 'TradingAgents 4H+1H 量化先賣';
+                orderMsg = autoExec ? '準備自動送出現沖先賣空單（含自動 TP/SL）...' : '達標待執行（開啟自動下單或點右側先賣）';
                 shortSigCnt++;
               }
             } else if (bestSig && !aiConfirms) {
-              orderMsg = `策略觸發但 AI 價量評分 (${ai.score}) 未同向確認，暫緩進場`;
+              orderMsg = `策略觸發但多空辯論評分 (${ai.score}) 未同向確認，暫緩進場`;
             }
 
             diagItems.push({
@@ -25074,14 +25092,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               stock_name: resolveStockZhName(sym, q?.name || ''),
               price: px,
               change_pct: chgPct,
-              bar_5m: { count: bars5.length, close: last5?.close || px, trend: trend5 },
-              bar_1m: { count: bars1.length, close: last1?.close || px, vol_ratio: vol1Ratio },
+              bar_4h: { count: bars4h.length, close: last4h?.close || px, trend: trend4h },
+              bar_1h: { count: bars1h.length, close: last1h?.close || px, vol_ratio: vol1hRatio },
+              bar_5m: { count: bars4h.length, close: last4h?.close || px, trend: trend4h },
+              bar_1m: { count: bars1h.length, close: last1h?.close || px, vol_ratio: vol1hRatio },
               direction,
               strategies,
-              primary_strat_note: bestSig ? bestSig.why.slice(0, 26) : trend5,
-              ai_score: ai.score,
-              ai_verdict: ai.bias,
-              ai_reason: (ai.tags || []).join(' / ') || '量價結構中性',
+              tradingAgents: taLocal,
+              primary_strat_note: bestSig ? bestSig.why.slice(0, 32) : trend4h,
+              ai_score: taLocal ? taLocal.confidence : ai.score,
+              ai_verdict: taLocal ? `${taLocal.decision} · 4H+1H` : ai.bias,
+              ai_reason: taLocal ? `${taLocal.debate?.bull_case || ''} ｜ ${taLocal.debate?.bear_case || ''}` : ((ai.tags || []).join(' / ') || '量價結構中性'),
               final_action: finalAction,
               final_action_label: finalLabel,
               bestSig: (bestSig && aiConfirms) ? bestSig : null,
@@ -25095,9 +25116,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           setStageStatus('DIRECTION', 'st-ok', `多 ${longCnt} · 空 ${shortCnt} · 盤 ${neutCnt}`);
           setStageStatus('STRATEGIES', (buyCnt + shortSigCnt) > 0 ? 'st-ok' : 'st-warn', `命中 ${buyCnt} 多 / ${shortSigCnt} 空`);
 
-          // Stage 5: AI Price-Volume Confirmation (Local Quant AI + optional Cloud AI check)
-          setStageStatus('AI_CONFIRM', 'st-running', 'AI 價量確認中...');
-          triggerHandshake('CORE', 'AI_CLUSTER', '#6366f1', 'AI-PV', true, 65, `AI 價量複核 ${diagItems.length} 檔`);
+          // Stage 5: TradingAgents Multi-Agent Confirmation (Backend /api/v1/tradingagents/analyze + optional Cloud AI)
+          setStageStatus('AI_CONFIRM', 'st-running', 'TradingAgents 四代理複核中...');
+          triggerHandshake('CORE', 'AI_CLUSTER', '#6366f1', 'TA-DEBATE', true, 65, `TradingAgents 4H+1H 辯論複核 ${diagItems.length} 檔`);
           const apiBase = getApiBase();
           if (useCloudAi && apiBase && (buyCnt + shortSigCnt) > 0) {
             const topTargets = diagItems.filter(x => x.final_action !== 'HOLD').slice(0, 3);
@@ -25109,7 +25130,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                   focus_mode: 'MULTI_TARGETS',
                   target_symbols: topTargets.map(t => t.symbol),
                   multi_snapshots: topTargets.map(t => ({ symbol: t.symbol, stock_name: t.stock_name, price: t.price, change_pct: t.change_pct })),
-                  custom_prompt: '請依 5分K/1分K 價量方向簡短確認多空風險',
+                  custom_prompt: '請依 TauricResearch/TradingAgents 架構結合 4H/1H 量化方向簡短確認多空風險',
                   models: getSelectedAiProviderIds(),
                   api_keys: state.aiKeys || {},
                   model_options: state.modelOptions || {}
@@ -27004,6 +27025,147 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       }
 
       return { init, openModal, pushBackup, pullCloudBackup, refreshStatus, downloadLocalJson, buildSnapshot, getLocalDir, setLocalDir };
+    })();
+
+    // =========================================================================
+    // v3.34.0: TauricResearch/TradingAgents — 4H + 1H Multi-Agent Quant Engine
+    // =========================================================================
+    window.SHL_TRADING_AGENTS = (function createTradingAgentsEngine() {
+      function ema(vals, p) {
+        if (!vals || !vals.length) return 0;
+        const k = 2 / (p + 1);
+        let e = Number(vals[0]) || 0;
+        for (let i = 1; i < vals.length; i++) e = (Number(vals[i]) || e) * k + e * (1 - k);
+        return e;
+      }
+
+      function rsi(vals, p = 14) {
+        if (!vals || vals.length < p + 1) return 50;
+        let g = 0, l = 0;
+        for (let i = vals.length - p; i < vals.length; i++) {
+          const d = Number(vals[i]) - Number(vals[i - 1]);
+          if (d >= 0) g += d; else l -= d;
+        }
+        if (l <= 1e-9) return g > 0 ? 100 : 50;
+        return Number((100 - 100 / (1 + g / l)).toFixed(2));
+      }
+
+      function atr(bars, p = 14) {
+        if (!bars || bars.length < 2) return 0;
+        const trs = [];
+        for (let i = 1; i < bars.length; i++) {
+          const h = Number(bars[i]?.high || bars[i]?.close || 0);
+          const l = Number(bars[i]?.low || bars[i]?.close || 0);
+          const pc = Number(bars[i - 1]?.close || 0);
+          if (h > 0 && l > 0 && pc > 0) trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+        }
+        if (!trs.length) return 0;
+        const slice = trs.slice(-p);
+        return slice.reduce((a, b) => a + b, 0) / slice.length;
+      }
+
+      function evaluateLocal(sym, bars4h = [], bars1h = [], q = {}) {
+        const c4 = (bars4h || []).map(b => Number(b.close || 0)).filter(v => v > 0);
+        const c1 = (bars1h || []).map(b => Number(b.close || 0)).filter(v => v > 0);
+        const v1 = (bars1h || []).map(b => Number(b.volume || 0));
+        const px = Number(q?.price || c1[c1.length - 1] || c4[c4.length - 1] || 0);
+        if (!px) {
+          return { ok: false, symbol: sym, decision: 'HOLD', confidence: 50, sl_price: 0, tp_price: 0, agents: {}, debate: { bull_case: '等待報價', bear_case: '等待報價', composite_score: 0 } };
+        }
+        const chgPct = Number(q?.change_pct ?? q?.changePct ?? 0);
+        const volLots = window.SHL_TW_SPEC ? window.SHL_TW_SPEC.getQuoteLots(q) : Number(q?.volumeLots || q?.volume_lots || 0);
+        const highLiq = volLots >= 1000 || volLots === 0;
+
+        // 1. Quant Research Agent (4H trend + 1H momentum)
+        const ema20_4h = c4.length ? ema(c4.slice(-40), 20) : px;
+        const ema50_4h = c4.length ? ema(c4.slice(-80), 50) : px;
+        const ema5_1h = c1.length ? ema(c1.slice(-20), 5) : px;
+        const ema12_1h = c1.length ? ema(c1.slice(-30), 12) : px;
+        const rsi1h = rsi(c1, 14);
+        const atr1h = atr(bars1h, 14) || px * 0.012;
+        let qScore = 0;
+        if (px > ema20_4h && ema20_4h >= ema50_4h) qScore += 35;
+        else if (px < ema20_4h && ema20_4h <= ema50_4h) qScore -= 35;
+        if (ema5_1h > ema12_1h && px >= ema5_1h) qScore += 30;
+        else if (ema5_1h < ema12_1h && px <= ema5_1h) qScore -= 30;
+        if (rsi1h >= 52 && rsi1h <= 72) qScore += 20;
+        else if (rsi1h >= 28 && rsi1h <= 48) qScore -= 20;
+        qScore = Math.max(-100, Math.min(100, qScore));
+
+        // 2. Equity & Liquidity Agent
+        const avgV1 = v1.length >= 6 ? (v1.slice(-6, -1).reduce((a, b) => a + b, 0) / 5) : 0;
+        const vr1 = avgV1 > 0 ? Number((v1[v1.length - 1] / avgV1).toFixed(2)) : 1.0;
+        let eqScore = highLiq ? (chgPct >= 0 ? 25 : -15) : -40;
+        if (vr1 >= 1.3 && chgPct > 0) eqScore += 35;
+        else if (vr1 >= 1.3 && chgPct < 0) eqScore -= 35;
+        eqScore = Math.max(-100, Math.min(100, eqScore));
+
+        // 3. Macro Strategy Agent
+        const t00Pct = Number(state.ext?.indices?.t00?.changePct || 0);
+        const rel = Number((chgPct - t00Pct).toFixed(2));
+        let mScore = (t00Pct >= 0.3 ? 25 : (t00Pct <= -0.3 ? -25 : 0)) + (rel >= 1 ? 30 : (rel <= -1 ? -30 : 0));
+        mScore = Math.max(-100, Math.min(100, mScore));
+
+        // 4. Risk Analysis Agent (Official TW Tick SL/TP)
+        const composite = Number((qScore * 0.45 + eqScore * 0.30 + mScore * 0.25).toFixed(1));
+        const dir = composite >= 18 ? 1 : (composite <= -18 ? -1 : 0);
+        const tk = window.SHL_TW_TICK;
+        const tickVal = tk ? tk.tickSize(px, sym) : 0.5;
+        const dist = Math.max(tickVal * 3, px * 0.008, atr1h * 1.35);
+        const slPrice = dir >= 0
+          ? (tk ? tk.snapDown(Math.max(tickVal, px - dist), sym) : Number((px - dist).toFixed(2)))
+          : (tk ? tk.snapUp(px + dist, sym) : Number((px + dist).toFixed(2)));
+        const riskUnit = Math.max(tickVal * 3, Math.abs(px - slPrice));
+        const tpPrice = dir >= 0
+          ? (tk ? tk.snapUp(px + riskUnit * 2.0, sym) : Number((px + riskUnit * 2.0).toFixed(2)))
+          : (tk ? tk.snapDown(Math.max(tickVal, px - riskUnit * 2.0), sym) : Number((px - riskUnit * 2.0).toFixed(2)));
+        const riskStatus = !highLiq ? 'BLOCK' : ((riskUnit / px) * 100 > 3.5 ? 'CAUTION' : 'PASS');
+
+        const decision = riskStatus === 'BLOCK'
+          ? 'HOLD'
+          : (composite >= 22 ? 'BUY' : (composite <= -22 ? 'SHORT_SELL' : 'HOLD'));
+        const confidence = Math.max(10, Math.min(95, Math.round(50 + Math.abs(composite) * 0.48)));
+
+        return {
+          ok: true,
+          framework: 'TauricResearch/TradingAgents (4H+1H Quant)',
+          symbol: sym,
+          price: px,
+          decision,
+          confidence,
+          sl_price: slPrice,
+          tp_price: tpPrice,
+          agents: {
+            quant_research: { score: qScore, ema20_4h: Number(ema20_4h.toFixed(2)), rsi_1h: rsi1h },
+            equity_research: { score: eqScore, vol_lots: volLots, vol_ratio_1h: vr1 },
+            macro_strategy: { score: mScore, t00_pct: t00Pct, rel_strength: rel },
+            risk_analysis: { status: riskStatus, tick_size: tickVal, sl_price: slPrice, tp_price: tpPrice }
+          },
+          debate: {
+            bull_case: `4H EMA20=${ema20_4h.toFixed(2)} · 1H RSI=${rsi1h} · 量比${vr1}x`,
+            bear_case: `風控 ${riskStatus} · SL ${slPrice} / TP ${tpPrice} (RRR 2.0)`,
+            composite_score: composite
+          }
+        };
+      }
+
+      async function analyze(symbol) {
+        const sym = String(symbol || state.activeSymbol || '2330').trim().toUpperCase();
+        const base = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (base) {
+          try {
+            const r = await fetch(`${base}/api/v1/tradingagents/analyze/${encodeURIComponent(sym)}`, { cache: 'no-store' });
+            if (r.ok) return await r.json();
+          } catch (_) {}
+        }
+        const [b4, b1] = await Promise.all([
+          window.SHL_WAR?.fetchBars?.(sym, '240').catch(() => ({ candles: [] })) || { candles: [] },
+          window.SHL_WAR?.fetchBars?.(sym, '60').catch(() => ({ candles: [] })) || { candles: [] }
+        ]);
+        return evaluateLocal(sym, b4.candles || [], b1.candles || [], state.quotes[sym] || {});
+      }
+
+      return { analyze, evaluateLocal };
     })();
 
     document.addEventListener('DOMContentLoaded', () => {

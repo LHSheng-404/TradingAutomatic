@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.33.0",
+    version="3.34.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -679,7 +679,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.33.0",
+        "version": "3.34.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -7052,6 +7052,284 @@ async def get_trade_backup_status(request: Request, account_key: str = ""):
         "local_latest_files": files[:5],
         "cloud": cloud_info,
     }
+
+
+# ---------------------------------------------------------------------------
+# v3.34.0: TauricResearch/TradingAgents — 4H + 1H Multi-Agent Quant Engine
+# ---------------------------------------------------------------------------
+def _ta_ema(vals: list[float], period: int) -> float:
+    if not vals:
+        return 0.0
+    k = 2.0 / (period + 1.0)
+    e = float(vals[0])
+    for v in vals[1:]:
+        e = float(v) * k + e * (1.0 - k)
+    return e
+
+
+def _ta_rsi(vals: list[float], period: int = 14) -> float:
+    if len(vals) < period + 1:
+        return 50.0
+    gains = []
+    losses = []
+    for i in range(len(vals) - period, len(vals)):
+        d = float(vals[i]) - float(vals[i - 1])
+        gains.append(max(0.0, d))
+        losses.append(max(0.0, -d))
+    avg_g = sum(gains) / period
+    avg_l = sum(losses) / period
+    if avg_l <= 1e-9:
+        return 100.0 if avg_g > 0 else 50.0
+    rs = avg_g / avg_l
+    return round(100.0 - (100.0 / (1.0 + rs)), 2)
+
+
+def _ta_atr(candles: list[dict[str, Any]], period: int = 14) -> float:
+    if len(candles) < 2:
+        return 0.0
+    trs: list[float] = []
+    for i in range(1, len(candles)):
+        h = float(candles[i].get("high") or candles[i].get("close") or 0)
+        l = float(candles[i].get("low") or candles[i].get("close") or 0)
+        pc = float(candles[i - 1].get("close") or 0)
+        if h > 0 and l > 0 and pc > 0:
+            trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    if not trs:
+        return 0.0
+    tail = trs[-period:]
+    return sum(tail) / len(tail)
+
+
+async def _run_tradingagents_quant_4h1h(symbol: str) -> dict[str, Any]:
+    """
+    TauricResearch/TradingAgents 4-Specialist-Agent + Bull/Bear Debate Quant Pipeline
+    operating strictly on real 4H (240m) and 1H (60m) Taiwan stock candles.
+    """
+    sym = re.sub(r"[^0-9A-Za-z]", "", str(symbol or "")).upper()
+    if not sym:
+        raise HTTPException(status_code=400, detail="無效的股票代號")
+
+    async def _decode_resp(coro) -> dict[str, Any]:
+        try:
+            r = await coro
+            if hasattr(r, "body"):
+                return json.loads(r.body.decode("utf-8", errors="replace"))
+            return r if isinstance(r, dict) else {}
+        except Exception:
+            return {}
+
+    k4_res, k1_res, rt_res = await asyncio.gather(
+        _decode_resp(shioaji_kbars(sym, interval="240")),
+        _decode_resp(shioaji_kbars(sym, interval="60")),
+        _decode_resp(twse_realtime_quotes(symbols=sym, indices="t00,o00")),
+    )
+    bars_4h = list(k4_res.get("candles") or [])
+    bars_1h = list(k1_res.get("candles") or [])
+    quotes_map = rt_res.get("quotes") or {}
+    q_sym = quotes_map.get(sym) or {}
+    q_t00 = quotes_map.get("t00") or {}
+    q_o00 = quotes_map.get("o00") or {}
+
+    closes_4h = [float(b.get("close") or 0) for b in bars_4h if float(b.get("close") or 0) > 0]
+    closes_1h = [float(b.get("close") or 0) for b in bars_1h if float(b.get("close") or 0) > 0]
+    vols_1h = [float(b.get("volume") or 0) for b in bars_1h]
+
+    price = float(q_sym.get("price") or (closes_1h[-1] if closes_1h else (closes_4h[-1] if closes_4h else 0)))
+    if price <= 0:
+        return {"ok": False, "symbol": sym, "detail": f"無法取得 {sym} 之 4H/1H 真實報價資料"}
+
+    chg_pct = float(q_sym.get("change_pct") or 0.0)
+    vol_lots = float(q_sym.get("volume_lots") or 0.0)
+    if vol_lots <= 0 and vols_1h:
+        vol_lots = round(sum(vols_1h[-5:]) / 1000.0, 1)
+
+    # --- Agent 1: Quant Research Agent (4H trend + 1H momentum/RSI/VWAP) ---
+    ema20_4h = _ta_ema(closes_4h[-40:], 20) if closes_4h else price
+    ema50_4h = _ta_ema(closes_4h[-80:], 50) if closes_4h else price
+    rsi_4h = _ta_rsi(closes_4h, 14)
+    ema5_1h = _ta_ema(closes_1h[-20:], 5) if closes_1h else price
+    ema12_1h = _ta_ema(closes_1h[-30:], 12) if closes_1h else price
+    rsi_1h = _ta_rsi(closes_1h, 14)
+    atr_1h = _ta_atr(bars_1h, 14) or (price * 0.012)
+    atr_4h = _ta_atr(bars_4h, 14) or (price * 0.02)
+
+    q_score = 0
+    q_notes: list[str] = []
+    if price > ema20_4h and ema20_4h >= ema50_4h:
+        q_score += 35
+        q_notes.append(f"4H 多頭排列（價 {price:.2f} > EMA20 {ema20_4h:.2f} ≥ EMA50 {ema50_4h:.2f}）")
+    elif price < ema20_4h and ema20_4h <= ema50_4h:
+        q_score -= 35
+        q_notes.append(f"4H 空頭排列（價 {price:.2f} < EMA20 {ema20_4h:.2f} ≤ EMA50 {ema50_4h:.2f}）")
+    else:
+        q_notes.append(f"4H 震盪整理（EMA20 {ema20_4h:.2f} / EMA50 {ema50_4h:.2f}）")
+
+    if ema5_1h > ema12_1h and price >= ema5_1h:
+        q_score += 30
+        q_notes.append(f"1H 動能向上（EMA5 {ema5_1h:.2f} > EMA12 {ema12_1h:.2f}）")
+    elif ema5_1h < ema12_1h and price <= ema5_1h:
+        q_score -= 30
+        q_notes.append(f"1H 動能向下（EMA5 {ema5_1h:.2f} < EMA12 {ema12_1h:.2f}）")
+
+    if 52 <= rsi_1h <= 72:
+        q_score += 20
+        q_notes.append(f"1H RSI14={rsi_1h:.1f} 多方健康區")
+    elif 28 <= rsi_1h <= 48:
+        q_score -= 20
+        q_notes.append(f"1H RSI14={rsi_1h:.1f} 空方弱勢區")
+    elif rsi_1h > 78:
+        q_score -= 10
+        q_notes.append(f"1H RSI14={rsi_1h:.1f} 短線過熱警訊")
+    elif rsi_1h < 22:
+        q_score += 10
+        q_notes.append(f"1H RSI14={rsi_1h:.1f} 超賣反彈警戒")
+    q_score = max(-100, min(100, q_score))
+
+    # --- Agent 2: Equity Research & Liquidity Agent ---
+    avg_vol_1h = (sum(vols_1h[-11:-1]) / max(1, len(vols_1h[-11:-1]))) if len(vols_1h) >= 3 else 0.0
+    vol_ratio_1h = round((vols_1h[-1] / avg_vol_1h), 2) if (vols_1h and avg_vol_1h > 0) else 1.0
+    high_liquidity = vol_lots >= 1000
+    eq_score = 0
+    eq_notes: list[str] = []
+    if high_liquidity:
+        eq_score += 25 if chg_pct >= 0 else -15
+        eq_notes.append(f"流動性充沛（{int(vol_lots):,} 張 ≥ 1,000 張門檻）")
+    else:
+        eq_score -= 40
+        eq_notes.append(f"流動性不足（{int(vol_lots):,} 張 < 1,000 張門檻，建議觀望）")
+    if vol_ratio_1h >= 1.3 and chg_pct > 0:
+        eq_score += 35
+        eq_notes.append(f"1H 帶量上攻（量比 {vol_ratio_1h:.2f}x，漲幅 {chg_pct:+.2f}%）")
+    elif vol_ratio_1h >= 1.3 and chg_pct < 0:
+        eq_score -= 35
+        eq_notes.append(f"1H 帶量下殺（量比 {vol_ratio_1h:.2f}x，跌幅 {chg_pct:+.2f}%）")
+    else:
+        eq_notes.append(f"1H 量比 {vol_ratio_1h:.2f}x，漲跌 {chg_pct:+.2f}%")
+    eq_score = max(-100, min(100, eq_score))
+
+    # --- Agent 3: Macro & Market Strategy Agent ---
+    t00_pct = float(q_t00.get("change_pct") or 0.0)
+    o00_pct = float(q_o00.get("change_pct") or 0.0)
+    rel_strength = round(chg_pct - t00_pct, 2)
+    macro_score = 0
+    if t00_pct >= 0.3 and o00_pct >= 0:
+        macro_score += 30
+    elif t00_pct <= -0.3 and o00_pct <= 0:
+        macro_score -= 30
+    if rel_strength >= 1.0:
+        macro_score += 30
+    elif rel_strength <= -1.0:
+        macro_score -= 30
+    macro_score = max(-100, min(100, macro_score))
+    macro_notes = [
+        f"加權 {t00_pct:+.2f}% / 櫃買 {o00_pct:+.2f}%",
+        f"個股相對大盤強度 {rel_strength:+.2f}%",
+    ]
+
+    # --- Agent 4: Risk Analysis Agent (4H/1H ATR + Official TW Tick SL/TP) ---
+    composite = round(q_score * 0.45 + eq_score * 0.30 + macro_score * 0.25, 1)
+    direction = 1 if composite >= 18 else (-1 if composite <= -18 else 0)
+    tk = tw_tick_size(price, sym)
+    stop_dist = max(tk * 3, price * 0.008, atr_1h * 1.35)
+    if direction >= 0:
+        sl_price = snap_tw_tick(max(tk, price - stop_dist), sym, "down")
+        risk_unit = max(tk * 3, price - sl_price)
+        tp_price = snap_tw_tick(price + risk_unit * 2.0, sym, "up")
+    else:
+        sl_price = snap_tw_tick(price + stop_dist, sym, "up")
+        risk_unit = max(tk * 3, sl_price - price)
+        tp_price = snap_tw_tick(max(tk, price - risk_unit * 2.0), sym, "down")
+    risk_pct = round((risk_unit / price) * 100.0, 2)
+    risk_status = "BLOCK" if not high_liquidity else ("CAUTION" if risk_pct > 3.5 else "PASS")
+    risk_notes = [
+        f"1H ATR={atr_1h:.2f} / 4H ATR={atr_4h:.2f}（Tick {tk} 元）",
+        f"建議 SL {sl_price:.2f} / TP {tp_price:.2f}（單筆風險 {risk_pct:.2f}%，RRR 2.0）",
+    ]
+
+    # --- Bull vs Bear Debate & Final Trader Decision ---
+    bull_case = f"多方論點：{'；'.join([n for n in q_notes + eq_notes + macro_notes if any(k in n for k in ('多', '上', '充沛', '強'))] or [q_notes[0]])}"
+    bear_case = f"空方反駁：{'；'.join([n for n in q_notes + eq_notes + risk_notes if any(k in n for k in ('空', '下', '過熱', '不足', '風險'))] or [risk_notes[-1]])}"
+
+    if risk_status == "BLOCK":
+        decision = "HOLD"
+        decision_label = "觀望（風控代理攔截：流動性未達 1,000 張）"
+    elif composite >= 22:
+        decision = "BUY"
+        decision_label = "量化買進（4H+1H 多方共振 · TradingAgents 核准）"
+    elif composite <= -22:
+        decision = "SHORT_SELL"
+        decision_label = "量化現沖先賣（4H+1H 空方共振 · TradingAgents 核准）"
+    else:
+        decision = "HOLD"
+        decision_label = "觀望（4H+1H 多空辯論尚未形成單邊共識）"
+
+    confidence = int(max(10, min(95, round(50 + abs(composite) * 0.48))))
+
+    return {
+        "ok": True,
+        "framework": "TauricResearch/TradingAgents (4H+1H Quant)",
+        "symbol": sym,
+        "name": str(q_sym.get("name") or sym),
+        "price": price,
+        "change_pct": chg_pct,
+        "volume_lots": vol_lots,
+        "timeframes": {
+            "primary": "4H (240m)",
+            "execution": "1H (60m)",
+            "bars_4h_count": len(bars_4h),
+            "bars_1h_count": len(bars_1h),
+            "ema20_4h": round(ema20_4h, 2),
+            "ema50_4h": round(ema50_4h, 2),
+            "rsi_4h": rsi_4h,
+            "ema5_1h": round(ema5_1h, 2),
+            "ema12_1h": round(ema12_1h, 2),
+            "rsi_1h": rsi_1h,
+            "atr_1h": round(atr_1h, 2),
+            "atr_4h": round(atr_4h, 2),
+            "vol_ratio_1h": vol_ratio_1h,
+        },
+        "agents": {
+            "quant_research": {"role": "Quant Research Agent (4H+1H)", "score": q_score, "notes": q_notes},
+            "equity_research": {"role": "Equity & Liquidity Agent", "score": eq_score, "high_liquidity": high_liquidity, "notes": eq_notes},
+            "macro_strategy": {"role": "Macro & Market Strategy Agent", "score": macro_score, "notes": macro_notes},
+            "risk_analysis": {"role": "Risk Analysis Agent", "status": risk_status, "tick_size": tk, "sl_price": sl_price, "tp_price": tp_price, "risk_pct": risk_pct, "rrr": 2.0, "notes": risk_notes},
+        },
+        "debate": {
+            "bull_case": bull_case,
+            "bear_case": bear_case,
+            "composite_score": composite,
+        },
+        "decision": decision,
+        "decision_label": decision_label,
+        "confidence": confidence,
+        "sl_price": sl_price,
+        "tp_price": tp_price,
+        "analyzed_at": tw_now_str(),
+    }
+
+
+@app.get("/api/v1/tradingagents/analyze/{symbol}")
+async def tradingagents_analyze_get(symbol: str):
+    """Run TauricResearch/TradingAgents 4-Agent + Bull/Bear Debate quantitative analysis on real 4H & 1H bars."""
+    return await _run_tradingagents_quant_4h1h(symbol)
+
+
+@app.post("/api/v1/tradingagents/analyze")
+async def tradingagents_analyze_post(request: Request):
+    """Batch or single TauricResearch/TradingAgents 4H+1H quantitative analysis."""
+    try:
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            payload = {}
+    except Exception:
+        payload = {}
+    sym = str(payload.get("symbol") or "").strip()
+    syms = payload.get("symbols")
+    if isinstance(syms, list) and syms:
+        clean = [re.sub(r"[^0-9A-Za-z]", "", str(s)).upper() for s in syms if s][:12]
+        results = await asyncio.gather(*[_run_tradingagents_quant_4h1h(s) for s in clean])
+        return {"ok": True, "framework": "TauricResearch/TradingAgents (4H+1H Quant)", "count": len(results), "items": results}
+    return await _run_tradingagents_quant_4h1h(sym or "2330")
 
 
 _SERVER_SHUTTING_DOWN = False

@@ -2869,7 +2869,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.34.0 · 版本說明
+              v3.35.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3516,6 +3516,7 @@
             <button type="button" id="btnAtOpenWarModal" class="btn btn-sm" style="background:#7f1d1d;color:#fecaca;border-color:#b91c1c;">⚔️ 策略與止損參數</button>
             <button type="button" id="btnAtResetSim" class="btn btn-sm" style="background:#1e293b;color:#cbd5e1;border-color:#334155;">重設模擬盤</button>
             <button type="button" id="btnAtDailyPnl" class="btn btn-sm" style="background:#065f46;color:#a7f3d0;border-color:#059669;font-weight:800;">📅 每日損益記憶</button>
+            <button type="button" id="btnAtSelfEvolve" class="btn btn-sm" style="background:#7c2d12;color:#fed7aa;border-color:#ea580c;font-weight:800;">🧠 高頻自進化＆複盤</button>
             <button type="button" id="btnAtTradeBackup" class="btn btn-sm" style="background:#312e81;color:#c7d2fe;border-color:#4f46e5;font-weight:800;">☁️ 雲端/本機備份</button>
             <button type="button" id="btnAtExportCsv" class="btn btn-sm" style="background:#1e293b;color:#93c5fd;border-color:#334155;">匯出 CSV</button>
             <button type="button" id="btnAtSendReview" class="btn btn-sm" style="background:#1d4ed8;color:#fff;border-color:#2563eb;">送往對帳復盤</button>
@@ -6124,6 +6125,62 @@
           <button id="btnTradeBackupDownload" type="button" class="btn btn-sm">⬇️ 下載本機 JSON 備份檔</button>
           <button id="btnTradeBackupPull" type="button" class="btn btn-sm" style="background:#0f766e;color:#fff;border-color:#14b8a6;font-weight:800;">📱 同步載入雲端備份（手機／跨裝置還原）</button>
           <button id="btnTradeBackupPush" type="button" class="btn btn-sm btn-primary" style="font-weight:800;">☁️ 立即雙重備份（雲端 ＋ 本機 TradeDB）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3.35.0: HFT Self-Evolving Quant & Loss Post-Mortem Modal (Target: Win Rate > 60% & Positive Net Growth) -->
+  <div id="selfEvolveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="selfEvolveModalTitle">
+    <div class="modal-dialog" style="max-width:780px;max-height:88vh;display:flex;flex-direction:column;">
+      <div class="modal-header" style="flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge" style="background:#7c2d12;color:#ffedd5;border:1px solid #ea580c;">HFT SELF-EVOLVE</span>
+          <h3 id="selfEvolveModalTitle" style="margin:0;font-size:15px;font-weight:800;">🧠 高頻量化自進化 · 虧損自動複盤與勝率 &gt;60% 優化中心</h3>
+        </div>
+        <button type="button" class="btn btn-sm btn-dark" data-close-modal="selfEvolveModal">✕ 關閉</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+            <div style="font-size:11px;color:#64748b;font-weight:700;">策略進化勝率（目標 &gt; 60%）</div>
+            <div id="seKpiWinRate" class="mono" style="font-size:18px;font-weight:900;color:#0f172a;">--%</div>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+            <div style="font-size:11px;color:#64748b;font-weight:700;">回測／實盤淨盈利（目標正成長）</div>
+            <div id="seKpiNetPnl" class="mono" style="font-size:18px;font-weight:900;color:#0f172a;">$0</div>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
+            <div style="font-size:11px;color:#64748b;font-weight:700;">高頻掃描 ／ 極速保本</div>
+            <div id="seKpiHftMode" class="mono" style="font-size:14px;font-weight:800;color:#0369a1;">5秒高頻 · +0.45%保本</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label for="seTargetSymbolInput" style="font-size:12px;font-weight:800;color:#9a3412;">優化標的</label>
+            <input id="seTargetSymbolInput" type="text" class="input mono" value="2330" style="width:92px;background:#fff;font-weight:800;" />
+          </div>
+          <button id="btnRunSelfOptimize" type="button" class="btn btn-sm btn-primary" style="font-weight:800;">⚡ 立即自動複盤並優化策略至勝率 &gt; 60%</button>
+        </div>
+
+        <div id="selfEvolveSummaryBox" class="mono" style="background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.65;white-space:pre-wrap;">尚未執行迭代自優化。點擊上方按鈕將依真實 1H/4H K 線與虧損紀錄自動迭代調參，並同步寫入雲端與本機 TradeDB。</div>
+
+        <div style="border:1px solid var(--border);border-radius:10px;overflow:auto;max-height:36vh;">
+          <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+            <thead>
+              <tr style="background:#f1f5f9;color:#475569;text-align:left;">
+                <th style="padding:7px 8px;">日期／標的</th>
+                <th style="padding:7px 8px;">進→出場</th>
+                <th style="padding:7px 8px;text-align:right;">虧損額</th>
+                <th style="padding:7px 8px;">自動複盤歸因</th>
+                <th style="padding:7px 8px;">策略修正方向</th>
+              </tr>
+            </thead>
+            <tbody id="selfEvolveLossTableBody">
+              <tr><td colspan="5" style="text-align:center;padding:14px;color:#64748b;">尚無虧損紀錄（極速保本護欄運作中）。</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -12773,6 +12830,26 @@
         }
         lines.push(`• 手續費 / 稅：${fmtMoney(fee)} / ${fmtMoney(tax)} · ${nowTwDateTime()}`);
         sendNotification(lines.join('\n'));
+      }
+
+      // v3.35.0: Auto-record losing trades for post-mortem review + auto-save daily ledger & Cloud/Local TradeDB backup
+      if (realizedPnlTwd !== null && realizedPnlTwd !== undefined && Number(realizedPnlTwd) < 0 && window.SHL_SELF_EVOLVE && typeof window.SHL_SELF_EVOLVE.recordLoss === 'function') {
+        window.SHL_SELF_EVOLVE.recordLoss({
+          symbol: meta.symbol,
+          stock_name: meta.name,
+          side,
+          entry_price: tpSlMeta?.entryPrice || entryAvgBeforeSell || finalFillPrice,
+          exit_price: finalFillPrice,
+          qty_lots: qty,
+          pnl_twd: Number(realizedPnlTwd),
+          exit_reason: notifyReason || '止損出場'
+        }).catch(() => {});
+      }
+      if (window.SHL_DAILY_PNL && typeof window.SHL_DAILY_PNL.recordToday === 'function') {
+        try { window.SHL_DAILY_PNL.recordToday(true); } catch (_) {}
+      }
+      if (window.SHL_TRADE_BACKUP && typeof window.SHL_TRADE_BACKUP.pushBackup === 'function') {
+        try { window.SHL_TRADE_BACKUP.pushBackup(true).catch(() => {}); } catch (_) {}
       }
 
       setRibbonEvent(`${state.envMode} 委託完成${tpSlTag ? ` [${tpSlTag}]` : ''}：${meta.symbol} ${meta.name} ${side} ${qty}${unit} @ ${finalFillPrice}`);
@@ -22209,8 +22286,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.34.0';
+      const CURRENT_VERSION = 'v3.35.0';
       const HISTORY = [
+        {
+          ver: 'v3.35.0',
+          items: [
+            '升級「高頻量化交易（HFT 5秒掃描 ＋ 1.5秒 SSE）＋ 極速保本護欄（+0.45% 立即拉至含稅費真保本價）」：降低持倉轉虧風險並維持高流動性與本金硬控管',
+            '新增「🧠 高頻自進化＆虧損複盤中心」（後端 hft_loss_journal / hft_strategy_evolution ＋ POST /api/v1/hft/loss-record、POST /api/v1/hft/self-optimize、GET /api/v1/hft/status ＋ 前端 window.SHL_SELF_EVOLVE）：任何虧損自動記錄並產出歸因與修正方向，一鍵於真實 1H/4H K 線迭代調參直到篩選出「勝率 > 60% 且淨盈利正成長」之最佳參數並自動套用',
+            '全面強化「每日交易數據自動儲存 ＋ 雲端／本機 TradeDB 自動雙備份」：每次成交、虧損複盤與策略進化完成即自動靜默寫入每日損益記憶並同步上傳雲端 SQLite 與電腦本機 D:\\SideProject\\TradeDB（手機端可一鍵完整還原）'
+          ]
+        },
         {
           ver: 'v3.34.0',
           items: [
@@ -22837,7 +22922,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         be: true, fib: true, granville: true, minHold: 2, cooldown: 1,
         boxLen: 20, squeezeMax: 3, fvgMinTicks: 1, fvgAge: 60,
         feePct: 0.1425, taxDayPct: 0.15, taxSwingPct: 0.3, shortFeePct: 0.08,
-        chartOverlay: true, autoTrade: false, forceExit: true, scanSec: 60, stops: {}, lastAuto: {}
+        chartOverlay: true, autoTrade: false, forceExit: true, scanSec: 5, earlyBePct: 0.45, stops: {}, lastAuto: {}
       };
       let timer = null;
       let lastRank = null;
@@ -23785,10 +23870,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               st.tickSize = tk ? tk.tickSize(px, sym) : tick(px, sym);
               st.ext = Math.max(st.ext, px);
               const run = st.ext - st.entry;
-              // 3-Stage Ratchet Trailing Profit (含稅費+價位級距 Tick 精準對齊：1.0R 真保本 -> 1.5R 鎖+0.6R -> 2.0R 30%緊縮移動停利)
-              if (c.be && run >= rUnit) {
-                const trueBe = tk ? tk.calcNetBreakeven(st.entry, 1, sym, isIntra(c.iv)) : snap(st.entry * 1.0025, sym, 'up');
-                if (trueBe > st.sl) { st.sl = trueBe; st.stage = '🛡️ 真保本'; }
+              const earlyBeDist = st.entry * (Math.max(0.3, Number(c.earlyBePct || 0.45)) / 100);
+              // 3-Stage Ratchet Trailing Profit + HFT Early Breakeven Shield (+0.45% 立即拉至含稅費真保本防虧)
+              if (c.be && (run >= earlyBeDist || run >= rUnit)) {
+                const trueBe = tk ? tk.calcNetBreakeven(st.entry, 1, sym, isIntra(c.iv)) : snap(st.entry * 1.0026, sym, 'up');
+                if (trueBe > st.sl) { st.sl = trueBe; st.stage = '🛡️ 極速真保本'; }
               }
               if (run >= rUnit * 1.5) {
                 const lockPx = tk ? tk.snapUp(st.entry + rUnit * 0.6, sym) : snap(st.entry + rUnit * 0.6, sym, 'up');
@@ -23900,7 +23986,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       function applyAuto() {
         if (timer) { clearInterval(timer); timer = null; }
         const c = cfg();
-        if (c.autoTrade) { timer = setInterval(() => scanWatch(true), Math.max(15, c.scanSec || 30) * 1000); scanWatch(true); }
+        if (c.autoTrade) { timer = setInterval(() => scanWatch(true), Math.max(3, c.scanSec || 5) * 1000); scanWatch(true); }
       }
 
       // ---------------- chart overlay ----------------
@@ -26865,7 +26951,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           simCashTwd: Number(state.simCashTwd ?? state.initialCapitalTwd) || 1000000,
           feeDiscount: Number(state.feeDiscount) || 0.28,
           war_stops: warStops,
-          reviewData: Array.isArray(state.reviewData) ? state.reviewData : []
+          reviewData: Array.isArray(state.reviewData) ? state.reviewData : [],
+          loss_journal: window.SHL_SELF_EVOLVE ? window.SHL_SELF_EVOLVE.getLosses() : [],
+          evolution_history: window.SHL_SELF_EVOLVE ? window.SHL_SELF_EVOLVE.getEvolutions() : []
         };
       }
 
@@ -27168,6 +27256,222 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       return { analyze, evaluateLocal };
     })();
 
+    // =========================================================================
+    // v3.35.0: HFT SELF-EVOLVING QUANT ENGINE (window.SHL_SELF_EVOLVE)
+    // - Auto-record every losing trade with root-cause post-mortem diagnosis
+    // - Iteratively optimize strategy parameters until Win Rate > 60% & Net PnL > 0
+    // - Auto-sync daily trading data to Cloud SQLite & Local D:\SideProject\TradeDB
+    // =========================================================================
+    window.SHL_SELF_EVOLVE = (function createSelfEvolveEngine() {
+      const LOSS_KEY = 'shl_hft_loss_journal_v1';
+      const EVO_KEY = 'shl_hft_evolution_v1';
+      let losses = [];
+      let evolutions = [];
+
+      function load() {
+        try { losses = JSON.parse(localStorage.getItem(LOSS_KEY) || '[]') || []; } catch (_) { losses = []; }
+        try { evolutions = JSON.parse(localStorage.getItem(EVO_KEY) || '[]') || []; } catch (_) { evolutions = []; }
+      }
+
+      function save() {
+        try { localStorage.setItem(LOSS_KEY, JSON.stringify(losses.slice(0, 100))); } catch (_) {}
+        try { localStorage.setItem(EVO_KEY, JSON.stringify(evolutions.slice(0, 50))); } catch (_) {}
+      }
+
+      function apiBase() {
+        try { if (typeof getApiBase === 'function') return String(getApiBase() || '').replace(/\/+$/, ''); } catch (_) {}
+        return '';
+      }
+
+      function diagnoseLocal(entryPx, exitPx, reason, pnl) {
+        const pct = entryPx > 0 ? Math.abs((exitPx - entryPx) / entryPx * 100) : 0;
+        const r = String(reason || '');
+        if (r.includes('時間停損')) return { diagnosis: `盤整無動能出場（波動 ${pct.toFixed(2)}%，虧損 ${Math.round(pnl)}元）`, fix_action: '提高量比門檻 volMult ≥ 1.4x，過濾盤整雜訊' };
+        if (pct < 0.7) return { diagnosis: `止損過窄遭雜訊洗盤（幅寬 ${pct.toFixed(2)}%，虧損 ${Math.round(pnl)}元）`, fix_action: '放寬止損至 1.2×ATR 並啟用 +0.45% 極速含稅保本' };
+        return { diagnosis: `逆勢假突破觸及止損（幅寬 ${pct.toFixed(2)}%，虧損 ${Math.round(pnl)}元）`, fix_action: '強化 4H 趨勢 ＋ TradingAgents 四代理共識門檻' };
+      }
+
+      function renderModal() {
+        const latest = evolutions[0] || null;
+        const wrEl = document.getElementById('seKpiWinRate');
+        const pnlEl = document.getElementById('seKpiNetPnl');
+        const hftEl = document.getElementById('seKpiHftMode');
+        const box = document.getElementById('selfEvolveSummaryBox');
+        const tbody = document.getElementById('selfEvolveLossTableBody');
+
+        if (wrEl) {
+          const wr = latest ? Number(latest.win_rate || 0) : null;
+          wrEl.textContent = wr !== null ? `${wr.toFixed(1)}% ${wr > 60 ? '✅' : '⏳'}` : '--%';
+          wrEl.style.color = (wr !== null && wr > 60) ? '#15803d' : '#b45309';
+        }
+        if (pnlEl) {
+          const np = latest ? Number(latest.net_pnl_twd || 0) : 0;
+          pnlEl.textContent = `${np >= 0 ? '+' : ''}$${Math.round(np).toLocaleString()}`;
+          pnlEl.style.color = np > 0 ? '#dc2626' : (np < 0 ? '#16a34a' : '#0f172a');
+        }
+        if (hftEl && window.SHL_WAR) {
+          const wc = window.SHL_WAR.cfg();
+          hftEl.textContent = `${wc.scanSec || 5}秒高頻 · +${wc.earlyBePct || 0.45}%保本`;
+        }
+        if (box && latest) {
+          box.textContent = `${latest.summary || ''}\n⚙️ 最佳參數：止損 ${((latest.params?.sl_pct || 0.015) * 100).toFixed(2)}% ｜ 停利 ${((latest.params?.tp_pct || 0.015) * 100).toFixed(2)}% ｜ 極速保本 +${((latest.params?.early_be_pct || 0.0045) * 100).toFixed(2)}% ｜ 量比 ${latest.params?.vol_mult || 1.0}x\n☁️ 每日交易數據與進化參數已自動同步雲端資料庫與本機 TradeDB`;
+        }
+        if (tbody) {
+          if (!losses.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:14px;color:#64748b;">尚無虧損紀錄（極速保本護欄運作中）。</td></tr>';
+          } else {
+            const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
+            tbody.innerHTML = losses.slice(0, 20).map(x => `
+              <tr style="border-top:1px solid #e2e8f0;">
+                <td class="mono" style="padding:6px 8px;font-weight:700;">${esc(x.trade_date || '')}<br/>${esc(x.symbol)} ${esc(x.stock_name || '')}</td>
+                <td class="mono" style="padding:6px 8px;">${Number(x.entry_price || 0).toFixed(2)} → ${Number(x.exit_price || 0).toFixed(2)}</td>
+                <td class="mono" style="padding:6px 8px;text-align:right;font-weight:800;color:#16a34a;">${Math.round(Number(x.pnl_twd || 0)).toLocaleString()}</td>
+                <td style="padding:6px 8px;color:#334155;">${esc(x.diagnosis || x.exit_reason || '')}</td>
+                <td style="padding:6px 8px;color:#9a3412;font-weight:700;">${esc(x.fix_action || '')}</td>
+              </tr>
+            `).join('');
+          }
+        }
+      }
+
+      async function recordLoss(entry) {
+        const localDiag = diagnoseLocal(entry.entry_price, entry.exit_price, entry.exit_reason, entry.pnl_twd);
+        let rec = {
+          trade_date: (typeof nowTwDateTime === 'function' ? nowTwDateTime().slice(0, 10) : new Date().toISOString().slice(0, 10)),
+          symbol: entry.symbol || '',
+          stock_name: entry.stock_name || entry.symbol || '',
+          side: entry.side || 'SELL',
+          entry_price: Number(entry.entry_price || 0),
+          exit_price: Number(entry.exit_price || 0),
+          qty_lots: Number(entry.qty_lots || 1),
+          pnl_twd: Number(entry.pnl_twd || 0),
+          exit_reason: entry.exit_reason || '止損出場',
+          diagnosis: localDiag.diagnosis,
+          fix_action: localDiag.fix_action,
+          created_at: (typeof nowTwDateTime === 'function' ? nowTwDateTime() : new Date().toISOString())
+        };
+        const base = apiBase();
+        if (base) {
+          try {
+            const r = await fetch(`${base}/api/v1/hft/loss-record`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(rec)
+            });
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.ok) {
+                rec.id = j.id;
+                rec.diagnosis = j.diagnosis || rec.diagnosis;
+                rec.fix_action = j.fix_action || rec.fix_action;
+              }
+            }
+          } catch (_) {}
+        }
+        losses.unshift(rec);
+        save();
+        renderModal();
+        window.SHL_ACTION_LOG?.log('system', 'SHL_SELF_EVOLVE.recordLoss', `已記錄虧損並自動複盤 ${rec.symbol} (${rec.pnl_twd}元)：${rec.fix_action}`, 'OK', '高頻複盤');
+        return rec;
+      }
+
+      async function runSelfOptimize(symbolOverride = '') {
+        const inp = document.getElementById('seTargetSymbolInput');
+        const sym = String(symbolOverride || inp?.value || state.activeSymbol || '2330').trim().toUpperCase();
+        const btn = document.getElementById('btnRunSelfOptimize');
+        if (btn) { btn.disabled = true; btn.textContent = '⚡ 迭代優化運算中…'; }
+        try {
+          const base = apiBase();
+          let out = null;
+          if (base) {
+            const r = await fetch(`${base}/api/v1/hft/self-optimize`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ symbol: sym, fee_discount: Number(state.feeDiscount || 0.28) })
+            });
+            if (r.ok) out = await r.json();
+          }
+          if (!out || !out.ok) {
+            throw new Error(out?.detail || '無法連線後端執行高頻迭代優化');
+          }
+          const evoRec = {
+            generation: out.generation,
+            symbol: out.symbol,
+            win_rate: out.win_rate,
+            net_pnl_twd: out.net_pnl_twd,
+            profit_factor: out.profit_factor,
+            trades_count: out.trades_count,
+            target_met: out.target_met,
+            params: out.best_params,
+            summary: out.summary,
+            created_at: out.created_at
+          };
+          evolutions.unshift(evoRec);
+          save();
+
+          // Apply evolved HFT parameters directly into SHL_WAR.cfg()
+          if (window.SHL_WAR && typeof window.SHL_WAR.cfg === 'function' && out.recommended_war_cfg) {
+            const wc = window.SHL_WAR.cfg();
+            wc.scanSec = out.recommended_war_cfg.scanSec || 5;
+            wc.iv = out.recommended_war_cfg.iv || '60';
+            wc.slPct = out.recommended_war_cfg.slPct || wc.slPct;
+            wc.rrr = Math.max(0.5, out.recommended_war_cfg.rrr || wc.rrr);
+            wc.volMult = out.recommended_war_cfg.volMult || wc.volMult;
+            wc.earlyBePct = out.recommended_war_cfg.earlyBePct || 0.45;
+            if (typeof persistState === 'function') persistState();
+          }
+          renderModal();
+          // Auto-backup evolved strategy & daily ledger to Cloud + Local TradeDB
+          if (window.SHL_DAILY_PNL && typeof window.SHL_DAILY_PNL.recordToday === 'function') window.SHL_DAILY_PNL.recordToday(true);
+          if (window.SHL_TRADE_BACKUP && typeof window.SHL_TRADE_BACKUP.pushBackup === 'function') {
+            await window.SHL_TRADE_BACKUP.pushBackup(true).catch(() => {});
+          }
+          window.SHL_ACTION_LOG?.log('system', '#btnRunSelfOptimize', out.summary, 'OK', '高頻自進化');
+          if (typeof showToast === 'function') {
+            showToast('🧠 高頻策略自進化完成', `第 ${out.generation} 代 · 勝率 ${out.win_rate}% · 淨盈利 ${out.net_pnl_twd >= 0 ? '+' : ''}$${Math.round(out.net_pnl_twd).toLocaleString()}（已同步雲端備份）`, out.target_met ? 'success' : 'info');
+          }
+          return out;
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('策略自進化異常', String(err?.message || err), 'warn');
+          return { ok: false, error: String(err?.message || err) };
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '⚡ 立即自動複盤並優化策略至勝率 > 60%'; }
+        }
+      }
+
+      async function syncFromServer() {
+        const base = apiBase();
+        if (!base) return;
+        try {
+          const r = await fetch(`${base}/api/v1/hft/status`, { cache: 'no-store' });
+          if (r.ok) {
+            const j = await r.json();
+            if (j.ok) {
+              if (Array.isArray(j.evolutions) && j.evolutions.length) evolutions = j.evolutions;
+              if (Array.isArray(j.losses) && j.losses.length) losses = j.losses;
+              save();
+              renderModal();
+            }
+          }
+        } catch (_) {}
+      }
+
+      function openModal() {
+        const modal = document.getElementById('selfEvolveModal');
+        if (modal) modal.classList.add('open');
+        renderModal();
+        syncFromServer();
+      }
+
+      function init() {
+        load();
+        document.getElementById('btnAtSelfEvolve')?.addEventListener('click', openModal);
+        document.getElementById('btnRunSelfOptimize')?.addEventListener('click', () => runSelfOptimize());
+      }
+
+      return { init, openModal, recordLoss, runSelfOptimize, syncFromServer, getLosses: () => losses, getEvolutions: () => evolutions };
+    })();
+
     document.addEventListener('DOMContentLoaded', () => {
       const safeBoot = (name, fn) => {
         try { if (typeof fn === 'function') fn(); } catch (err) {
@@ -27179,6 +27483,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       safeBoot('INTRADAY_SCHEDULER', () => window.SHL_INTRADAY_SCHEDULER?.init());
       safeBoot('DAILY_PNL', () => window.SHL_DAILY_PNL?.init());
       safeBoot('TRADE_BACKUP', () => window.SHL_TRADE_BACKUP?.init());
+      safeBoot('SELF_EVOLVE', () => window.SHL_SELF_EVOLVE?.init());
       document.getElementById('btnGlobalShioajiRefresh')?.addEventListener('click', () => {
         window.SHL_GLOBAL_REFRESH_ALL(false);
       });

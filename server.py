@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.37.0",
+    version="3.38.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -679,7 +679,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.37.0",
+        "version": "3.38.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -3453,10 +3453,15 @@ async def place_order(req: PlaceOrderRequest, request: Request):
         now_tw = datetime.now(TW_TZ)
         wd = now_tw.weekday()  # 0=Mon .. 4=Fri
         hhmm = now_tw.hour * 100 + now_tw.minute
-        if wd > 4 or hhmm < 900 or hhmm > 1320:
+        if wd > 4 or hhmm < 900 or hhmm > 1330:
             raise HTTPException(
                 status_code=400,
-                detail=f"目前為非台股交易時段（台北時間 {now_tw.strftime('%Y-%m-%d %H:%M:%S')}），虛擬單僅開放台股交易日 09:00~13:20 下單。",
+                detail=f"目前為非台股交易時段（台北時間 {now_tw.strftime('%Y-%m-%d %H:%M:%S')}），已關閉自動偵測與下單（僅開放 09:00~13:30）。",
+            )
+        if req.side.upper() == "BUY" and hhmm >= 1300:
+            raise HTTPException(
+                status_code=400,
+                detail=f"13:00 後禁止新建倉（目前台北時間 {now_tw.strftime('%H:%M:%S')}），僅允許現有持倉於 13:20 判斷收盤出場。",
             )
 
     shares = req.qty * 1000 if req.unit == "張" else req.qty
@@ -3468,11 +3473,18 @@ async def place_order(req: PlaceOrderRequest, request: Request):
     lots = shares // 1000
     norm_unit = "張"
     req.price = snap_tw_tick(req.price, req.symbol, "round")
+    # v3.38.0: Pre-order real snapshot cross-check (<= 2 ticks, +/-10% daily limit, limit-up/down lock)
+    if not req.allow_after_hours:
+        chk = await _verify_live_price_2tick(req.symbol, req.price, req.side.upper())
+        if not chk.get("ok") and chk.get("ref_price", 0) > 0:
+            raise HTTPException(status_code=400, detail=chk.get("reason") or "下單價與即時快照價差超過 2 Tick，已攔截")
+        if chk.get("exec_price", 0) > 0:
+            req.price = float(chk["exec_price"])
     notional = shares * req.price
     is_etf = req.symbol.startswith("00")
-    safe_discount = max(0.1, min(6.0, float(req.fee_discount or 2.8)))
+    safe_discount = max(0.1, min(10.0, float(req.fee_discount if req.fee_discount is not None else 2.5)))
     fee = max(20.0, round(notional * 0.001425 * (safe_discount / 10.0), 2))
-    tax_rate = 0.001 if is_etf else (0.0015 if req.day_trade else 0.003)
+    tax_rate = 0.001 if is_etf else 0.003
     tax = round(notional * tax_rate, 2) if req.side.upper() == "SELL" else 0.0
 
     # v3.31.0: Hard principal cap — order amount + existing exposure must NEVER exceed principal
@@ -5171,6 +5183,175 @@ async def shioaji_snapshots(symbols: str = "2330,2317,2454,0050"):
         )
     # Fallback when Shioaji Production is not connected: official TWSE/TPEx MIS + same-day MI_INDEX / TPEx EOD
     return await twse_realtime_quotes(symbols=",".join(syms), indices="t00,o00")
+
+
+async def _verify_live_price_2tick(symbol: str, order_price: float, side: str = "BUY") -> dict[str, Any]:
+    """
+    v3.38.0: Pre-order real-time snapshot price verifier (Shioaji primary -> TWSE MIS / EOD fallback).
+    Enforces:
+      1) Taiwan +/-10% daily price limit sanity check (blocks 30%+ bogus data-source prices)
+      2) Limit-up buy block (漲停買不到) & Limit-down sell block (跌停鎖死賣不掉)
+      3) <= 2 tick deviation vs best opposite quote / live snapshot price
+      4) Returns best opposite quote (asks[0] for BUY, bids[0] for SELL) snapped to valid TW tick
+    """
+    sym = str(symbol or "").strip().upper()
+    side_u = str(side or "BUY").upper()
+    ord_px = float(order_price or 0)
+    if not sym or ord_px <= 0:
+        return {"ok": False, "symbol": sym, "reason": "無效代號或委託價格", "ref_price": 0.0}
+
+    row: Optional[dict[str, Any]] = None
+    src_label = ""
+    try:
+        sj_http = await _fetch_shioaji_http_snapshots([sym])
+        if sj_http and sym in sj_http and float(sj_http[sym].get("price") or 0) > 0:
+            row = sj_http[sym]
+            src_label = "永豐 Shioaji Pro 正式快照"
+    except Exception:
+        pass
+    if not row:
+        try:
+            sj_sdk = await _fetch_shioaji_sdk_snapshots([sym])
+            if sj_sdk and sym in sj_sdk and float(sj_sdk[sym].get("price") or 0) > 0:
+                row = sj_sdk[sym]
+                src_label = "永豐 Shioaji SDK 正式快照"
+        except Exception:
+            pass
+    if not row:
+        try:
+            mis_resp = await twse_realtime_quotes(symbols=sym, indices="")
+            mis_j = json.loads(mis_resp.body.decode("utf-8"))
+            cand = (mis_j.get("quotes") or {}).get(sym)
+            if cand and float(cand.get("price") or 0) > 0:
+                row = cand
+                src_label = "TWSE/TPEx MIS 即時快照"
+        except Exception:
+            pass
+
+    if not row or float(row.get("price") or 0) <= 0:
+        return {
+            "ok": True,
+            "verified": False,
+            "symbol": sym,
+            "order_price": snap_tw_tick(ord_px, sym, "round"),
+            "ref_price": 0.0,
+            "exec_price": snap_tw_tick(ord_px, sym, "round"),
+            "source": "離線待驗證",
+            "reason": "暫無即時快照，維持對齊 Tick 委託價",
+        }
+
+    ref_px = float(row.get("price") or 0)
+    prev_close = float(row.get("prev_close") or 0)
+    bids = [float(x) for x in (row.get("bids") or []) if float(x or 0) > 0]
+    asks = [float(x) for x in (row.get("asks") or []) if float(x or 0) > 0]
+    best_bid = bids[0] if bids else 0.0
+    best_ask = asks[0] if asks else 0.0
+    tick = tw_tick_size(ref_px, sym)
+    limit_up = snap_tw_tick(prev_close * 1.10, sym, "down") if prev_close > 0 else 0.0
+    limit_down = snap_tw_tick(prev_close * 0.90, sym, "up") if prev_close > 0 else 0.0
+
+    # 1. +/-10% Taiwan daily price limit sanity check (blocks 30%+ corrupted quotes!)
+    if prev_close > 0 and (ord_px > prev_close * 1.102 or ord_px < prev_close * 0.898):
+        pct_dev = abs(ord_px - prev_close) / prev_close * 100.0
+        return {
+            "ok": False,
+            "verified": True,
+            "symbol": sym,
+            "order_price": ord_px,
+            "ref_price": ref_px,
+            "prev_close": prev_close,
+            "tick_size": tick,
+            "limit_up": limit_up,
+            "limit_down": limit_down,
+            "source": src_label,
+            "reason": f"🛑 價差異常攔截：{sym} 委託價 {ord_px} 偏離昨收 {prev_close} 達 {pct_dev:.1f}%（超出台股 ±10% 漲跌停限制），疑似資料源異常！",
+        }
+
+    # 2. Limit-up buy block / Limit-down sell block
+    if side_u == "BUY" and limit_up > 0 and (ref_px >= limit_up and (best_ask <= 0 or best_ask >= limit_up)):
+        return {
+            "ok": False,
+            "verified": True,
+            "symbol": sym,
+            "order_price": ord_px,
+            "ref_price": ref_px,
+            "prev_close": prev_close,
+            "tick_size": tick,
+            "limit_up": limit_up,
+            "limit_down": limit_down,
+            "best_ask": best_ask,
+            "best_bid": best_bid,
+            "source": src_label,
+            "reason": f"🛑 漲停鎖死買不到：{sym} 現價 {ref_px} 已達漲停價 {limit_up}（無委賣可買），已攔截。",
+        }
+    if side_u == "SELL" and limit_down > 0 and (ref_px <= limit_down and (best_bid <= 0 or best_bid <= limit_down)):
+        return {
+            "ok": False,
+            "verified": True,
+            "symbol": sym,
+            "order_price": ord_px,
+            "ref_price": ref_px,
+            "prev_close": prev_close,
+            "tick_size": tick,
+            "limit_up": limit_up,
+            "limit_down": limit_down,
+            "best_ask": best_ask,
+            "best_bid": best_bid,
+            "source": src_label,
+            "reason": f"🛑 跌停鎖死賣不掉：{sym} 現價 {ref_px} 已達跌停價 {limit_down}（無委買可賣），已攔截。",
+        }
+
+    # 3. Best opposite quote selection (asks[0] for BUY, bids[0] for SELL) when within reasonable range
+    compare_px = ref_px
+    if side_u == "BUY" and best_ask > 0 and abs(best_ask - ref_px) <= tick * 5:
+        compare_px = best_ask
+    elif side_u == "SELL" and best_bid > 0 and abs(best_bid - ref_px) <= tick * 5:
+        compare_px = best_bid
+
+    # 4. Strict <= 2 tick deviation check
+    diff_ticks = round(abs(ord_px - compare_px) / max(tick, 0.01), 2)
+    if diff_ticks > 2.01:
+        return {
+            "ok": False,
+            "verified": True,
+            "symbol": sym,
+            "order_price": ord_px,
+            "ref_price": ref_px,
+            "compare_price": compare_px,
+            "prev_close": prev_close,
+            "tick_size": tick,
+            "diff_ticks": diff_ticks,
+            "best_ask": best_ask,
+            "best_bid": best_bid,
+            "source": src_label,
+            "reason": f"🛑 超過 2 Tick 保護攔截：{sym} 委託價 {ord_px} 與{src_label}對手價 {compare_px} 相差 {diff_ticks} ticks（Tick={tick}，上限 2 ticks），已取消下單！",
+        }
+
+    exec_px = snap_tw_tick(compare_px, sym, "round")
+    return {
+        "ok": True,
+        "verified": True,
+        "symbol": sym,
+        "order_price": ord_px,
+        "ref_price": ref_px,
+        "exec_price": exec_px,
+        "prev_close": prev_close,
+        "tick_size": tick,
+        "diff_ticks": diff_ticks,
+        "limit_up": limit_up,
+        "limit_down": limit_down,
+        "best_ask": best_ask,
+        "best_bid": best_bid,
+        "source": src_label,
+        "reason": f"✅ 快照驗證通過（Δ{diff_ticks} ticks ≤ 2 ticks · 對手價 {exec_px}）",
+    }
+
+
+@app.get("/api/v1/market/verify-price/{symbol}")
+async def api_verify_market_price(symbol: str, price: float, side: str = "BUY"):
+    """v3.38.0: Pre-order live Shioaji/MIS snapshot 2-tick & limit-up/down verification endpoint."""
+    res = await _verify_live_price_2tick(symbol, price, side)
+    return JSONResponse(res, headers={"Cache-Control": "no-store"})
 
 
 def _resample_shioaji_kbars(raw_bars: list[dict[str, Any]], interval: str) -> list[dict[str, Any]]:
@@ -7462,9 +7643,10 @@ def _simulate_hft_param_set(
     tp_pct: float,
     early_be_pct: float,
     mode: str = "breakout",
-    fee_disc: float = 0.28,
+    fee_disc: float = 0.25,
+    is_etf: bool = False,
 ) -> dict[str, Any]:
-    """Simulate realistic Taiwan HFT trades on real bars with exact TW fee (0.1425%*disc) & day-trade tax (0.15%)."""
+    """Simulate realistic Taiwan trades on real bars: 0.1425%*2.5折 fee, 0.3%/0.1% sell tax, ±1 tick slippage."""
     closes = [float(c.get("close") or 0) for c in candles]
     highs = [float(c.get("high") or c.get("close") or 0) for c in candles]
     lows = [float(c.get("low") or c.get("close") or 0) for c in candles]
@@ -7490,7 +7672,7 @@ def _simulate_hft_param_set(
     gross_win = 0.0
     gross_loss = 0.0
     net_pnl = 0.0
-    pos_dir = 0  # 1=LONG, -1=SHORT
+    pos_dir = 0  # 1=LONG
     pos_entry = 0.0
     pos_sl = 0.0
     pos_tp = 0.0
@@ -7510,10 +7692,9 @@ def _simulate_hft_param_set(
                 elif i == n - 1:
                     exit_px = px
                 else:
-                    # Update breakeven SL for NEXT bar onwards (never self-stop on same bar!)
                     if not be_active and highs[i] >= pos_entry * (1.0 + early_be_pct):
                         be_active = True
-                        pos_sl = max(pos_sl, pos_entry * 1.0030)
+                        pos_sl = max(pos_sl, pos_entry * 1.0042)
             else:
                 if lows[i] <= pos_tp:
                     exit_px = pos_tp
@@ -7524,16 +7705,19 @@ def _simulate_hft_param_set(
                 else:
                     if not be_active and lows[i] <= pos_entry * (1.0 - early_be_pct):
                         be_active = True
-                        pos_sl = min(pos_sl, pos_entry * 0.9970)
+                        pos_sl = min(pos_sl, pos_entry * 0.9958)
             if exit_px > 0:
                 shares = 1000
-                buy_px = pos_entry if pos_dir > 0 else exit_px
-                sell_px = exit_px if pos_dir > 0 else pos_entry
+                tk_b = tw_tick_size(pos_entry if pos_dir > 0 else exit_px)
+                tk_s = tw_tick_size(exit_px if pos_dir > 0 else pos_entry)
+                buy_px = (pos_entry if pos_dir > 0 else exit_px) + tk_b   # +1 tick buy slippage
+                sell_px = max(0.01, (exit_px if pos_dir > 0 else pos_entry) - tk_s)  # -1 tick sell slippage
                 buy_notional = buy_px * shares
                 sell_notional = sell_px * shares
                 fee_buy = max(20.0, round(buy_notional * 0.001425 * fee_disc))
                 fee_sell = max(20.0, round(sell_notional * 0.001425 * fee_disc))
-                tax = round(sell_notional * 0.0015)
+                tax_rate = 0.001 if is_etf else 0.003
+                tax = round(sell_notional * tax_rate)
                 pnl = (sell_notional - buy_notional) - fee_buy - fee_sell - tax
                 trades += 1
                 net_pnl += pnl

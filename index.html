@@ -2939,7 +2939,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.37.0 · 版本說明
+              v3.38.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3177,9 +3177,15 @@
               <button type="button" class="shioaji-flow-tab" data-flow-tab="panorama">產業全景 / 持股族群</button>
             </div>
             <button type="button" id="btnStep1RefreshNow" class="btn btn-sm btn-primary" title="立即強制重抓 12 大產業鏈 39 檔最新即時報價與當日收盤">↻ 刷新 Step 1</button>
+            <span id="step1LiveRefreshPill" class="badge mono" style="background:#0f172a;color:#2de6a8;border:1px solid #1e293b;font-size:10.5px;">⏱ 實時儀表板：載入中</span>
             <button type="button" id="btnFlowPrivacyToggle" class="btn btn-sm" title="開啟金額遮蔽，截圖更放心">🙈 金額遮蔽</button>
             <button type="button" id="btnOpenShioajiCfg" class="btn btn-sm btn-dark">⚡ 永豐金 API 設定</button>
           </div>
+        </div>
+        <div id="step1LiveBar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;background:linear-gradient(90deg,#0b1220 0%,#111c30 100%);color:#e2e8f0;border-bottom:1px solid #1e293b;font-family:var(--mono,monospace);font-size:11.5px;">
+          <span id="step1BreadthText">📊 產業鏈漲跌統計：同步中…</span>
+          <span id="step1LeaderText" style="color:#94a3b8;">🔥 領漲族群：-- ｜ 🧊 弱勢族群：--</span>
+          <span id="step1TurnoverText" style="color:#38bdf8;">💰 合計成交值：-- 億 · 更新 --:--:--</span>
         </div>
         <div id="shioajiFlowStage" class="shioaji-flow-stage"></div>
       </section>
@@ -3577,7 +3583,7 @@
             <div>
               <div class="shl-arena-title">SHL TW <b>Quant Arena</b></div>
               <div class="shl-arena-sub">
-                <span class="shl-arena-dot">●</span> <span id="arenaClock">--</span> · <span id="arenaPhase">LIVE</span> · TWSE/Shioaji ·
+                <span class="shl-arena-dot" id="arenaLiveDot">●</span> <span id="arenaClock">--</span> · <span id="arenaPhase">LIVE</span> · TWSE/Shioaji ·
                 <span id="arenaEnvPill" style="padding:1px 6px;border:1px solid #2DE6A8;border-radius:4px;color:#2DE6A8;font-size:10px;">SIM 模擬盤</span>
               </div>
             </div>
@@ -3587,6 +3593,12 @@
             <div class="shl-arena-balv" id="arenaBalVal">1,000,000<small>TWD</small></div>
             <div class="shl-arena-bals" id="arenaBalSub">1.0000× · 0 trades · 0W/0L</div>
           </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(4,17,13,.65);border:1px solid rgba(45,230,168,.24);font-family:var(--mono,monospace);font-size:10.5px;">
+          <span id="arenaMarketGuardPill" style="color:#2DE6A8;font-weight:800;">🟢 盤中實時偵測中</span>
+          <span id="arenaPriceGuardPill" style="color:#35E0FF;font-weight:700;">🛡️ 2-Tick 永豐快照防線：待命</span>
+          <span id="arenaRulePill" style="color:#9BE7C4;">📈 只做多 · 1~3張 · 60s鎖倉 · 2.5折 / 0.3%稅 · 13:00禁建倉</span>
         </div>
 
         <div class="shl-arena-scope-bar">
@@ -3608,9 +3620,9 @@
             <div class="shl-arena-closed" id="arenaClosedCard">
               <div class="tg"><span style="padding:1px 5px;border:1px solid #7E9A93;border-radius:3px;margin-right:5px;" id="arenaClosedTag">CLOSED</span><b id="arenaClosedSym" style="color:#E6F4EF;">—</b></div>
               <div class="pv" id="arenaClosedPnl">尚無平倉</div>
-              <div class="tg" id="arenaClosedReason">等待 4H+1H 訊號觸發</div>
+              <div class="tg" id="arenaClosedReason">等待 Step 2+3 訊號觸發</div>
             </div>
-            <div style="font-family:var(--mono,monospace);font-size:9.5px;color:#7E9A93;margin-top:3px;" id="arenaKCap">即時同步：TradingAgents 4H+1H · 5秒高頻掃描 · 自動止贏止損</div>
+            <div style="font-family:var(--mono,monospace);font-size:9.5px;color:#7E9A93;margin-top:3px;" id="arenaKCap">即時同步：TradingAgents 4H+1H · 2-Tick 永豐快照比對 · 60s 防刷單保護</div>
           </div>
 
           <div class="shl-arena-card shl-arena-ag">
@@ -3633,21 +3645,22 @@
             <div id="arenaVolList"></div>
           </div>
           <div class="shl-arena-card shl-arena-bc">
-            <div class="shl-arena-bch"><span>決策流 · Live Engine</span><span style="color:#2DE6A8;">● live</span></div>
+            <div class="shl-arena-bch"><span>決策流 · Live Engine (HH:mm:ss)</span><span style="color:#2DE6A8;" id="arenaFeedState">● live</span></div>
             <div class="shl-arena-feed"><div class="in" id="arenaFeedInner"></div></div>
           </div>
           <div class="shl-arena-card shl-arena-bc">
-            <div class="shl-arena-bch"><span>PNL · Tracking</span><span id="arenaWinRatePill" style="color:#2DE6A8;">目標 &gt;60%</span></div>
+            <div class="shl-arena-bch"><span>PNL · Tracking</span><span id="arenaWinRatePill" style="color:#2DE6A8;">2.5折 / 0.3%稅</span></div>
             <canvas class="shl-arena-mini" id="arenaPnlCanvas"></canvas>
             <div id="arenaPnlSummary" style="font-family:var(--mono,monospace);font-size:10px;margin-top:6px;line-height:1.55;color:#E6F4EF;"></div>
           </div>
         </div>
 
         <div class="shl-arena-foot">
-          <span id="arenaFootStatus">SHL TW · 4H+1H TradingAgents · 5秒高頻 · 雲端+TradeDB 雙備份</span>
+          <span id="arenaFootStatus">SHL TW · 只做多 1~3張 · 2-Tick 永豐快照防線 · 60s 鎖倉 · 13:00 禁建倉 / 13:20 收盤判斷</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="shl-arena-btn" id="btnArenaStartAuto" type="button">▶ 啟動/停止高頻交易</button>
+            <button class="shl-arena-btn" id="btnArenaStartAuto" type="button">▶ 啟動高頻交易 (Step2+3 連動)</button>
             <button class="shl-arena-btn" id="btnArenaScan4h1h" type="button">⚡ 立即 4H+1H 掃描</button>
+            <button class="shl-arena-btn" id="btnArenaAuditOrders" type="button">🔍 複盤異常稽核</button>
             <button class="shl-arena-btn" id="btnArenaDemoMs" type="button">▶ DEMO 特效</button>
           </div>
         </div>
@@ -3655,6 +3668,28 @@
       <div class="shl-arena-ms" id="arenaMilestoneOverlay">
         <div class="shl-arena-banner"><h1 id="arenaMsTitle">TAKE PROFIT</h1></div>
         <div class="shl-arena-msub" id="arenaMsSub"></div>
+      </div>
+
+      <!-- v3.38.0: Order Forensic Audit & CSV Review Modal -->
+      <div id="orderAuditModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.72);align-items:center;justify-content:center;padding:16px;">
+        <div style="width:min(860px,96vw);max-height:86vh;overflow:auto;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:16px;font-weight:900;color:#2de6a8;">🔍 交易異常複盤稽核（>2 Tick / >10% 價差 / 60s 短線 / 13:00 後建倉）</h3>
+              <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">可直接檢視本系統現有交易紀錄，或匯入本機 CSV（如 synapse_tw_orders_*.csv）自動抓出異常成交點位。</div>
+            </div>
+            <button type="button" id="btnCloseOrderAudit" class="btn btn-sm" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;">✕ 關閉</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" id="btnAuditCurrentOrders" class="btn btn-sm btn-primary">🔎 稽核目前系統交易紀錄</button>
+            <label class="btn btn-sm" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;cursor:pointer;">
+              📂 匯入 CSV 交易檔複盤
+              <input type="file" id="inpAuditCsvFile" accept=".csv,text/csv" style="display:none;" />
+            </label>
+            <span id="orderAuditSummaryBadge" class="mono" style="font-size:11.5px;color:#fbbf24;"></span>
+          </div>
+          <div id="orderAuditResultBox" style="margin-top:12px;font-family:var(--mono,monospace);font-size:11.5px;line-height:1.6;"></div>
+        </div>
       </div>
 
       <!-- 2.5 Auto-Trading Live/SIM War Room Dashboard (One-Click Auto Quant + Total PnL + Live Trades) -->
@@ -6682,7 +6717,7 @@
       tvDrawTools: true,
       tvTheme: 'light',
       orderSide: 'BUY',
-      feeDiscount: 2.8, // 預設 2.8 折，可修改，最低 6 折（上限 6.0）
+      feeDiscount: 2.5, // 預設 2.5 折（0.1425% × 2.5折），可修改
       autoTradeOnSignal: false,
 
       reviewData: [],
@@ -12595,18 +12630,91 @@
       return { MIN_LIQUIDITY_LOTS, fmtK, calcTwCosts, getPrincipalCap, getGrossExposure, getRemainingPrincipal, getQuoteLots, hasHighLiquidity };
     })();
 
+    // v3.38.0: Mandatory pre-order live snapshot verifier (<= 2 ticks, +/-10% daily limit, limit-up/down lock, best opposite quote)
+    async function verifyOrderPriceWithSnapshot(symbol, orderPrice, side = 'BUY') {
+      const sym = String(symbol || '').trim().toUpperCase();
+      const sideU = String(side || 'BUY').toUpperCase();
+      const tk = window.SHL_TW_TICK;
+      const ordPx = tk ? tk.snap(Number(orderPrice || 0), sym, 'round') : Number(orderPrice || 0);
+      const pill = document.getElementById('arenaPriceGuardPill');
+      const setPill = (txt, col) => { if (pill) { pill.textContent = txt; pill.style.color = col; } };
+      if (!sym || !ordPx || ordPx <= 0) return { ok: false, reason: '無效委託價' };
+
+      // 1) Try backend Shioaji/MIS live snapshot verification first
+      const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+      if (apiBase) {
+        try {
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 3500);
+          const resp = await fetch(`${apiBase}/api/v1/market/verify-price/${encodeURIComponent(sym)}?price=${encodeURIComponent(ordPx)}&side=${encodeURIComponent(sideU)}`, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(tmr);
+          if (resp.ok) {
+            const j = await resp.json();
+            if (j.verified) {
+              if (!j.ok) {
+                setPill(`🛑 2-Tick 攔截：${sym} ${j.diff_ticks != null ? ('Δ' + j.diff_ticks + 't') : '異常價差'}`, '#FF5A6A');
+                return j;
+              }
+              setPill(`🛡️ 2-Tick 快照鎖定：PASS ${sym} Δ${j.diff_ticks ?? 0}t (${j.exec_price})`, '#2DE6A8');
+              return j;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2) Local quote snapshot cross-check fallback (always enforces +/-10%, limit-up/down & <= 2 ticks)
+      const q = state.quotes?.[sym] || {};
+      const refPx = Number(q.price || 0);
+      const prevClose = Number(q.prevClose || q.prev_close || 0);
+      if (prevClose > 0 && (ordPx > prevClose * 1.102 || ordPx < prevClose * 0.898)) {
+        const pct = (Math.abs(ordPx - prevClose) / prevClose * 100).toFixed(1);
+        setPill(`🛑 異常價差攔截：${sym} 偏離昨收 ${pct}%`, '#FF5A6A');
+        return { ok: false, verified: true, reason: `🛑 價差異常攔截：${sym} 委託價 ${ordPx} 偏離昨收 ${prevClose} 達 ${pct}%（超過台股 ±10% 漲跌停），已取消下單！` };
+      }
+      if (refPx > 0) {
+        const tick = tk ? tk.tickSize(refPx, sym) : 0.5;
+        const limitUp = prevClose > 0 ? (tk ? tk.snapDown(prevClose * 1.10, sym) : prevClose * 1.10) : 0;
+        const limitDown = prevClose > 0 ? (tk ? tk.snapUp(prevClose * 0.90, sym) : prevClose * 0.90) : 0;
+        const bestAsk = Number(q.asks?.[0] || 0);
+        const bestBid = Number(q.bids?.[0] || 0);
+        if (sideU === 'BUY' && limitUp > 0 && refPx >= limitUp && (bestAsk <= 0 || bestAsk >= limitUp)) {
+          setPill(`🛑 漲停鎖死：${sym} @${limitUp} 買不到`, '#FF5A6A');
+          return { ok: false, verified: true, reason: `🛑 漲停鎖死買不到：${sym} 現價 ${refPx} 已達漲停價 ${limitUp}，已攔截。` };
+        }
+        if (sideU === 'SELL' && limitDown > 0 && refPx <= limitDown && (bestBid <= 0 || bestBid <= limitDown)) {
+          setPill(`🛑 跌停鎖死：${sym} @${limitDown} 賣不掉`, '#FF5A6A');
+          return { ok: false, verified: true, reason: `🛑 跌停鎖死賣不掉：${sym} 現價 ${refPx} 已達跌停價 ${limitDown}，已攔截。` };
+        }
+        let comparePx = refPx;
+        if (sideU === 'BUY' && bestAsk > 0 && Math.abs(bestAsk - refPx) <= tick * 5) comparePx = bestAsk;
+        else if (sideU === 'SELL' && bestBid > 0 && Math.abs(bestBid - refPx) <= tick * 5) comparePx = bestBid;
+        const diffTicks = Number((Math.abs(ordPx - comparePx) / Math.max(tick, 0.01)).toFixed(2));
+        if (diffTicks > 2.01) {
+          setPill(`🛑 超過 2 Tick：${sym} Δ${diffTicks}t`, '#FF5A6A');
+          return { ok: false, verified: true, diff_ticks: diffTicks, ref_price: refPx, reason: `🛑 超過 2 Tick 保護攔截：${sym} 委託價 ${ordPx} 與即時快照對手價 ${comparePx} 相差 ${diffTicks} ticks（上限 2 ticks），已取消下單！` };
+        }
+        const execPx = tk ? tk.snap(comparePx, sym, 'round') : comparePx;
+        setPill(`🛡️ 2-Tick 快照鎖定：PASS ${sym} Δ${diffTicks}t (${execPx})`, '#2DE6A8');
+        return { ok: true, verified: true, diff_ticks: diffTicks, ref_price: refPx, exec_price: execPx, source: q.realtimeSource || '即時快照' };
+      }
+      return { ok: true, verified: false, exec_price: ordPx, diff_ticks: 0 };
+    }
+    window.verifyOrderPriceWithSnapshot = verifyOrderPriceWithSnapshot;
+
     async function executeOrder({ symbol, side, qty, unit, price, orderType = 'LMT', tif = 'ROD', source = 'WEB_UI', dayTrade = null, allowShort = false, tpSlMeta = null }) {
       if (state.killSwitch) {
         showToast('下單已攔截', '目前處於緊急熔斷狀態，請先解除熔斷。', 'error');
         return;
       }
       const allowAfterHours = Boolean(document.getElementById('orderAllowAfterHoursChk')?.checked);
+      const exactTime = nowTwDateTime(); // YYYY-MM-DD HH:mm:ss
+      const hhmm = Number(exactTime.slice(11, 16).replace(':', '')) || 0;
       if (state.envMode === 'SIM' && !allowAfterHours) {
         const sess = isTwSimTradingWindow();
         if (!sess.open) {
           showToast(
-            '非台股虛擬下單時段',
-            `台北時間 ${sess.timeStr}（${sess.isWeekday ? '盤外時段' : '週末休市'}）— 虛擬單僅開放台股交易日 09:00~13:30 下單（如需盤後演練請勾選「盤後測試解鎖」）。`,
+            '非台股虛擬下單時段（收盤已關閉）',
+            `台北時間 ${sess.timeStr}（${sess.isWeekday ? '盤外時段' : '週末休市'}）— 虛擬單僅開放台股交易日 09:00~13:30 下單。`,
             'warn'
           );
           return;
@@ -12618,14 +12726,16 @@
         return;
       }
 
-      const exactTime = nowTwDateTime();
+      // v3.38.0: Long-Only Default Guard (short-sell built & preserved behind allowShortExecution flag, disabled by default)
+      const shortEnabled = Boolean(window.SHL_WAR?.cfg?.()?.allowShortExecution);
+      if (allowShort && !shortEnabled) {
+        showToast('🔒 只做多模式（暫不放空）', `${meta.symbol} 空單訊號已保留記錄，目前系統鎖定只做多、不放空、不融資、不槓桿。`, 'info');
+        window.SHL_ACTION_LOG?.log('system', 'LONG_ONLY_GUARD', `${meta.symbol} 放空訊號依只做多規則略過`, 'INFO', '交易規則');
+        return;
+      }
+
       const todayStr = exactTime.slice(0, 10);
-      const hasOppositeToday = state.orders.some(o =>
-        o.symbol === meta.symbol &&
-        String(o.iso_time || '').startsWith(todayStr) &&
-        o.side !== side
-      );
-      const isDayTrade = dayTrade !== null ? Boolean(dayTrade) : (Boolean(document.getElementById('orderDayTradeChk')?.checked) || hasOppositeToday || Boolean(allowShort));
+      const isDayTrade = false; // v3.38.0: Standard TW tax assumptions (Stock 0.3%, ETF 0.1%)
 
       // v3.23.0: Hard 1,000-share (1 張) integer multiple rule — never allow < 1,000 shares or odd lots
       const rawShares = unit === '張' ? Math.round(Number(qty || 0)) * 1000 : Math.round(Number(qty || 0));
@@ -12640,29 +12750,50 @@
       const shares = rawShares;
       qty = shares / 1000;
       unit = '張';
-      // v3.12.0: Realistic slippage + standard fee + monthly rebate settlement (折讓為月結)
-      const slipPctCfg = state.envMode === 'SIM'
-        ? Math.max(0, Math.min(2.0, Number(state.agentConfig?.slippagePct ?? 0.1)))
-        : 0;
-      const slipRate = slipPctCfg / 100;
-      const execPrice = (state.envMode === 'SIM' && slipRate > 0)
-        ? Number((side === 'BUY' ? price * (1 + slipRate) : price * (1 - slipRate)).toFixed(2))
-        : Number(price);
+
+      const existingPosForCap = (state.positions || []).find(p => p.symbol === symbol);
+      const isClosingExisting = (side === 'SELL' && existingPosForCap && existingPosForCap.shares > 0 && shares <= existingPosForCap.shares)
+        || (side === 'BUY' && existingPosForCap && existingPosForCap.shares < 0 && shares <= Math.abs(existingPosForCap.shares));
+
+      // v3.38.0: No new entries after 13:00 (13:00 後不新建倉，13:20 判斷收盤出場)
+      if (side === 'BUY' && !isClosingExisting && !allowAfterHours && hhmm >= 1300) {
+        showToast('⏰ 13:00 後禁止新建倉', `${meta.symbol} ${meta.name} 於 ${exactTime.slice(11, 19)} 禁止新建倉（13:20 判斷收盤出場）。`, 'warn');
+        window.SHL_ACTION_LOG?.log('system', 'TIME_GATE_1300', `${meta.symbol} 13:00 後禁止新建倉已攔截`, 'WARN', '時段風控');
+        return;
+      }
+
+      // v3.38.0: Max 3 lots (3,000 shares) per stock rule (初倉 1 張，順勢加倉每次 1 張，最多 3 張)
+      if (side === 'BUY' && !isClosingExisting) {
+        const curShares = existingPosForCap && existingPosForCap.shares > 0 ? existingPosForCap.shares : 0;
+        if ((curShares + shares) > 3000) {
+          showToast('🛑 單檔張數上限 3 張', `${meta.symbol} ${meta.name} 已持有 ${curShares / 1000} 張，加買 ${qty} 張將超過單檔上限 3 張（3,000 股），已攔截！`, 'warn');
+          return;
+        }
+      }
+
+      // v3.38.0: Pre-order live Shioaji/MIS snapshot 2-tick & +/-10% & limit-up/down verification!
+      const snapChk = await verifyOrderPriceWithSnapshot(meta.symbol, price, side);
+      if (!snapChk.ok) {
+        showToast('🛑 下單價差異常已攔截', snapChk.reason || `${meta.symbol} 價格與即時快照差異超過 2 Tick`, 'error');
+        window.SHL_ACTION_LOG?.log('system', 'PRICE_GUARD_2TICK', snapChk.reason || `${meta.symbol} 2-Tick 攔截`, 'ERR', '價差防線');
+        if (window.SHL_ARENA?.pushFeed) window.SHL_ARENA.pushFeed('🛑 2-TICK', snapChk.reason || `${meta.symbol} 價差超標攔截`);
+        return;
+      }
+      const tk = window.SHL_TW_TICK;
+      const execPrice = tk ? tk.snap(Number(snapChk.exec_price || price), meta.symbol, 'round') : Number(snapChk.exec_price || price);
       const slippageTwd = Math.round(Math.abs(execPrice - price) * shares);
       const notional = Math.round(shares * execPrice);
       const isEtf = symbol.startsWith('00');
+      const discVal = Math.max(0.1, Math.min(10.0, Number(state.feeDiscount || 2.5)));
       const stdFee = Math.max(20, Math.round(notional * 0.001425));
-      const discountedFee = Math.max(20, Math.round(notional * 0.001425 * (state.feeDiscount / 10)));
-      const fee = stdFee; // Standard fee paid at execution; discount rebate settles monthly
+      const discountedFee = Math.max(20, Math.round(notional * 0.001425 * (discVal / 10)));
+      const fee = discountedFee; // v3.38.0: Direct 2.5折 (0.1425% × 2.5折) net fee cost
       const monthlyRebateTwd = Math.max(0, stdFee - discountedFee);
-      const taxRate = isEtf ? 0.001 : (isDayTrade ? 0.0015 : 0.003);
+      const taxRate = isEtf ? 0.001 : 0.003; // v3.38.0: Stock 0.3%, ETF 0.1%
       const tax = side === 'SELL' ? Math.round(notional * taxRate) : 0;
       const netAmount = side === 'BUY' ? (notional + fee) : (notional - fee - tax);
 
       // v3.31.0: Hard Principal Cap — opening order notional + existing gross exposure MUST NOT exceed principal!
-      const existingPosForCap = (state.positions || []).find(p => p.symbol === symbol);
-      const isClosingExisting = (side === 'SELL' && existingPosForCap && existingPosForCap.shares > 0 && shares <= existingPosForCap.shares)
-        || (side === 'BUY' && existingPosForCap && existingPosForCap.shares < 0 && shares <= Math.abs(existingPosForCap.shares));
       if (!isClosingExisting && window.SHL_TW_SPEC) {
         const principalCap = window.SHL_TW_SPEC.getPrincipalCap();
         const grossExp = window.SHL_TW_SPEC.getGrossExposure();
@@ -21337,8 +21468,44 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         return out;
       }
 
+      function updateStep1LiveBar() {
+        const bEl = document.getElementById('step1BreadthText');
+        const lEl = document.getElementById('step1LeaderText');
+        const tEl = document.getElementById('step1TurnoverText');
+        const pEl = document.getElementById('step1LiveRefreshPill');
+        const seen = new Set();
+        let up = 0, dn = 0, flat = 0, totalYi = 0;
+        const secStats = SHIOAJI_CHAINS_12.map(ch => {
+          let sumPct = 0, cnt = 0;
+          ch.symbols.forEach(sym => {
+            const q = getQuote(sym);
+            const pct = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveChangePct(q) : Number(q?.changePct ?? q?.change_pct ?? 0);
+            const valYi = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveTurnoverYi(q) : 0;
+            if (!seen.has(sym)) {
+              seen.add(sym);
+              if (pct > 0.01) up++; else if (pct < -0.01) dn++; else flat++;
+              totalYi += valYi;
+            }
+            if (Number(q?.price) > 0) { sumPct += pct; cnt++; }
+          });
+          return { name: ch.name, avgPct: cnt ? sumPct / cnt : 0 };
+        }).sort((a, b) => b.avgPct - a.avgPct);
+        const topSec = secStats[0];
+        const botSec = secStats[secStats.length - 1];
+        if (bEl) bEl.innerHTML = `📊 12鏈 ${seen.size} 檔：<b style="color:#ef4444;">▲漲 ${up}</b> / <b style="color:#10b981;">▼跌 ${dn}</b> / <span style="color:#94a3b8;">平 ${flat}</span>`;
+        if (lEl && topSec && botSec) lEl.innerHTML = `🔥 領漲：<b style="color:#ef4444;">${topSec.name} (${topSec.avgPct >= 0 ? '+' : ''}${topSec.avgPct.toFixed(2)}%)</b> ｜ 🧊 弱勢：<b style="color:#10b981;">${botSec.name} (${botSec.avgPct >= 0 ? '+' : ''}${botSec.avgPct.toFixed(2)}%)</b>`;
+        const tm = typeof nowTwTime === 'function' ? nowTwTime() : new Date().toTimeString().slice(0, 8);
+        if (tEl) tEl.textContent = `💰 合計成交值：${totalYi.toFixed(1)} 億 · 更新 ${tm}`;
+        if (pEl) {
+          const sess = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow() : { open: false };
+          pEl.textContent = sess.open ? `🟢 盤中實時刷新 (15s · ${tm})` : `🌙 已收盤 · 自動偵測關閉`;
+          pEl.style.color = sess.open ? '#2de6a8' : '#94a3b8';
+        }
+      }
+
       const prevRenderFlow = window.SHL_EXT.renderCapitalFlow;
       window.SHL_EXT.renderCapitalFlow = function () {
+        updateStep1LiveBar();
         const tab = state.ext.flowTab || 'heatmap';
         if (tab !== 'heatmap' && tab !== 'panorama') {
           return prevRenderFlow();
@@ -22463,8 +22630,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.37.0';
+      const CURRENT_VERSION = 'v3.38.0';
       const HISTORY = [
+        {
+          ver: 'v3.38.0',
+          items: [
+            '全面建立「下單前 2-Tick 永豐快照比對防線」（GET /api/v1/market/verify-price/{symbol} ＋ verifyOrderPriceWithSnapshot）：下單前即時比對永豐／MIS 快照與最佳一檔對手價，硬性攔截超過 2 Tick、偏離昨收 ±10%（徹底杜絕 30% 異常錯價）、漲停鎖死買不到與跌停鎖死賣不掉之委託，並嚴格對齊台股分價級距',
+            '落實台股實戰交易規則與成本假設：鎖定「只做多、不放空（空單保留於 allowShortExecution 旗標備用）、不融資、不槓桿」、本金 100 萬硬上限、初倉 1 張＋順勢加倉每次 1 張（單檔上限 3 張）、13:00 後禁新建倉、13:20 判斷收盤出場、買入後 60 秒內技術指標未轉折且未達標禁止賣出防刷單；手續費預設 0.1425% × 2.5 折、賣出證交稅股票 0.3% / ETF 0.1%、回測買賣各加 1 Tick 滑價',
+            '升級 Step 1 實時儀表板統計條（對標 v68，盤中 15 秒自動刷新、收盤自動休眠）、升級 Cyber Arena UI/UX（收盤自動關閉動態偵測、2-Tick 防線與交易規則狀態列）、新增「🔍 複盤異常稽核」CSV/紀錄自動掃描工具，並將全系統交易紀錄與寫檔時間升級至完整 HH:mm:ss'
+          ]
+        },
         {
           ver: 'v3.37.0',
           items: [
@@ -23925,26 +24100,41 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       async function placeLong(sym, sig, price, tag) {
         const c = cfg();
-        if (posOf(sym) || !price) return false;
-        if (!checkEntryRiskGates(sym, c)) return false;
+        if (!price) return false;
+        const existingPos = posOf(sym);
+        const curLots = existingPos && existingPos.shares > 0 ? Math.round(existingPos.shares / 1000) : 0;
+        if (curLots >= 3) return false; // 單檔上限 3 張（3,000 股）
+        if (existingPos && existingPos.shares < 0) return false;
         const tk = window.SHL_TW_TICK;
         const entryPx = tk ? tk.snap(price, sym, 'round') : snap(price, sym);
+        // 順勢加倉規則：已有持倉（1~2張）須處於獲利順勢且距上次加倉至少 60 秒才加 1 張
+        if (curLots > 0) {
+          if (entryPx <= Number(existingPos.avgPrice || 0)) return false;
+          const lastTs = Number(c.stops?.[sym]?.ts || 0);
+          if (lastTs > 0 && (Date.now() - lastTs) < 60000) return false;
+        }
+        if (!checkEntryRiskGates(sym, c)) return false;
         const initSl = tk ? tk.minSafeStop(entryPx, sig?.sl, 1, sym) : snap(sig.sl < entryPx ? sig.sl : (entryPx * 0.99), sym, 'down');
-        const lots = computeAutoLots(entryPx, initSl, c);
-        if (!lots || lots < 1) {
+        const availLots = computeAutoLots(entryPx, initSl, c);
+        if (!availLots || availLots < 1) {
           showToast('資金不足 1 張（1,000 股）', `${sym} 現價 ${fx(entryPx)}（${window.SHL_TW_SPEC ? window.SHL_TW_SPEC.fmtK(entryPx, 1) : ''}），剩餘可用本金 ${fmtMoney(getAvailableCapital(c))}（嚴禁超額與零股，已略過）。`, 'warn');
           return false;
         }
+        // v3.38.0: 每次買入 1 張，順勢加倉每次 +1 張，最多 3 張
+        const lots = 1;
         const tickVal = tk ? tk.tickSize(entryPx, sym) : tick(entryPx, sym);
         const risk = Math.max(tickVal * 3, entryPx * 0.005, Math.abs(entryPx - initSl));
         const tpPx = tk ? tk.snapUp(entryPx + risk * c.rrr, sym) : snap(entryPx + risk * c.rrr, sym, 'up');
+        const beforeShares = existingPos ? Number(existingPos.shares || 0) : 0;
         await executeOrder({
           symbol: sym, side: 'BUY', qty: lots, unit: '張', price: entryPx,
-          source: tag || 'MINK_PV_LONG', dayTrade: isIntra(c.iv),
-          tpSlMeta: { type: 'ENTRY', tag: '📌 已掛載TP/SL', dir: 1, entryPrice: entryPx, sl: initSl, tp: tpPx, reason: sig?.why || '自動買進' }
+          source: curLots > 0 ? `${tag || 'MINK_PV_LONG'}_ADD${curLots + 1}` : (tag || 'MINK_PV_LONG'),
+          dayTrade: false,
+          tpSlMeta: { type: 'ENTRY', tag: curLots > 0 ? `📌 順勢加倉第${curLots + 1}張` : '📌 已掛載TP/SL', dir: 1, entryPrice: entryPx, sl: initSl, tp: tpPx, reason: sig?.why || '自動買進' }
         });
-        if (posOf(sym)) {
-          ensureStopForPosition(sym, entryPx, 1, initSl, tpPx, sig?.why || '自動買進');
+        const afterPos = posOf(sym);
+        if (afterPos && Number(afterPos.shares || 0) > beforeShares) {
+          ensureStopForPosition(sym, Number(afterPos.avgPrice || entryPx), 1, initSl, tpPx, sig?.why || '自動買進');
           window.SHL_DAILY_PNL?.recordToday?.(); return true;
         }
         return false;
@@ -23952,6 +24142,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       async function placeShort(sym, sig, price, tag) {
         const c = cfg();
+        // v3.38.0: 只做多、不放空（已保留完整空單邏輯，待日後開啟 allowShortExecution 時啟用）
+        if (!c.allowShortExecution) {
+          return false;
+        }
         if (posOf(sym) || !price) return false;
         if (!checkEntryRiskGates(sym, c)) return false;
         const tk = window.SHL_TW_TICK;
@@ -24084,9 +24278,22 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               }
 
               const deadMoney = holdMs >= 25 * 60 * 1000 && Math.abs((px - st.entry) / st.entry) < 0.003;
-              if (st.tp > st.entry && px >= st.tp) {
+              // v3.38.0: 買入 60 秒內若技術指標未轉折且未達停利目標價位，禁止賣出以避免損失手續費與 0.3% 證交稅
+              const diagResList = (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getLastResults === 'function')
+                ? (window.SHL_DIAG_NET.getLastResults() || [])
+                : [];
+              const diagSym = diagResList.find(x => x && x.symbol === sym);
+              const techReversed = Boolean(diagSym && (diagSym.direction === 'SHORT' || diagSym.final_action === 'SHORT_SELL'));
+              const within60sLock = holdMs < 60000;
+              const tpReached = st.tp > st.entry && px >= st.tp;
+
+              if (tpReached) {
                 reason = `多單止贏達標（觸及 TP ${st.tp}）`;
                 exitType = 'TP';
+              } else if (within60sLock && !techReversed) {
+                const remSec = Math.max(1, Math.ceil((60000 - holdMs) / 1000));
+                st.stage = `⏳ 60s防刷單鎖倉 (${remSec}s)`;
+                continue;
               } else if (px <= st.sl) {
                 const inProfit = px >= st.entry;
                 reason = inProfit ? `多單${st.stage || '移動止贏'}` : `多單止損保護（跌破 SL ${st.sl}）`;
@@ -24094,9 +24301,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               } else if (deadMoney && s.open) {
                 reason = '時間停損（25分無動能釋放資金）';
                 exitType = px >= st.entry ? 'TP' : 'SL';
-              } else if (c.forceExit && s.open && hmNum >= 1325) {
-                reason = '多單 13:25 尾盤強制平倉';
-                exitType = px >= st.entry ? 'TP' : 'SL';
+              } else if (c.forceExit && s.open && hmNum >= 1320) {
+                if (hmNum >= 1325 || px <= st.entry || techReversed) {
+                  reason = hmNum >= 1325 ? '多單 13:25 尾盤強制平倉' : '多單 13:20 收盤判斷出場';
+                  exitType = px >= st.entry ? 'TP' : 'SL';
+                }
               }
 
               if (reason) {
@@ -24418,7 +24627,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                   ? `<b style="color:${pnlColor(o.realized_pnl_twd)}">${fmtSignedMoney(o.realized_pnl_twd)}</b>`
                   : '<span style="color:#94a3b8;">--</span>';
                 return `<tr style="border-bottom:1px solid #f1f5f9;">
-                  <td class="mono" style="padding:4px;font-size:10.5px;">${esc(String(o.iso_time || '').slice(5, 16))} ${envBadge}</td>
+                  <td class="mono" style="padding:4px;font-size:10.5px;">${esc(String(o.iso_time || '').slice(5, 19))} ${envBadge}</td>
                   <td style="padding:4px;"><b style="color:${isBuy ? '#dc2626' : '#059669'};">${isBuy ? '▲買' : '▼賣'}</b> ${esc(o.symbol)} ${esc(o.stock_name || '')}</td>
                   <td class="mono" style="text-align:right;padding:4px;">${fmtNum(o.price, 2)} × ${fmtInt(o.shares || o.qty)}</td>
                   <td class="mono" style="text-align:right;padding:4px;">${pnlHtml}</td>
@@ -24459,12 +24668,14 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const scanSec = Math.max(5, Number(window.SHL_WAR?.cfg?.()?.scanSec || 5));
         step23StopLoopTimer = setInterval(() => {
           if (!isAutoRunning() || state.killSwitch) return;
+          if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return;
           if (window.SHL_WAR && typeof window.SHL_WAR.manageStops === 'function' && (state.positions || []).length > 0) {
             window.SHL_WAR.manageStops(state.quotes).catch(() => {});
           }
         }, scanSec * 1000);
         step23AutoLoopTimer = setInterval(() => {
           if (!isAutoRunning() || state.killSwitch) return;
+          if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return;
           if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.runPipeline === 'function') {
             window.SHL_DIAG_NET.runPipeline(true).catch(() => {});
           }
@@ -27884,10 +28095,22 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const clkEl = $('arenaClock');
         const phEl = $('arenaPhase');
         const envEl = $('arenaEnvPill');
+        const mgEl = $('arenaMarketGuardPill');
+        const dotEl = $('arenaLiveDot');
+        const fsEl = $('arenaFeedState');
         const nowStr = typeof nowTwDateTime === 'function' ? nowTwDateTime() : new Date().toISOString().slice(0, 19).replace('T', ' ');
-        if (clkEl) clkEl.textContent = `${nowStr.slice(5, 16)} TPE`;
+        if (clkEl) clkEl.textContent = `${nowStr.slice(5, 19)} TPE`;
         const sess = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow() : { open: false };
-        if (phEl) phEl.textContent = sess.open ? 'LIVE INTRADAY' : 'AFTER-HRS';
+        if (phEl) phEl.textContent = sess.open ? 'LIVE INTRADAY' : 'CLOSED · SLEEP';
+        if (mgEl) {
+          mgEl.textContent = sess.open ? '🟢 盤中實時偵測中（09:00~13:30）' : '🌙 已收盤 · 動態偵測已關閉（09:00 自動恢復）';
+          mgEl.style.color = sess.open ? '#2DE6A8' : '#94A3B8';
+        }
+        if (dotEl) dotEl.style.animationPlayState = sess.open ? 'running' : 'paused';
+        if (fsEl) {
+          fsEl.textContent = sess.open ? '● live' : '⏸ closed';
+          fsEl.style.color = sess.open ? '#2DE6A8' : '#94A3B8';
+        }
         if (envEl) {
           const isLive = state.envMode === 'LIVE';
           envEl.textContent = isLive ? 'LIVE 永豐實盤' : 'SIM 模擬盤';
@@ -27901,7 +28124,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const filled = Math.round(pr * 27);
           progEl.innerHTML = Array.from({ length: 27 }, (_, i) => `<i class="${i < filled ? 'f' : ''}"></i>`).join('');
         }
-        if (lblEl) lblEl.textContent = pr <= 0 ? '未開盤' : (pr >= 1 ? '已收盤' : `盤中 ${Math.round(pr * 100)}%`);
+        if (lblEl) lblEl.textContent = pr <= 0 ? '未開盤（偵測關閉）' : (pr >= 1 ? '已收盤（偵測關閉）' : `盤中 ${Math.round(pr * 100)}%`);
       }
 
       function scrollActivePill(wrap) {
@@ -28367,6 +28590,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           }
         });
         $('btnArenaDemoMs')?.addEventListener('click', () => showMilestone('🎯 TAKE PROFIT', 'DEMO 里程碑特效 · 實盤達標自動觸發'));
+        $('btnArenaAuditOrders')?.addEventListener('click', () => window.SHL_ORDER_AUDIT?.open());
 
         sync();
         animateKCanvas();
@@ -28374,7 +28598,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!timersStarted) {
           timersStarted = true;
           setInterval(() => {
+            renderSessionProgress();
             if (sec.style.display === 'none' || isScanning) return;
+            if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return; // 收盤關閉動態偵測
             const syms = getSyncedSymbols();
             const wrap = $('arenaPills');
             const pills = [...(wrap?.children || [])];
@@ -28388,14 +28614,144 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           }, 2400);
           setInterval(() => {
             if (sec.style.display === 'none' || isScanning) return;
+            if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return; // 收盤關閉動態偵測
             agentIdx = (agentIdx + 1) % 12;
             renderAgentsOrbit(agentIdx);
           }, 1600);
+          // Step 1 intraday 15s live dashboard auto-refresh (pauses automatically when closed)
+          setInterval(() => {
+            if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return;
+            if (window.SHL_EXT && typeof window.SHL_EXT.refreshRealtimeQuotes === 'function') {
+              window.SHL_EXT.refreshRealtimeQuotes(true).catch(() => {});
+            }
+          }, 15000);
           window.addEventListener('resize', () => { if (sec.style.display !== 'none') { drawKCanvas(); renderAgentsOrbit(); } });
         }
       }
 
       return { init, sync, showMilestone, pushFeed, getSyncedSymbols };
+    })();
+
+    // =========================================================================
+    // v3.38.0: ORDER FORENSIC AUDIT & CSV REVIEWER (window.SHL_ORDER_AUDIT)
+    // Detects >10%/>30% price anomalies, non-tick prices, <60s churn & >13:00 entries
+    // =========================================================================
+    window.SHL_ORDER_AUDIT = (function createOrderForensicAudit() {
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
+
+      function analyzeOrders(rows, label = '目前系統交易紀錄') {
+        const list = (rows || []).slice().sort((a, b) => String(a.iso_time || a.time || '').localeCompare(String(b.iso_time || b.time || '')));
+        const issues = [];
+        const lastBySym = {};
+        let priceJumpCnt = 0, badTickCnt = 0, rapid60Cnt = 0, after1300Cnt = 0;
+
+        list.forEach((o, idx) => {
+          const sym = String(o.symbol || '').trim().toUpperCase();
+          const side = String(o.side || '').trim().toUpperCase();
+          const px = Number(o.price || 0);
+          const tmStr = String(o.iso_time || o.time || '').trim();
+          const hhmm = Number(tmStr.slice(11, 16).replace(':', '')) || 0;
+          const tsMs = Date.parse(tmStr.replace(' ', 'T') + '+08:00') || Number(o.ts || 0) || (idx * 1000);
+          const tk = window.SHL_TW_TICK;
+          const tick = tk && px > 0 ? tk.tickSize(px, sym) : 0.5;
+          const snapped = tk && px > 0 ? tk.snap(px, sym, 'round') : px;
+          const rowFlags = [];
+
+          if (px > 0 && Math.abs(px - snapped) > 0.001) {
+            badTickCnt++;
+            rowFlags.push(`非法Tick價 ${px}（應對齊 ${snapped}）`);
+          }
+          if (side === 'BUY' && hhmm >= 1300 && hhmm <= 1330) {
+            after1300Cnt++;
+            rowFlags.push(`13:00後新建倉 (${tmStr.slice(11, 19)})`);
+          }
+          const prev = lastBySym[sym];
+          if (prev && prev.px > 0 && px > 0) {
+            const pctJump = Math.abs(px - prev.px) / prev.px * 100;
+            if (pctJump >= 10.0) {
+              priceJumpCnt++;
+              rowFlags.push(`異常價差 ${pctJump.toFixed(1)}%（前筆 ${prev.px} → ${px}）`);
+            }
+            const dtSec = Math.abs(tsMs - prev.tsMs) / 1000;
+            if (prev.side === 'BUY' && side === 'SELL' && dtSec < 60) {
+              rapid60Cnt++;
+              rowFlags.push(`60秒內短線賣出 (${Math.round(dtSec)}s)`);
+            }
+          }
+          const liveQ = Number(state.quotes?.[sym]?.price || 0);
+          if (liveQ > 0 && px > 0) {
+            const devPct = Math.abs(px - liveQ) / liveQ * 100;
+            if (devPct >= 15.0) {
+              priceJumpCnt++;
+              rowFlags.push(`與現價 ${liveQ} 偏離 ${devPct.toFixed(1)}%`);
+            }
+          }
+          if (rowFlags.length) {
+            issues.push({ tmStr, sym, side, px, flags: rowFlags });
+          }
+          lastBySym[sym] = { px, side, tsMs };
+        });
+
+        const badge = $('orderAuditSummaryBadge');
+        if (badge) {
+          badge.textContent = `${label}：共 ${list.length} 筆 ｜ 異常價差 ${priceJumpCnt} · 非法Tick ${badTickCnt} · 60s短線 ${rapid60Cnt} · 13:00後建倉 ${after1300Cnt}`;
+        }
+        const box = $('orderAuditResultBox');
+        if (box) {
+          if (!list.length) {
+            box.innerHTML = '<div style="padding:12px;color:#94a3b8;">尚無交易紀錄可稽核。可點上方「📂 匯入 CSV 交易檔複盤」載入 synapse_tw_orders_*.csv。</div>';
+          } else if (!issues.length) {
+            box.innerHTML = `<div style="padding:12px;background:rgba(16,185,129,.12);border:1px solid #10b981;border-radius:8px;color:#2de6a8;">✅ 全部 ${list.length} 筆交易皆符合台股 Tick 級距、±10% 漲跌停、60秒防刷單與 13:00 時段規範！</div>`;
+          } else {
+            box.innerHTML = `<div style="margin-bottom:8px;color:#fbbf24;">⚠️ 共檢出 ${issues.length} 筆異常交易（v3.38.0 起已全面啟用 2-Tick 永豐快照防線、60s 鎖倉與 13:00 禁建倉硬攔截）：</div>` +
+              issues.slice(0, 60).map(it => `<div style="padding:6px 8px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><b>${esc(it.tmStr)}</b> · <b style="color:#38bdf8;">${esc(it.sym)}</b> ${esc(it.side)} @<b>${it.px}</b></span><span style="color:#ff5a6a;">${esc(it.flags.join(' ｜ '))}</span></div>`).join('');
+          }
+        }
+        return { total: list.length, issueCount: issues.length, priceJumpCnt, badTickCnt, rapid60Cnt, after1300Cnt };
+      }
+
+      function parseCsvOrders(text) {
+        const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return [];
+        const hdr = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+        const findIdx = (keys) => hdr.findIndex(h => keys.some(k => h.includes(k)));
+        const iTime = findIdx(['time', 'iso', '時間', '日期']);
+        const iSym = findIdx(['symbol', '代號', '標的', 'stock']);
+        const iSide = findIdx(['side', '方向', '買賣']);
+        const iPx = findIdx(['price', '成交價', '價格', '價']);
+        return lines.slice(1).map(line => {
+          const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          const rawSide = (cols[iSide] || '').toUpperCase();
+          return {
+            iso_time: cols[iTime] || '',
+            symbol: (cols[iSym] || '').split(/\s+/)[0],
+            side: (rawSide.includes('BUY') || rawSide.includes('買')) ? 'BUY' : 'SELL',
+            price: Number(String(cols[iPx] || '0').replace(/[^0-9.\-]/g, ''))
+          };
+        }).filter(r => r.symbol && r.price > 0);
+      }
+
+      function open() {
+        const m = $('orderAuditModal');
+        if (!m) return;
+        m.style.display = 'flex';
+        analyzeOrders(state.orders || [], '目前系統交易紀錄');
+      }
+
+      function init() {
+        $('btnCloseOrderAudit')?.addEventListener('click', () => { const m = $('orderAuditModal'); if (m) m.style.display = 'none'; });
+        $('btnAuditCurrentOrders')?.addEventListener('click', () => analyzeOrders(state.orders || [], '目前系統交易紀錄'));
+        $('inpAuditCsvFile')?.addEventListener('change', (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => analyzeOrders(parseCsvOrders(reader.result), f.name);
+          reader.readAsText(f, 'utf-8');
+        });
+      }
+
+      return { init, open, analyzeOrders, parseCsvOrders };
     })();
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -28411,6 +28767,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       safeBoot('TRADE_BACKUP', () => window.SHL_TRADE_BACKUP?.init());
       safeBoot('SELF_EVOLVE', () => window.SHL_SELF_EVOLVE?.init());
       safeBoot('ARENA', () => window.SHL_ARENA?.init());
+      safeBoot('ORDER_AUDIT', () => window.SHL_ORDER_AUDIT?.init());
       document.getElementById('btnGlobalShioajiRefresh')?.addEventListener('click', () => {
         window.SHL_GLOBAL_REFRESH_ALL(false);
       });

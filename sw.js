@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synapse-tw-shell-v3.39.0';
+const CACHE_NAME = 'synapse-tw-shell-v3.40.0';
 const APP_SHELL = [
   './',
   './index.html',

@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.39.0",
+    version="3.40.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -587,6 +587,8 @@ async def optional_access_password_guard(request: Request, call_next):
     resp = await call_next(request)
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if path.startswith("/api/v1/"):
         resp.headers["Cache-Control"] = "no-store, private"
     return resp
@@ -679,7 +681,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.39.0",
+        "version": "3.40.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -7937,6 +7939,490 @@ async def get_hft_evolution_status():
         "losses_count": len(losses),
         "losses": losses,
     }
+
+
+# ---------------------------------------------------------------------------
+# v3.40.0: Google Authenticator (RFC 6238 TOTP) + Auto Shioaji/Cloud Apply +
+#          Audit Logs + Taiwan Trading Day 08:30~13:30 Auto-Wakeup Scheduler
+# ---------------------------------------------------------------------------
+import base64 as _b64
+import struct as _struct
+
+_SCHEDULER_STATE: dict[str, Any] = {
+    "enabled": True,
+    "window": "08:30~13:30 (週一~週五 台北時間)",
+    "awake": False,
+    "last_wake_date": "",
+    "last_wake_time": "",
+    "last_sleep_time": "",
+    "last_shioaji_ok": False,
+    "last_cloud_sync_ok": False,
+    "last_status_msg": "排程器就緒，等待台股交易日 08:30 自動喚醒",
+}
+
+
+def _ensure_totp_and_scheduler_tables() -> None:
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS totp_devices (
+                device_id TEXT PRIMARY KEY,
+                account_label TEXT NOT NULL,
+                secret_b32 TEXT NOT NULL,
+                enrolled INTEGER DEFAULT 0,
+                session_token TEXT DEFAULT '',
+                last_verified_at TEXT DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS auth_scheduler_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_type TEXT NOT NULL,
+                device_id TEXT DEFAULT '',
+                status TEXT NOT NULL,
+                detail TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _log_auth_sched_event(event_type: str, status: str, detail: str, device_id: str = "") -> None:
+    _ensure_totp_and_scheduler_tables()
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute(
+            "INSERT INTO auth_scheduler_logs (event_type, device_id, status, detail, created_at) VALUES (?, ?, ?, ?, ?)",
+            (event_type, device_id[:64], status, detail[:500], tw_now_str()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _totp_code_for_counter(secret_b32: str, counter: int, digits: int = 6) -> str:
+    pad = "=" * ((8 - len(secret_b32) % 8) % 8)
+    key = _b64.b32decode(secret_b32.upper() + pad, casefold=True)
+    msg = _struct.pack(">Q", counter)
+    digest = hmac.new(key, msg, hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    code_int = (_struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF) % (10**digits)
+    return str(code_int).zfill(digits)
+
+
+def _verify_totp_code(secret_b32: str, code: str, window: int = 1) -> bool:
+    clean = re.sub(r"\D", "", str(code or ""))
+    if len(clean) != 6:
+        return False
+    now_counter = int(time.time() // 30)
+    for delta in range(-window, window + 1):
+        if hmac.compare_digest(_totp_code_for_counter(secret_b32, now_counter + delta), clean):
+            return True
+    return False
+
+
+def _get_backend_shioaji_profile() -> dict[str, Any]:
+    api_key = _SHIOAJI_CFG.get("api_key") or os.getenv("SHIOAJI_API_KEY", "")
+    secret_key = _SHIOAJI_CFG.get("secret_key") or os.getenv("SHIOAJI_SECRET_KEY", "")
+    http_url = _SHIOAJI_CFG.get("http_url") or os.getenv("SHIOAJI_HTTP_URL", "")
+    ca_path = os.getenv("SHIOAJI_CA_PATH", "")
+    configured = bool((api_key and secret_key) or http_url)
+    return {
+        "configured": configured,
+        "has_sdk_keys": bool(api_key and secret_key),
+        "has_http_url": bool(http_url),
+        "ca_ready": bool(ca_path and Path(ca_path).exists()),
+        "mode": "shioaji" if configured else "mis",
+        "source_label": "永豐金 Shioaji Pro 正式實盤" if configured else "TWSE/TPEx MIS 官方即時",
+    }
+
+
+def _get_latest_cloud_backup_snapshot() -> Optional[dict[str, Any]]:
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT account_key, updated_at, payload_json FROM trade_cloud_backups ORDER BY updated_at DESC LIMIT 1"
+        ).fetchone()
+        conn.close()
+        if row and row["payload_json"]:
+            return {
+                "account_key": row["account_key"],
+                "updated_at": row["updated_at"],
+                "payload": json.loads(row["payload_json"]),
+            }
+    except Exception:
+        pass
+    return None
+
+
+@app.get("/api/v1/auth/totp/status")
+async def api_totp_status(device_id: str = ""):
+    _ensure_totp_and_scheduler_tables()
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        devs = conn.execute("SELECT device_id, account_label, enrolled, last_verified_at, created_at FROM totp_devices ORDER BY created_at DESC").fetchall()
+        logs = conn.execute("SELECT event_type, device_id, status, detail, created_at FROM auth_scheduler_logs ORDER BY id DESC LIMIT 30").fetchall()
+    finally:
+        conn.close()
+    enrolled_devs = [dict(r) for r in devs if r["enrolled"]]
+    this_dev = next((dict(r) for r in devs if device_id and r["device_id"] == device_id), None)
+    cloud = _get_latest_cloud_backup_snapshot()
+    sj = _get_backend_shioaji_profile()
+    return JSONResponse(
+        {
+            "ok": True,
+            "enrolled": len(enrolled_devs) > 0,
+            "enrolled_count": len(enrolled_devs),
+            "device": this_dev,
+            "shioaji": sj,
+            "has_cloud_backup": cloud is not None,
+            "cloud_updated_at": cloud["updated_at"] if cloud else "",
+            "scheduler": _SCHEDULER_STATE,
+            "logs": [dict(r) for r in logs],
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def _render_qr_svg(data: str, box: int = 5) -> str:
+    """Pure-stdlib ISO/IEC 18004 QR Code (Version 6-L, 41x41, max 134 bytes) SVG renderer — zero external network leak."""
+    raw = data.encode("utf-8")[:134]
+    ver, size, data_cw, ecc_cw = 6, 41, 136, 18
+    # Build byte-mode bit stream: mode=0100, len(8 bits), data, terminator, pad
+    bits: list[int] = [0, 1, 0, 0]
+    for b in [len(raw)] + list(raw):
+        for sh in range(7, -1, -1):
+            bits.append((b >> sh) & 1)
+    bits.extend([0] * min(4, data_cw * 8 - len(bits)))
+    while len(bits) % 8:
+        bits.append(0)
+    cws = [int("".join(str(b) for b in bits[i : i + 8]), 2) for i in range(0, len(bits), 8)]
+    pad_bytes = [0xEC, 0x11]
+    pi = 0
+    while len(cws) < data_cw:
+        cws.append(pad_bytes[pi % 2])
+        pi += 1
+
+    # GF(256) with primitive 0x11D for Reed-Solomon ECC (2 blocks of 68 data + 18 ecc for Version 6-L)
+    exp = [0] * 512
+    log = [0] * 256
+    x = 1
+    for i in range(255):
+        exp[i] = x
+        log[x] = i
+        x <<= 1
+        if x & 0x100:
+            x ^= 0x11D
+    for i in range(255, 512):
+        exp[i] = exp[i - 255]
+
+    def _gf_mul(a: int, b: int) -> int:
+        return 0 if (a == 0 or b == 0) else exp[log[a] + log[b]]
+
+    gen = [1]
+    for i in range(ecc_cw):
+        ng = [0] * (len(gen) + 1)
+        for j, g in enumerate(gen):
+            ng[j] ^= g
+            ng[j + 1] ^= _gf_mul(g, exp[i])
+        gen = ng
+
+    def _rs_ecc(block: list[int]) -> list[int]:
+        rem = [0] * ecc_cw
+        for byte in block:
+            factor = byte ^ rem[0]
+            rem = rem[1:] + [0]
+            for j in range(ecc_cw):
+                rem[j] ^= _gf_mul(gen[j + 1], factor)
+        return rem
+
+    b1, b2 = cws[:68], cws[68:136]
+    e1, e2 = _rs_ecc(b1), _rs_ecc(b2)
+    interleaved: list[int] = []
+    for i in range(68):
+        interleaved.extend([b1[i], b2[i]])
+    for i in range(ecc_cw):
+        interleaved.extend([e1[i], e2[i]])
+    all_bits: list[int] = []
+    for b in interleaved:
+        for sh in range(7, -1, -1):
+            all_bits.append((b >> sh) & 1)
+    all_bits.extend([0] * 7)  # 7 remainder bits for version 6
+
+    mat: list[list[Optional[int]]] = [[None] * size for _ in range(size)]
+    is_func = [[False] * size for _ in range(size)]
+
+    def _set_func(r: int, c: int, v: int) -> None:
+        if 0 <= r < size and 0 <= c < size:
+            mat[r][c] = v
+            is_func[r][c] = True
+
+    def _finder(r0: int, c0: int) -> None:
+        for dr in range(-1, 8):
+            for dc in range(-1, 8):
+                r, c = r0 + dr, c0 + dc
+                if 0 <= r < size and 0 <= c < size:
+                    in_outer = 0 <= dr <= 6 and 0 <= dc <= 6
+                    dark = in_outer and (
+                        dr in (0, 6) or dc in (0, 6) or (2 <= dr <= 4 and 2 <= dc <= 4)
+                    )
+                    _set_func(r, c, 1 if dark else 0)
+
+    _finder(0, 0)
+    _finder(0, size - 7)
+    _finder(size - 7, 0)
+    # Alignment pattern for Version 6 at (34, 34)
+    for dr in range(-2, 3):
+        for dc in range(-2, 3):
+            dark = max(abs(dr), abs(dc)) in (0, 2)
+            _set_func(34 + dr, 34 + dc, 1 if dark else 0)
+    # Timing patterns + dark module
+    for i in range(8, size - 8):
+        _set_func(6, i, 1 - (i % 2))
+        _set_func(i, 6, 1 - (i % 2))
+    _set_func(4 * ver + 9, 8, 1)
+    # Format info for EC Level L (01) + Mask 0 (000) -> 111011111000100 (0x77C4)
+    fmt = 0x77C4
+    for i in range(6):
+        _set_func(8, i, (fmt >> (14 - i)) & 1)
+    _set_func(8, 7, (fmt >> 8) & 1)
+    _set_func(8, 8, (fmt >> 7) & 1)
+    _set_func(7, 8, (fmt >> 6) & 1)
+    for i in range(6):
+        _set_func(5 - i, 8, (fmt >> (5 - i)) & 1)
+    for i in range(7):
+        _set_func(size - 1 - i, 8, (fmt >> (14 - i)) & 1)
+    for i in range(8):
+        _set_func(8, size - 8 + i, (fmt >> (7 - i)) & 1)
+
+    # Zigzag data placement with Mask 0 ((r + c) % 2 == 0)
+    bi = 0
+    col = size - 1
+    up = True
+    while col > 0:
+        if col == 6:
+            col -= 1
+        rows = range(size - 1, -1, -1) if up else range(size)
+        for r in rows:
+            for c in (col, col - 1):
+                if not is_func[r][c]:
+                    bit = all_bits[bi] if bi < len(all_bits) else 0
+                    bi += 1
+                    mat[r][c] = bit ^ (1 if ((r + c) % 2 == 0) else 0)
+        col -= 2
+        up = not up
+
+    quiet = 3
+    dim = (size + quiet * 2) * box
+    rects = []
+    for r in range(size):
+        for c in range(size):
+            if mat[r][c] == 1:
+                rects.append(f'<rect x="{(c + quiet) * box}" y="{(r + quiet) * box}" width="{box}" height="{box}"/>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {dim} {dim}" width="210" height="210" shape-rendering="crispEdges"><rect width="{dim}" height="{dim}" fill="#ffffff"/><g fill="#111827">{"".join(rects)}</g></svg>'
+
+
+@app.post("/api/v1/auth/totp/setup")
+async def api_totp_setup(request: Request):
+    body = await request.json() if request.headers.get("content-type", "").startswith("application/json") else {}
+    device_id = re.sub(r"[^A-Za-z0-9_\-.]", "", str(body.get("device_id") or f"dev-{secrets.token_hex(4)}"))[:48]
+    account_label = str(body.get("account_label") or "SHL-TW-Trader").strip()[:48] or "SHL-TW-Trader"
+    _ensure_totp_and_scheduler_tables()
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute("SELECT secret_b32, enrolled FROM totp_devices WHERE device_id = ?", (device_id,)).fetchone()
+        if row and not body.get("reset"):
+            secret_b32 = row["secret_b32"]
+        else:
+            secret_b32 = _b64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
+            conn.execute(
+                "INSERT OR REPLACE INTO totp_devices (device_id, account_label, secret_b32, enrolled, session_token, last_verified_at, created_at) VALUES (?, ?, ?, 0, '', '', ?)",
+                (device_id, account_label, secret_b32, tw_now_str()),
+            )
+            conn.commit()
+    finally:
+        conn.close()
+    issuer = "SHL-TW"
+    otpauth_uri = (
+        f"otpauth://totp/{urllib.parse.quote(issuer)}:{urllib.parse.quote(account_label)}"
+        f"?secret={secret_b32}&issuer={urllib.parse.quote(issuer)}&algorithm=SHA1&digits=6&period=30"
+    )
+    qr_svg = _render_qr_svg(otpauth_uri)
+    _log_auth_sched_event("TOTP_SETUP", "OK", f"產生 Google Authenticator 離線 QR Code（裝置 {device_id} · 帳號 {account_label}）", device_id)
+    return JSONResponse(
+        {
+            "ok": True,
+            "device_id": device_id,
+            "account_label": account_label,
+            "secret": secret_b32,
+            "otpauth_uri": otpauth_uri,
+            "qr_svg": qr_svg,
+            "issuer": issuer,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/v1/auth/totp/verify")
+async def api_totp_verify(request: Request):
+    body = await request.json()
+    device_id = re.sub(r"[^A-Za-z0-9_\-.]", "", str(body.get("device_id") or ""))[:48]
+    code = str(body.get("code") or "").strip()
+    _ensure_totp_and_scheduler_tables()
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        row = None
+        if device_id:
+            row = conn.execute("SELECT * FROM totp_devices WHERE device_id = ?", (device_id,)).fetchone()
+        if not row:
+            row = conn.execute("SELECT * FROM totp_devices ORDER BY enrolled DESC, created_at DESC LIMIT 1").fetchone()
+        if not row:
+            _log_auth_sched_event("TOTP_VERIFY_FAIL", "ERR", "尚未建立 Google Authenticator 綁定裝置", device_id)
+            raise HTTPException(status_code=400, detail="尚未建立 Google Authenticator 綁定，請先掃描 QR Code 綁定裝置。")
+        if not _verify_totp_code(row["secret_b32"], code, window=1):
+            _log_auth_sched_event("TOTP_VERIFY_FAIL", "WARN", f"裝置 {row['device_id']} 驗證碼錯誤", row["device_id"])
+            raise HTTPException(status_code=401, detail="Google Authenticator 6 位數驗證碼錯誤或已過期，請重新輸入。")
+
+        sess_tok = secrets.token_urlsafe(24)
+        now_s = tw_now_str()
+        conn.execute(
+            "UPDATE totp_devices SET enrolled = 1, session_token = ?, last_verified_at = ? WHERE device_id = ?",
+            (sess_tok, now_s, row["device_id"]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    sj = _get_backend_shioaji_profile()
+    cloud = _get_latest_cloud_backup_snapshot()
+    _log_auth_sched_event("TOTP_VERIFY_OK", "OK", f"裝置 {row['device_id']} Google Authenticator 認證通過", row["device_id"])
+    _log_auth_sched_event(
+        "SHIOAJI_AUTO_APPLY",
+        "OK" if sj["configured"] else "INFO",
+        f"登入後自動套用後台永豐 API（狀態：{'已就緒' if sj['configured'] else '未設定金鑰，暫用 TWSE MIS'}）",
+        row["device_id"],
+    )
+    if cloud:
+        _log_auth_sched_event(
+            "CLOUD_SYNC_AUTO_LOAD",
+            "OK",
+            f"自動帶入雲端備份（帳號 {cloud['account_key']} · 更新時間 {cloud['updated_at']}）",
+            row["device_id"],
+        )
+    else:
+        _log_auth_sched_event("CLOUD_SYNC_AUTO_LOAD", "INFO", "雲端尚無歷史備份，維持目前本機資料", row["device_id"])
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "verified": True,
+            "device_id": row["device_id"],
+            "session_token": sess_tok,
+            "verified_at": now_s,
+            "shioaji": sj,
+            "cloud_backup": cloud,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def _execute_tw_wakeup_cycle(trigger_source: str = "AUTO_0830") -> dict[str, Any]:
+    now_tw = datetime.now(TW_TZ)
+    now_s = now_tw.strftime("%Y-%m-%d %H:%M:%S")
+    today_s = now_tw.strftime("%Y-%m-%d")
+    sj = _get_backend_shioaji_profile()
+    cloud = _get_latest_cloud_backup_snapshot()
+    _SCHEDULER_STATE["awake"] = True
+    _SCHEDULER_STATE["last_wake_date"] = today_s
+    _SCHEDULER_STATE["last_wake_time"] = now_s
+    _SCHEDULER_STATE["last_shioaji_ok"] = bool(sj["configured"])
+    _SCHEDULER_STATE["last_cloud_sync_ok"] = cloud is not None
+    _SCHEDULER_STATE["last_status_msg"] = f"已於 {now_s} 自動喚醒（{trigger_source}）· 永豐={'就緒' if sj['configured'] else 'MIS'} · 雲端={'已載入' if cloud else '無備份'}"
+    _log_auth_sched_event(
+        "SCHEDULER_WAKEUP",
+        "OK",
+        f"[{trigger_source}] 台股交易日自動喚醒：永豐API={'已套用' if sj['configured'] else 'MIS待命'} · 雲端同步={'已就緒' if cloud else '尚無雲端備份'}",
+        "SCHEDULER",
+    )
+    return {
+        "ok": True,
+        "trigger": trigger_source,
+        "woke_at": now_s,
+        "shioaji": sj,
+        "cloud_backup": cloud,
+        "scheduler": dict(_SCHEDULER_STATE),
+    }
+
+
+@app.get("/api/v1/scheduler/status")
+async def api_scheduler_status():
+    _ensure_totp_and_scheduler_tables()
+    now_tw = datetime.now(TW_TZ)
+    wd = now_tw.weekday()
+    hhmm = now_tw.hour * 100 + now_tw.minute
+    in_window = (wd <= 4) and (830 <= hhmm <= 1330)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        logs = conn.execute("SELECT event_type, device_id, status, detail, created_at FROM auth_scheduler_logs ORDER BY id DESC LIMIT 20").fetchall()
+    finally:
+        conn.close()
+    return JSONResponse(
+        {
+            "ok": True,
+            "server_time": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
+            "in_wakeup_window": in_window,
+            "scheduler": _SCHEDULER_STATE,
+            "shioaji": _get_backend_shioaji_profile(),
+            "logs": [dict(r) for r in logs],
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/v1/scheduler/wake-now")
+async def api_scheduler_wake_now():
+    res = await _execute_tw_wakeup_cycle("MANUAL_WAKE_TEST")
+    return JSONResponse(res, headers={"Cache-Control": "no-store"})
+
+
+async def _tw_auto_wakeup_scheduler_loop():
+    """Background daemon: Mon-Fri 08:30~13:30 auto-wakeup & 13:30 auto-sleep."""
+    while not _SERVER_SHUTTING_DOWN:
+        try:
+            if _SCHEDULER_STATE.get("enabled", True):
+                now_tw = datetime.now(TW_TZ)
+                wd = now_tw.weekday()
+                hhmm = now_tw.hour * 100 + now_tw.minute
+                today_s = now_tw.strftime("%Y-%m-%d")
+                if wd <= 4 and 830 <= hhmm <= 1330:
+                    if _SCHEDULER_STATE.get("last_wake_date") != today_s or not _SCHEDULER_STATE.get("awake"):
+                        await _execute_tw_wakeup_cycle("AUTO_0830_1330")
+                elif _SCHEDULER_STATE.get("awake"):
+                    _SCHEDULER_STATE["awake"] = False
+                    _SCHEDULER_STATE["last_sleep_time"] = now_tw.strftime("%Y-%m-%d %H:%M:%S")
+                    _SCHEDULER_STATE["last_status_msg"] = f"已於 {now_tw.strftime('%H:%M:%S')} 收盤自動休眠（次交易日 08:30 自動喚醒）"
+                    _log_auth_sched_event("SCHEDULER_SLEEP", "INFO", "13:30 收盤自動休眠，關閉盤中動態偵測", "SCHEDULER")
+        except Exception:
+            pass
+        await asyncio.sleep(30)
+
+
+@app.on_event("startup")
+async def _on_server_startup_v340():
+    _ensure_totp_and_scheduler_tables()
+    asyncio.create_task(_tw_auto_wakeup_scheduler_loop())
 
 
 _SERVER_SHUTTING_DOWN = False

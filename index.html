@@ -2723,76 +2723,66 @@
     .live-act-pill { background:#27272a; color:#a1a1aa; border:1.5px solid #3f3f46; border-radius:10px; padding:7px 12px; font-size:12px; font-weight:700; cursor:pointer; transition:all .15s; }
     .live-act-pill.active { background:rgba(245,158,11,0.18); color:#fef3c7; border-color:#f59e0b; }
     .lock-ticker-grid-5 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
-    /* v3.36.0: SHL TW Cyber Arena Animated Live Trading UI (inspired by arena.html) */
-    .shl-arena-wrap{position:relative;border-radius:16px;padding:16px 14px 18px;color:#E6F4EF;overflow:hidden;border:1px solid rgba(45,230,168,.35);background:radial-gradient(ellipse at 50% 30%,rgba(20,90,80,.42),transparent 62%),radial-gradient(ellipse at 50% 100%,rgba(10,60,70,.38),transparent 58%),linear-gradient(180deg,#050B0C,#0A1514);box-shadow:0 16px 40px rgba(2,10,10,.45)}
-    .shl-arena-card{background:rgba(12,26,25,.66);border:1px solid rgba(45,230,168,.28);border-radius:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(0,0,0,.25) inset,0 10px 26px rgba(0,0,0,.35)}
-    .shl-arena-hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
-    .shl-arena-brand{display:flex;gap:10px;align-items:center}
-    .shl-arena-logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#f4f7f6,#bfc8c5);display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(45,230,168,.4)}
-    .shl-arena-logo i{display:block;width:6px;height:14px;background:#1a1f1e;border-radius:3px;margin:0 2.5px;transform:rotate(-12deg)}
-    .shl-arena-title{font-weight:900;font-size:22px;line-height:1.1;color:#E6F4EF}.shl-arena-title b{color:#2DE6A8}
-    .shl-arena-sub{margin-top:4px;font-size:11px;color:#7E9A93;font-family:var(--mono,monospace)}
-    .shl-arena-dot{color:#2DE6A8;animation:arenaBlink 1.4s infinite}@keyframes arenaBlink{50%{opacity:.22}}
-    .shl-arena-bal{text-align:right}.shl-arena-balv{font-weight:900;font-size:30px;color:#2DE6A8;text-shadow:0 0 18px rgba(45,230,168,.55);line-height:1.05;font-family:var(--mono,monospace)}
-    .shl-arena-balv small{font-size:13px;color:#7E9A93;margin-left:3px;text-shadow:none}
-    .shl-arena-bals{font-size:11px;color:#2DE6A8;opacity:.9;font-family:var(--mono,monospace);margin-top:2px}
-    .shl-arena-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font-family:var(--mono,monospace);font-size:10.5px;color:#7E9A93}
-    .shl-arena-scope-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid rgba(45,230,168,.35);border-radius:6px;background:rgba(45,230,168,.08);color:#2DE6A8;font-weight:700}
-    .shl-arena-pills{display:flex;gap:6px;margin-top:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-    .shl-arena-pills::-webkit-scrollbar{display:none}
-    .shl-arena-pill{flex:none;display:flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border:1px solid rgba(45,230,168,.28);border-radius:8px;background:rgba(0,0,0,.38);font-family:var(--mono,monospace);font-size:11px;color:#E6F4EF;cursor:pointer;transition:.25s}
-    .shl-arena-pill.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.38);background:rgba(45,230,168,.18)}
-    .shl-arena-pill.sig-buy{border-color:rgba(255,90,106,.85);background:rgba(255,90,106,.16)}
-    .shl-arena-pill.sig-short{border-color:rgba(45,230,168,.85);background:rgba(45,230,168,.16)}
-    .shl-arena-pill.sig-exec{box-shadow:0 0 12px rgba(45,230,168,.65)}
-    .shl-arena-sig{font-size:9px;font-weight:800;padding:1px 4px;border-radius:4px;letter-spacing:.02em}
-    .shl-arena-btn.active{background:rgba(255,90,106,.22);border-color:#FF5A6A;color:#FF5A6A;box-shadow:0 0 12px rgba(255,90,106,.35)}
-    .shl-arena-lt{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;color:#06100f}
-    .shl-arena-prog{display:flex;gap:2px;margin-top:8px}.shl-arena-prog i{flex:1;height:8px;border-radius:2px;background:rgba(45,230,168,.12)}.shl-arena-prog i.f{background:#2DE6A8;box-shadow:0 0 6px rgba(45,230,168,.65)}
-    .shl-arena-progl{display:flex;justify-content:space-between;font-family:var(--mono,monospace);font-size:10px;color:#7E9A93;margin-top:3px}
-    .shl-arena-main-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-top:10px}
-    @media(max-width:960px){.shl-arena-main-grid{grid-template-columns:1fr}}
-    .shl-arena-eqc{padding:10px 12px 8px;position:relative}
-    .shl-arena-eqh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-family:var(--mono,monospace);font-size:11.5px;color:#E6F4EF}
-    .shl-arena-eqh .r{margin-left:auto;color:#2DE6A8;font-weight:800}
-    canvas#arenaKCanvas{display:block;width:100%;height:240px;margin-top:6px}
-    .shl-arena-closed{position:absolute;right:72px;top:42px;padding:7px 11px;border-radius:9px;background:rgba(6,14,14,.9);border:1px solid rgba(45,230,168,.3);font-family:var(--mono,monospace);animation:arenaFloat 4s ease-in-out infinite;max-width:60%;pointer-events:none}
-    @keyframes arenaFloat{50%{transform:translateY(-6px)}}
-    .shl-arena-closed .tg{font-size:10px;color:#7E9A93}.shl-arena-closed .pv{font-size:20px;font-weight:900;color:#7E9A93}
-    .shl-arena-closed.win{border-color:#2DE6A8;box-shadow:0 0 22px rgba(45,230,168,.55)}.shl-arena-closed.win .pv{color:#2DE6A8}
-    .shl-arena-closed.loss{border-color:#FF5A6A;box-shadow:0 0 22px rgba(255,90,106,.5)}.shl-arena-closed.loss .pv{color:#FF5A6A}
-    .shl-arena-ag{padding:10px 12px}
-    .shl-arena-agh{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono,monospace);font-size:11px}
-    .shl-arena-stage{position:relative;height:282px;margin-top:6px}
-    .shl-arena-stage svg{position:absolute;inset:0;width:100%;height:100%}
-    .shl-arena-core{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#f4f7f6 0 44%,#0b1817 45% 58%,rgba(45,230,168,.28) 60%,transparent 72%);box-shadow:0 0 36px rgba(53,224,255,.38)}
-    .shl-arena-core:before,.shl-arena-core:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #35E0FF;opacity:0;animation:arenaRing 2.4s ease-out infinite}
-    .shl-arena-core:after{animation-delay:1.2s}@keyframes arenaRing{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.55);opacity:0}}
-    .shl-arena-core i{display:inline-block;width:7px;height:18px;background:#1a1f1e;border-radius:4px;margin:0 3px;transform:rotate(-12deg)}
-    .shl-arena-corel{position:absolute;left:50%;top:calc(50% + 54px);transform:translateX(-50%);font-family:var(--mono,monospace);font-size:10px;color:#E6F4EF;white-space:nowrap;font-weight:700}
-    .shl-arena-chip{position:absolute;transform:translate(-50%,-50%);display:flex;gap:5px;align-items:center;padding:3px 7px 3px 4px;border-radius:7px;background:rgba(6,16,15,.92);border:1px solid rgba(45,230,168,.28);font-family:var(--mono,monospace);white-space:nowrap;transition:.35s}
-    .shl-arena-chip .ic{width:17px;height:17px;border-radius:4px;display:grid;place-items:center;font-weight:800;font-size:9.5px;color:#06100f}
-    .shl-arena-chip .n{font-size:9.5px;font-weight:800;color:#E6F4EF}.shl-arena-chip .s{font-size:8.5px;color:#7E9A93}
-    .shl-arena-chip.lit{border-color:#fff;box-shadow:0 0 16px rgba(255,255,255,.45);transform:translate(-50%,-50%) scale(1.07);z-index:3}
-    .shl-arena-bot{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:10px;margin-top:10px}
-    @media(max-width:760px){.shl-arena-bot{grid-template-columns:1fr}}
-    .shl-arena-bc{padding:9px 10px;min-width:0;height:166px;overflow:hidden;position:relative}
-    .shl-arena-bch{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono,monospace);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7E9A93}
-    canvas.shl-arena-mini{display:block;width:100%;height:64px;margin-top:5px}
-    .shl-arena-vr{display:flex;align-items:center;gap:5px;font-family:var(--mono,monospace);font-size:9.5px;margin-top:4px;color:#E6F4EF}
-    .shl-arena-vr .bar{flex:1;height:4px;border-radius:2px;background:rgba(45,230,168,.15);overflow:hidden}.shl-arena-vr .bar i{display:block;height:100%;background:#2DE6A8}
-    .shl-arena-feed{font-family:var(--mono,monospace);font-size:10px;line-height:1.7;margin-top:4px;height:132px;overflow:hidden;position:relative}
-    .shl-arena-feed .in{animation:arenaRoll 20s linear infinite}.shl-arena-feed:hover .in{animation-play-state:paused}@keyframes arenaRoll{0%{transform:translateY(0)}100%{transform:translateY(-50%)}}
-    .shl-arena-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:10px;font-family:var(--mono,monospace);font-size:10px;color:#7E9A93}
-    .shl-arena-btn{background:transparent;color:#2DE6A8;border:1px solid #2DE6A8;border-radius:7px;padding:4px 10px;font-family:var(--mono,monospace);font-size:10.5px;font-weight:700;cursor:pointer}
-    .shl-arena-btn:hover{background:rgba(45,230,168,.16)}
-    .shl-arena-ms{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(2,8,8,.58);pointer-events:none}
-    .shl-arena-ms.show{display:flex;animation:arenaMsFade 3.2s ease-out forwards}@keyframes arenaMsFade{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
-    .shl-arena-ms:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px)}
-    .shl-arena-banner{position:relative;padding:12px 26px;border:3px solid #2DE6A8;border-radius:14px;background:rgba(4,20,16,.88);box-shadow:0 0 30px #2DE6A8,0 0 80px rgba(45,230,168,.45)}
-    .shl-arena-banner h1{margin:0;font-weight:900;font-size:clamp(30px,6vw,54px);letter-spacing:.03em;color:#2DE6A8;text-shadow:-3px 0 rgba(255,40,80,.85),3px 0 rgba(40,200,255,.85);animation:arenaGlitch .35s steps(2) infinite}
-    @keyframes arenaGlitch{0%{transform:translate(0)}25%{transform:translate(-2px,1px);clip-path:inset(10% 0 30% 0)}50%{transform:translate(2px,-1px);clip-path:inset(50% 0 5% 0)}75%{transform:translate(-1px,0);clip-path:inset(0 0 60% 0)}100%{transform:translate(0);clip-path:none}}
-    .shl-arena-msub{position:relative;margin-top:12px;font-family:var(--mono,monospace);font-size:14px;font-weight:800;background:#f2f6f5;color:#071311;padding:5px 14px;border-radius:6px}
+    /* v3.39.0: SHL TW Quant Arena — macOS Terminal Guard Panel UI/UX (from SHL-TW-SIM-guard-panel.html) */
+    .shl-arena-wrap{background:#F7F8FA;border:1px solid #D6DADF;border-radius:14px;box-shadow:0 16px 40px rgba(20,30,40,.12);overflow:hidden;color:#16191D;font-family:var(--sans,"Inter","Noto Sans TC",sans-serif)}
+    .shl-arena-bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid #E3E6EA;background:#F1F3F5}
+    .shl-arena-bar i{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+    .shl-arena-bar i:nth-child(1){background:#FF5F57}.shl-arena-bar i:nth-child(2){background:#FEBC2E}.shl-arena-bar i:nth-child(3){background:#28C840}
+    .shl-arena-bar .tt{flex:1;text-align:center;font:11px var(--mono,monospace);color:#7A818B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .shl-arena-badge{font:700 10.5px var(--mono,monospace);color:#16A34A;border:1.5px solid #16A34A;border-radius:6px;padding:1px 7px;background:#ECFDF3;white-space:nowrap}
+    .shl-arena-hd{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:18px 22px;border-bottom:1px solid #E3E6EA;background:#F7F8FA}
+    .shl-arena-logo{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#D9DDE2 70%,#B9BFC6);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+    .shl-arena-logo div{display:flex;gap:8px}.shl-arena-logo i{display:block;width:8px;height:22px;border-radius:5px;background:#1B1F24}
+    .shl-arena-ttl{font:800 28px var(--mono,monospace);letter-spacing:-.01em;color:#16191D;line-height:1.1}.shl-arena-ttl b{color:#2F6FEB}
+    .shl-arena-ver{font:600 11px var(--mono,monospace);border:1px solid #E3E6EA;border-radius:6px;padding:1px 6px;margin-left:8px;color:#7A818B;background:#fff;vertical-align:middle}
+    .shl-arena-run{margin-top:7px;font:700 14px var(--mono,monospace);color:#16191D}
+    .shl-arena-run .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px}
+    .shl-arena-run.on .dot{background:#16A34A;animation:shlGuardPulse 1.4s infinite}
+    .shl-arena-run.off .dot{background:#D9822B}
+    @keyframes shlGuardPulse{50%{opacity:.3}}
+    .shl-arena-tag{display:inline-block;margin-top:7px;font:700 11px var(--mono,monospace);color:#18B8A6;border:1.5px solid #18B8A6;border-radius:6px;padding:2px 8px;background:#ECFBF8}
+    .shl-arena-tl{margin-top:6px;font:12px var(--mono,monospace);color:#7A818B}
+    .shl-arena-stats{display:grid;grid-template-columns:auto auto auto;gap:4px 24px;text-align:left}
+    .shl-arena-sv{font:800 30px var(--mono,monospace);line-height:1;color:#16191D}.shl-arena-sl{font:11px var(--mono,monospace);color:#7A818B;margin-top:3px}
+    .shl-arena-main{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:14px}
+    .shl-arena-card{background:#fff;border:1px solid #E3E6EA;border-radius:11px;padding:12px 14px}
+    .shl-arena-lbl{font:10.5px var(--mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:#7A818B}
+    .shl-arena-rule{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #E3E6EA;font:12px var(--mono,monospace);color:#16191D}
+    .shl-arena-rule:first-of-type{border-top:0}.shl-arena-rule b{text-align:right;color:#16191D}
+    .shl-arena-ag{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #E3E6EA;transition:.2s}
+    .shl-arena-ag:first-of-type{border-top:0}
+    .shl-arena-ag .ic{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font:800 14px var(--mono,monospace);color:#fff}
+    .shl-arena-ag .n{font:800 13.5px var(--mono,monospace)}.shl-arena-ag .s{font-size:11.5px;color:#7A818B}
+    .shl-arena-ag.lit{box-shadow:0 0 0 2px rgba(24,184,166,.35);border-radius:9px;padding-left:6px;background:#F4FDFB}
+    .shl-arena-pipe{display:flex;align-items:center;margin:8px 0 12px;font:10.5px var(--mono,monospace)}
+    .shl-arena-nd{display:flex;flex-direction:column;align-items:center;gap:3px;color:#7A818B}
+    .shl-arena-nd b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid #E3E6EA;background:#fff;color:#16191D;transition:.2s}
+    .shl-arena-nd.lit b{border-color:#18B8A6;color:#18B8A6;box-shadow:0 0 12px rgba(24,184,166,.45)}
+    .shl-arena-ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,#C9CED4 0 4px,transparent 4px 8px);margin:0 4px 14px}
+    .shl-arena-closed-banner{display:none;margin-bottom:12px;padding:12px 14px;border-radius:10px;border:1.5px dashed #D9822B;background:#FFF8EE;font:700 13px var(--mono,monospace);color:#92400E}
+    .shl-arena-closed-banner.show{display:block}
+    .shl-arena-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0;font:11px var(--mono,monospace);color:#7A818B}
+    .shl-arena-scope-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid #C8D6F0;border-radius:6px;background:#EEF4FF;color:#2F6FEB;font-weight:700}
+    .shl-arena-pills{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+    .shl-arena-pill{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid #E3E6EA;border-radius:8px;background:#F7F8FA;font:11px var(--mono,monospace);color:#16191D;cursor:pointer;transition:.2s}
+    .shl-arena-pill:hover{border-color:#2F6FEB;background:#EEF4FF}
+    .shl-arena-pill.on{border-color:#18B8A6;box-shadow:0 0 0 2px rgba(24,184,166,.22);background:#ECFBF8}
+    .shl-arena-pill.sig-buy{border-color:#F3B7B9;background:#FFF1F1}
+    .shl-arena-pill.sig-short{border-color:#A8DDBA;background:#EFFBF3}
+    .shl-arena-sig{font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px}
+    .shl-arena-tbl{width:100%;border-collapse:collapse;font:12px var(--mono,monospace)}
+    .shl-arena-tbl th{font-weight:600;color:#7A818B;text-align:left;padding:6px;border-bottom:1px solid #E3E6EA;font-size:10.5px;letter-spacing:.06em}
+    .shl-arena-tbl td{padding:7px 6px;border-top:1px solid #E3E6EA;vertical-align:top;color:#16191D}
+    .shl-arena-tbl .ok{color:#16A34A;font-weight:800}.shl-arena-tbl .ng{color:#E5484D;font-weight:800}.shl-arena-tbl .rs{color:#7A818B;font-size:11px}
+    .shl-arena-tg{font-size:10px;font-weight:700;border:1px solid #E3E6EA;border-radius:5px;padding:1px 6px;display:inline-block}
+    .shl-arena-tg.buy{color:#E5484D;background:#FFF1F1;border-color:#F3B7B9}
+    .shl-arena-tg.sell{color:#16A34A;background:#EFFBF3;border-color:#A8DDBA}
+    .shl-arena-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 16px 14px;border-top:1px solid #E3E6EA;background:#F7F8FA;font:10.5px var(--mono,monospace);color:#7A818B}
+    .shl-arena-btn{background:#fff;color:#16191D;border:1px solid #D0D5DD;border-radius:7px;padding:5px 11px;font:700 11px var(--mono,monospace);cursor:pointer;transition:.15s}
+    .shl-arena-btn:hover{border-color:#2F6FEB;color:#2F6FEB;background:#EEF4FF}
+    .shl-arena-btn.active{background:#FFF1F1;border-color:#E5484D;color:#E5484D}
+    @media (max-width:860px){.shl-arena-main{grid-template-columns:1fr}.shl-arena-hd{grid-template-columns:auto 1fr}.shl-arena-stats{grid-column:1/-1}.shl-arena-ttl{font-size:21px}.shl-arena-logo{width:54px;height:54px}.shl-arena-ver,.shl-arena-hide-m{display:none}}
+    @media (prefers-reduced-motion:reduce){.shl-arena-wrap *{animation:none!important}}
   </style>
 </head>
 <body>
@@ -2939,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.38.0 · 版本說明
+              v3.39.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3575,100 +3565,83 @@
         </div>
       </article>
 
-      <!-- v3.36.0: SHL TW Cyber Arena Live Animated Trading Command Center (100% synced with 4H+1H TradingAgents, HFT 5s & TP/SL) -->
-      <section id="shlArenaSection" class="shl-arena-wrap" aria-label="SHL TW 動態量化交易競技場">
+      <!-- v3.39.0: SHL TW Quant Arena — macOS Terminal Guard Panel UI/UX (100% synced with real quotes, Step 2+3 & 2-Tick Guard) -->
+      <section id="shlArenaSection" class="shl-arena-wrap" aria-label="SHL TW Quant Arena 下單前偵測與實時同步面板">
+        <div class="shl-arena-bar">
+          <i></i><i></i><i></i>
+          <div class="tt">SHL TW Quant Arena · 下單前真實快照偵測 · 2 tick guard</div>
+          <span class="shl-arena-badge" id="arenaEnvPill">PAPER ONLY · SIM</span>
+        </div>
+
         <div class="shl-arena-hd">
-          <div class="shl-arena-brand">
-            <div class="shl-arena-logo"><i></i><i></i></div>
-            <div>
-              <div class="shl-arena-title">SHL TW <b>Quant Arena</b></div>
-              <div class="shl-arena-sub">
-                <span class="shl-arena-dot" id="arenaLiveDot">●</span> <span id="arenaClock">--</span> · <span id="arenaPhase">LIVE</span> · TWSE/Shioaji ·
-                <span id="arenaEnvPill" style="padding:1px 6px;border:1px solid #2DE6A8;border-radius:4px;color:#2DE6A8;font-size:10px;">SIM 模擬盤</span>
+          <div class="shl-arena-logo"><div><i></i><i></i></div></div>
+          <div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.39.0 · guard</span></div>
+            <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
+            <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
+            <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
+          </div>
+          <div class="shl-arena-stats">
+            <div><div class="shl-arena-sv" id="arenaStatChecks">0</div><div class="shl-arena-sl">checks today</div></div>
+            <div><div class="shl-arena-sv" style="color:#16A34A" id="arenaStatPass">0</div><div class="shl-arena-sl">pass</div></div>
+            <div><div class="shl-arena-sv" style="color:#E5484D" id="arenaStatBlocked">0</div><div class="shl-arena-sl">blocked</div></div>
+          </div>
+        </div>
+
+        <div class="shl-arena-main">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="shl-arena-card">
+              <div class="shl-arena-lbl">Agents</div>
+              <div id="arenaAgentsList"></div>
+            </div>
+            <div class="shl-arena-card">
+              <div class="shl-arena-lbl" id="arenaRulesTitle">台股規則（SIM）</div>
+              <div id="arenaRulesList"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+            <div class="shl-arena-card">
+              <div class="shl-arena-lbl">Live flow · quote → tick → limit → rules → fill/log</div>
+              <div class="shl-arena-pipe" id="arenaPipe"></div>
+              <div class="shl-arena-closed-banner" id="arenaClosedBanner"></div>
+
+              <div class="shl-arena-scope-bar">
+                <span class="shl-arena-scope-tag" id="arenaScopeTag">🎯 同步 Step 2 掃描池：載入中…</span>
+                <span id="arenaDecisionPill">Step 2+3 真實決策：待掃描</span>
+              </div>
+              <div class="shl-arena-pills" id="arenaPills"></div>
+
+              <div class="shl-arena-lbl" style="margin-top:4px;margin-bottom:6px;">最近檢查（真實紀錄；沒有就寫無資料）</div>
+              <div style="overflow-x:auto;">
+                <table class="shl-arena-tbl">
+                  <thead>
+                    <tr>
+                      <th>時間</th>
+                      <th>代號</th>
+                      <th>方向</th>
+                      <th class="shl-arena-hide-m">擬成交</th>
+                      <th>對手價</th>
+                      <th>tick 差</th>
+                      <th>結果</th>
+                    </tr>
+                  </thead>
+                  <tbody id="arenaCheckRows"></tbody>
+                </table>
               </div>
             </div>
-          </div>
-          <div class="shl-arena-bal">
-            <div style="font-size:10px;letter-spacing:.14em;color:#7E9A93;font-family:var(--mono,monospace);">TOTAL EQUITY</div>
-            <div class="shl-arena-balv" id="arenaBalVal">1,000,000<small>TWD</small></div>
-            <div class="shl-arena-bals" id="arenaBalSub">1.0000× · 0 trades · 0W/0L</div>
-          </div>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(4,17,13,.65);border:1px solid rgba(45,230,168,.24);font-family:var(--mono,monospace);font-size:10.5px;">
-          <span id="arenaMarketGuardPill" style="color:#2DE6A8;font-weight:800;">🟢 盤中實時偵測中</span>
-          <span id="arenaPriceGuardPill" style="color:#35E0FF;font-weight:700;">🛡️ 2-Tick 永豐快照防線：待命</span>
-          <span id="arenaRulePill" style="color:#9BE7C4;">📈 只做多 · 1~3張 · 60s鎖倉 · 2.5折 / 0.3%稅 · 13:00禁建倉</span>
-        </div>
-
-        <div class="shl-arena-scope-bar">
-          <span class="shl-arena-scope-tag" id="arenaScopeTag">🎯 同步 Step 2 掃描池：載入中…</span>
-          <span id="arenaDecisionPill" style="color:#7E9A93;">Step 2+3 真實決策：待掃描</span>
-        </div>
-        <div class="shl-arena-pills" id="arenaPills"></div>
-        <div class="shl-arena-prog" id="arenaProg"></div>
-        <div class="shl-arena-progl"><span>09:00</span><span id="arenaProgLabel">盤中進度</span><span>13:30</span></div>
-
-        <div class="shl-arena-main-grid">
-          <div class="shl-arena-card shl-arena-eqc">
-            <div class="shl-arena-eqh">
-              <b id="arenaKTitle">SHL QUANT · 1H/4H</b>
-              <span style="color:#7E9A93;" id="arenaKOhlc"></span>
-              <span class="r" id="arenaKPos">FLAT</span>
-            </div>
-            <canvas id="arenaKCanvas"></canvas>
-            <div class="shl-arena-closed" id="arenaClosedCard">
-              <div class="tg"><span style="padding:1px 5px;border:1px solid #7E9A93;border-radius:3px;margin-right:5px;" id="arenaClosedTag">CLOSED</span><b id="arenaClosedSym" style="color:#E6F4EF;">—</b></div>
-              <div class="pv" id="arenaClosedPnl">尚無平倉</div>
-              <div class="tg" id="arenaClosedReason">等待 Step 2+3 訊號觸發</div>
-            </div>
-            <div style="font-family:var(--mono,monospace);font-size:9.5px;color:#7E9A93;margin-top:3px;" id="arenaKCap">即時同步：TradingAgents 4H+1H · 2-Tick 永豐快照比對 · 60s 防刷單保護</div>
-          </div>
-
-          <div class="shl-arena-card shl-arena-ag">
-            <div class="shl-arena-agh">
-              <b style="letter-spacing:.08em;">12 MODULES → SHL CORE · LIVE SIGNALS</b>
-              <span style="color:#2DE6A8;" id="arenaOnlineBadge">● 12/12 online</span>
-            </div>
-            <div class="shl-arena-stage" id="arenaStage">
-              <svg id="arenaWires"></svg>
-              <div class="shl-arena-core"><div><i></i><i></i></div></div>
-              <div class="shl-arena-corel" id="arenaCoreLabel">SHL · 調度中</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="shl-arena-bot">
-          <div class="shl-arena-card shl-arena-bc">
-            <div class="shl-arena-bch"><span>Volume · TWSE</span><span style="color:#2DE6A8;">≥1,000張</span></div>
-            <canvas class="shl-arena-mini" id="arenaVolCanvas"></canvas>
-            <div id="arenaVolList"></div>
-          </div>
-          <div class="shl-arena-card shl-arena-bc">
-            <div class="shl-arena-bch"><span>決策流 · Live Engine (HH:mm:ss)</span><span style="color:#2DE6A8;" id="arenaFeedState">● live</span></div>
-            <div class="shl-arena-feed"><div class="in" id="arenaFeedInner"></div></div>
-          </div>
-          <div class="shl-arena-card shl-arena-bc">
-            <div class="shl-arena-bch"><span>PNL · Tracking</span><span id="arenaWinRatePill" style="color:#2DE6A8;">2.5折 / 0.3%稅</span></div>
-            <canvas class="shl-arena-mini" id="arenaPnlCanvas"></canvas>
-            <div id="arenaPnlSummary" style="font-family:var(--mono,monospace);font-size:10px;margin-top:6px;line-height:1.55;color:#E6F4EF;"></div>
           </div>
         </div>
 
         <div class="shl-arena-foot">
-          <span id="arenaFootStatus">SHL TW · 只做多 1~3張 · 2-Tick 永豐快照防線 · 60s 鎖倉 · 13:00 禁建倉 / 13:20 收盤判斷</span>
+          <span id="arenaFootStatus">SHL TW Quant Arena · 台股漲紅跌綠 · 紀錄完整寫入 YYYY-MM-DD HH:mm:ss</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="shl-arena-btn" id="btnArenaStartAuto" type="button">▶ 啟動高頻交易 (Step2+3 連動)</button>
             <button class="shl-arena-btn" id="btnArenaScan4h1h" type="button">⚡ 立即 4H+1H 掃描</button>
             <button class="shl-arena-btn" id="btnArenaAuditOrders" type="button">🔍 複盤異常稽核</button>
-            <button class="shl-arena-btn" id="btnArenaDemoMs" type="button">▶ DEMO 特效</button>
           </div>
         </div>
       </section>
-      <div class="shl-arena-ms" id="arenaMilestoneOverlay">
-        <div class="shl-arena-banner"><h1 id="arenaMsTitle">TAKE PROFIT</h1></div>
-        <div class="shl-arena-msub" id="arenaMsSub"></div>
-      </div>
 
       <!-- v3.38.0: Order Forensic Audit & CSV Review Modal -->
       <div id="orderAuditModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.72);align-items:center;justify-content:center;padding:16px;">
@@ -12630,15 +12603,34 @@
       return { MIN_LIQUIDITY_LOTS, fmtK, calcTwCosts, getPrincipalCap, getGrossExposure, getRemainingPrincipal, getQuoteLots, hasHighLiquidity };
     })();
 
-    // v3.38.0: Mandatory pre-order live snapshot verifier (<= 2 ticks, +/-10% daily limit, limit-up/down lock, best opposite quote)
+    // v3.38.0 / v3.39.0: Mandatory pre-order live snapshot verifier (<= 2 ticks, +/-10% daily limit, limit-up/down lock, best opposite quote)
     async function verifyOrderPriceWithSnapshot(symbol, orderPrice, side = 'BUY') {
       const sym = String(symbol || '').trim().toUpperCase();
       const sideU = String(side || 'BUY').toUpperCase();
       const tk = window.SHL_TW_TICK;
       const ordPx = tk ? tk.snap(Number(orderPrice || 0), sym, 'round') : Number(orderPrice || 0);
-      const pill = document.getElementById('arenaPriceGuardPill');
-      const setPill = (txt, col) => { if (pill) { pill.textContent = txt; pill.style.color = col; } };
-      if (!sym || !ordPx || ordPx <= 0) return { ok: false, reason: '無效委託價' };
+      const nowFull = typeof nowTwDateTime === 'function' ? nowTwDateTime() : new Date().toISOString().slice(0, 19).replace('T', ' ');
+      const logCheck = (res) => {
+        if (window.SHL_ARENA && typeof window.SHL_ARENA.recordCheck === 'function') {
+          try {
+            window.SHL_ARENA.recordCheck({
+              time: nowFull,
+              symbol: sym,
+              side: sideU,
+              proposed: ordPx,
+              counterparty: res.compare_price ?? res.exec_price ?? res.ref_price ?? null,
+              source: res.source || state.quotes?.[sym]?.realtimeSource || '即時快照',
+              quote_time: state.quotes?.[sym]?.time || nowFull.slice(11, 19),
+              tick_diff: res.diff_ticks != null ? res.diff_ticks : null,
+              ok: Boolean(res.ok),
+              fill_price: res.exec_price ?? ordPx,
+              reasons: res.ok ? [] : [res.reason || '價差保護攔截']
+            });
+          } catch (_) {}
+        }
+        return res;
+      };
+      if (!sym || !ordPx || ordPx <= 0) return logCheck({ ok: false, reason: '無效委託價' });
 
       // 1) Try backend Shioaji/MIS live snapshot verification first
       const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
@@ -12650,14 +12642,7 @@
           clearTimeout(tmr);
           if (resp.ok) {
             const j = await resp.json();
-            if (j.verified) {
-              if (!j.ok) {
-                setPill(`🛑 2-Tick 攔截：${sym} ${j.diff_ticks != null ? ('Δ' + j.diff_ticks + 't') : '異常價差'}`, '#FF5A6A');
-                return j;
-              }
-              setPill(`🛡️ 2-Tick 快照鎖定：PASS ${sym} Δ${j.diff_ticks ?? 0}t (${j.exec_price})`, '#2DE6A8');
-              return j;
-            }
+            if (j.verified) return logCheck(j);
           }
         } catch (_) {}
       }
@@ -12668,8 +12653,7 @@
       const prevClose = Number(q.prevClose || q.prev_close || 0);
       if (prevClose > 0 && (ordPx > prevClose * 1.102 || ordPx < prevClose * 0.898)) {
         const pct = (Math.abs(ordPx - prevClose) / prevClose * 100).toFixed(1);
-        setPill(`🛑 異常價差攔截：${sym} 偏離昨收 ${pct}%`, '#FF5A6A');
-        return { ok: false, verified: true, reason: `🛑 價差異常攔截：${sym} 委託價 ${ordPx} 偏離昨收 ${prevClose} 達 ${pct}%（超過台股 ±10% 漲跌停），已取消下單！` };
+        return logCheck({ ok: false, verified: true, ref_price: refPx || prevClose, source: q.realtimeSource || '即時快照', reason: `價差異常：委託價 ${ordPx} 偏離昨收 ${prevClose} 達 ${pct}%（超出 ±10% 漲跌停）` });
       }
       if (refPx > 0) {
         const tick = tk ? tk.tickSize(refPx, sym) : 0.5;
@@ -12678,26 +12662,22 @@
         const bestAsk = Number(q.asks?.[0] || 0);
         const bestBid = Number(q.bids?.[0] || 0);
         if (sideU === 'BUY' && limitUp > 0 && refPx >= limitUp && (bestAsk <= 0 || bestAsk >= limitUp)) {
-          setPill(`🛑 漲停鎖死：${sym} @${limitUp} 買不到`, '#FF5A6A');
-          return { ok: false, verified: true, reason: `🛑 漲停鎖死買不到：${sym} 現價 ${refPx} 已達漲停價 ${limitUp}，已攔截。` };
+          return logCheck({ ok: false, verified: true, ref_price: refPx, source: q.realtimeSource || '即時快照', reason: `漲停鎖死買不到（漲停價 ${limitUp}）` });
         }
         if (sideU === 'SELL' && limitDown > 0 && refPx <= limitDown && (bestBid <= 0 || bestBid <= limitDown)) {
-          setPill(`🛑 跌停鎖死：${sym} @${limitDown} 賣不掉`, '#FF5A6A');
-          return { ok: false, verified: true, reason: `🛑 跌停鎖死賣不掉：${sym} 現價 ${refPx} 已達跌停價 ${limitDown}，已攔截。` };
+          return logCheck({ ok: false, verified: true, ref_price: refPx, source: q.realtimeSource || '即時快照', reason: `跌停鎖死賣不掉（跌停價 ${limitDown}）` });
         }
         let comparePx = refPx;
         if (sideU === 'BUY' && bestAsk > 0 && Math.abs(bestAsk - refPx) <= tick * 5) comparePx = bestAsk;
         else if (sideU === 'SELL' && bestBid > 0 && Math.abs(bestBid - refPx) <= tick * 5) comparePx = bestBid;
         const diffTicks = Number((Math.abs(ordPx - comparePx) / Math.max(tick, 0.01)).toFixed(2));
         if (diffTicks > 2.01) {
-          setPill(`🛑 超過 2 Tick：${sym} Δ${diffTicks}t`, '#FF5A6A');
-          return { ok: false, verified: true, diff_ticks: diffTicks, ref_price: refPx, reason: `🛑 超過 2 Tick 保護攔截：${sym} 委託價 ${ordPx} 與即時快照對手價 ${comparePx} 相差 ${diffTicks} ticks（上限 2 ticks），已取消下單！` };
+          return logCheck({ ok: false, verified: true, diff_ticks: diffTicks, ref_price: refPx, compare_price: comparePx, source: q.realtimeSource || '即時快照', reason: `超過 2 Tick 保護：擬價 ${ordPx} vs 對手價 ${comparePx}（差 ${diffTicks} tick）` });
         }
         const execPx = tk ? tk.snap(comparePx, sym, 'round') : comparePx;
-        setPill(`🛡️ 2-Tick 快照鎖定：PASS ${sym} Δ${diffTicks}t (${execPx})`, '#2DE6A8');
-        return { ok: true, verified: true, diff_ticks: diffTicks, ref_price: refPx, exec_price: execPx, source: q.realtimeSource || '即時快照' };
+        return logCheck({ ok: true, verified: true, diff_ticks: diffTicks, ref_price: refPx, compare_price: comparePx, exec_price: execPx, source: q.realtimeSource || '即時快照' });
       }
-      return { ok: true, verified: false, exec_price: ordPx, diff_ticks: 0 };
+      return logCheck({ ok: true, verified: false, exec_price: ordPx, diff_ticks: 0, source: '離線待驗證' });
     }
     window.verifyOrderPriceWithSnapshot = verifyOrderPriceWithSnapshot;
 
@@ -22630,8 +22610,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.38.0';
+      const CURRENT_VERSION = 'v3.39.0';
       const HISTORY = [
+        {
+          ver: 'v3.39.0',
+          items: [
+            '將 SHL TW Quant Arena（#shlArenaSection）視覺化 UI/UX 全面改版為 macOS 終端機淺色卡片風格（對標 SHL-TW-SIM-guard-panel.html）：包含 macOS 視窗頂列、金屬圓形雙槓 Logo、3 大實時統計數（checks today / pass / blocked）、左欄 6 大監控 Agent 與 14 條台股規則表、右欄 5 階段虛線管線（QUOTE → TICK → LIMIT → RULES → FILL）、收盤自動休眠橫幅與 7 欄真實下單前檢查紀錄表',
+            '嚴格保留所有真實價格偵測與分析來源連動：Step 2 掃描個股列 100% 同步 SHL_DIAG_NET.getSelectedSymbols() 與真實價量／訊號；每次 verifyOrderPriceWithSnapshot() 2-Tick 驗證結果（PASS 或 BLOCK）即時寫入 7 欄檢查表並更新統計數字，絕不捏造假資料'
+          ]
+        },
         {
           ver: 'v3.38.0',
           items: [
@@ -27952,27 +27939,21 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     //   pulsing core, progressive K-line canvas, scrolling live decision feed, glitch milestone)
     // - 100% synchronized with live state, 4H+1H TradingAgents, HFT 5s, TP/SL & Self-Evolve
     // =========================================================================
-    window.SHL_ARENA = (function createCyberArenaEngine() {
-      const COLORS = ['#FF5A6A', '#B58CFF', '#FF8A3D', '#5AA9FF', '#35E0FF', '#FFD23F', '#2DE6A8', '#FF6BD5'];
-      const POS_12 = [
-        [50, 7], [22, 16], [78, 16], [11, 33], [89, 33], [9, 50],
-        [91, 50], [11, 67], [89, 67], [22, 84], [78, 84], [50, 94]
-      ];
-      let lastBal = 0;
-      let pillIdx = 0;
-      let agentIdx = 0;
-      let kProg = 0;
-      let feedEvents = [];
+    window.SHL_ARENA = (function createGuardPanelArenaEngine() {
+      const STG = ['QUOTE', 'TICK', 'LIMIT', 'RULES', 'FILL'];
+      const PH = { pre: '開盤前', open: '盤中 · 可建倉', no_new: '13:00 後不新建倉', exit_only: '13:20 收盤出場', closed: '已收盤' };
+      let guardChecks = [];
+      let pipeStep = 0;
+      let animTimer = null;
       let timersStarted = false;
       let isScanning = false;
       let scanningSym = '';
       let arenaFocusSym = '';
-      let lastScopeSig = '';
 
       const $ = (id) => document.getElementById(id);
-      const fmtN = (x, d = 2) => (x == null || !Number.isFinite(Number(x))) ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
+      const fmtN = (x, d = 0) => (x == null || !Number.isFinite(Number(x))) ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-      // v3.37.0: 100% synced with Step 2 SHL_DIAG_NET.getSelectedSymbols() (zero hardcoding)
       function getSyncedSymbols() {
         if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getSelectedSymbols === 'function') {
           const syms = window.SHL_DIAG_NET.getSelectedSymbols();
@@ -27998,6 +27979,58 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         return { map, list };
       }
 
+      function getSessionPhase() {
+        const nowStr = typeof nowTwDateTime === 'function' ? nowTwDateTime() : new Date().toISOString().slice(0, 19).replace('T', ' ');
+        const sess = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow() : { open: false, isWeekday: true };
+        const hhmm = Number(nowStr.slice(11, 16).replace(':', '')) || 0;
+        let phase = 'closed';
+        if (sess.open) {
+          if (hhmm < 900) phase = 'pre';
+          else if (hhmm < 1300) phase = 'open';
+          else if (hhmm < 1320) phase = 'no_new';
+          else if (hhmm <= 1330) phase = 'exit_only';
+          else phase = 'closed';
+        } else if (sess.isWeekday && hhmm < 900) {
+          phase = 'pre';
+        }
+        return { open: Boolean(sess.open), phase, phaseZh: PH[phase] || phase, nowStr };
+      }
+
+      function getRealSourceLabel() {
+        const quotes = Object.values(state.quotes || {});
+        const withSrc = quotes.find(q => q && q.realtimeSource);
+        const hasSj = Boolean(state.backendHealth?.shioaji_configured || (typeof hasValidShioajiToken === 'function' && hasValidShioajiToken()));
+        return {
+          lastSource: withSrc?.realtimeSource || (hasSj ? '永豐 Shioaji 正式實盤' : 'TWSE/TPEx MIS 官方快照'),
+          shioajiStatus: hasSj ? '已連線（正式）' : '待設定 Token'
+        };
+      }
+
+      function computeEquityBrief() {
+        const cap = Math.max(10000, Number(state.initialCapitalTwd || 1000000));
+        const orders = Array.isArray(state.orders) ? state.orders : [];
+        const positions = Array.isArray(state.positions) ? state.positions : [];
+        let realized = 0, wins = 0, losses = 0;
+        orders.forEach(o => {
+          if (o.realized_pnl_twd !== null && o.realized_pnl_twd !== undefined) {
+            const p = Number(o.realized_pnl_twd);
+            if (p !== 0 || o.tpSlTag === '🎯 止贏' || o.tpSlTag === '🛡️ 止損') {
+              realized += p;
+              if (p > 0) wins++; else if (p < 0) losses++;
+            }
+          }
+        });
+        let unreal = 0;
+        positions.forEach(p => {
+          const sh = Number(p.shares || p.qty || 0);
+          const avg = Number(p.avgPrice || p.avgCost || 0);
+          const px = Number(state.quotes?.[p.symbol]?.price || p.lastPrice || avg);
+          if (sh && avg && px) unreal += (px - avg) * sh;
+        });
+        const eq = cap + realized + unreal;
+        return { cap, eq, mult: (eq / cap).toFixed(4), wins, losses, trades: orders.length };
+      }
+
       function isStep23AutoOn() {
         return Boolean(window.SHL_AUTO_DASH && typeof window.SHL_AUTO_DASH.isAutoRunning === 'function' && window.SHL_AUTO_DASH.isAutoRunning());
       }
@@ -28010,129 +28043,64 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         btn.textContent = on ? '⏹ 停止高頻交易 (Step2+3 連動中)' : '▶ 啟動高頻交易 (Step2+3 連動)';
       }
 
-      function getAgentsConfig() {
+      function renderPipe(litIndex = null) {
+        const pipeEl = $('arenaPipe');
+        if (!pipeEl) return;
+        if (!pipeEl.children.length) {
+          pipeEl.innerHTML = STG.map((s, i) => `${i ? '<span class="shl-arena-ln"></span>' : ''}<span class="shl-arena-nd"><b>${s[0]}</b>${s}</span>`).join('');
+        }
+        const nds = [...pipeEl.querySelectorAll('.shl-arena-nd')];
+        nds.forEach((n, i) => n.classList.toggle('lit', litIndex !== null && i === (litIndex % STG.length)));
+      }
+
+      function renderAgentsAndRules(sessInfo, srcInfo) {
         const wc = window.SHL_WAR ? window.SHL_WAR.cfg() : {};
-        const evo = window.SHL_SELF_EVOLVE ? (window.SHL_SELF_EVOLVE.getEvolutions()[0] || null) : null;
-        const scope = getScopeMeta();
-        const { list: diagList } = getDiagMap();
-        const sigCnt = diagList.filter(r => r.final_action === 'BUY' || r.final_action === 'SHORT_SELL').length;
-        const stopsCount = Object.keys(wc.stops || {}).length;
-        const hasSj = Boolean(state.backendHealth?.shioaji_configured || (typeof hasValidShioajiToken === 'function' && hasValidShioajiToken()));
-        return [
-          ['QUANT 4H+1H', `級距 ${wc.iv === '240' ? '4H' : '1H'} · 達標 ${sigCnt}`, true, '#FF8A3D', 'Q'],
-          ['EQUITY LIQ', `同步 ${scope.count} 檔掃描池`, scope.count > 0, '#5AA9FF', 'E'],
-          ['MACRO TW', 'Step2+3 四代理辯論', true, '#B58CFF', 'M'],
-          ['RISK GATE', '本金上限 · -2%熔斷', true, '#FF5A6A', '!'],
-          ['TP/SL GUARD', `監控 ${stopsCount} 檔 · +${wc.earlyBePct || 0.45}%保本`, true, '#2DE6A8', 'S'],
-          ['TICK ENGINE', '台股分價級距', true, '#FFD23F', 'T'],
-          ['HFT 5S', isStep23AutoOn() ? 'Step2+3 自動下單中' : `${wc.scanSec || 5}秒高頻待命`, true, '#35E0FF', 'H'],
-          ['SELF-EVOLVE', evo ? `勝率 ${Number(evo.win_rate || 0).toFixed(0)}%` : '目標 >60%', true, '#FF6BD5', 'V'],
-          ['SHIOAJI', hasSj ? '永豐實盤連線' : '待串接 Token', hasSj, '#7FE0A0', 'J'],
-          ['TWSE MIS', `${Object.keys(state.quotes || {}).length} 檔即時報價`, Object.keys(state.quotes || {}).length > 0, '#35E0FF', 'W'],
-          ['CLOUD SYNC', '雲端+TradeDB', true, '#9BE7C4', 'C'],
-          ['PUSH BOT', 'TP/SL 標記推播', true, '#E8A07A', 'P']
-        ];
-      }
-
-      function computeAccountStats() {
         const cap = Math.max(10000, Number(state.initialCapitalTwd || 1000000));
-        const orders = Array.isArray(state.orders) ? state.orders : [];
-        const positions = Array.isArray(state.positions) ? state.positions : [];
-        let realized = 0, fees = 0, taxes = 0, wins = 0, losses = 0;
-        const closedOrders = [];
-        const pnlCurve = [];
-        let running = 0;
-        orders.slice().reverse().forEach((o) => {
-          fees += Number(o.fee_twd ?? o.fee ?? 0);
-          taxes += Number(o.tax_twd ?? o.tax ?? 0);
-          if (o.realized_pnl_twd !== null && o.realized_pnl_twd !== undefined) {
-            const p = Number(o.realized_pnl_twd);
-            if (p !== 0 || o.tpSlTag === '🎯 止贏' || o.tpSlTag === '🛡️ 止損') {
-              realized += p;
-              running += p;
-              pnlCurve.push([String(o.iso_time || o.ts || '').slice(11, 16) || '--', running]);
-              if (p > 0) wins++; else if (p < 0) losses++;
-              closedOrders.push(o);
-            }
-          }
-        });
-        let unreal = 0;
-        positions.forEach((p) => {
-          const sh = Number(p.shares || p.qty || 0);
-          const avg = Number(p.avgPrice || p.avgCost || 0);
-          const px = Number(state.quotes?.[p.symbol]?.price || p.lastPrice || avg);
-          if (sh && avg && px) unreal += (px - avg) * sh;
-        });
-        const totalPnl = realized + unreal;
-        const equity = cap + totalPnl;
-        return { cap, equity, totalPnl, realized, unreal, fees, taxes, wins, losses, tradesCount: orders.length, latestClosed: closedOrders[closedOrders.length - 1] || null, pnlCurve };
-      }
+        const disc = Math.max(0.1, Number(state.feeDiscount || 2.5));
+        const stopsCount = Object.keys(wc.stops || {}).length;
+        const isLive = state.envMode === 'LIVE';
 
-      function animateBalance(targetEq, stats) {
-        const balEl = $('arenaBalVal');
-        const subEl = $('arenaBalSub');
-        if (!balEl) return;
-        const from = lastBal > 0 ? lastBal : stats.cap;
-        const t0 = performance.now();
-        (function step(t) {
-          const k = Math.min(1, (t - t0) / 900);
-          const e = 1 - Math.pow(1 - k, 3);
-          const v = from + (targetEq - from) * e;
-          balEl.innerHTML = `${fmtN(v, 0)}<small>TWD</small>`;
-          if (k < 1) requestAnimationFrame(step);
-          else lastBal = targetEq;
-        })(t0);
-        if (subEl) {
-          const mult = (targetEq / Math.max(1, stats.cap)).toFixed(4);
-          const wr = (stats.wins + stats.losses) > 0 ? ` · 勝率 ${((stats.wins / (stats.wins + stats.losses)) * 100).toFixed(0)}%` : '';
-          subEl.textContent = `${mult}× from ${fmtN(stats.cap, 0)} · ${stats.tradesCount} trades · ${stats.wins}W/${stats.losses}L${wr}`;
-        }
-      }
+        const rTitle = $('arenaRulesTitle');
+        if (rTitle) rTitle.textContent = `台股規則（${isLive ? 'LIVE 實盤' : 'SIM'}）`;
 
-      function renderSessionProgress() {
-        const progEl = $('arenaProg');
-        const lblEl = $('arenaProgLabel');
-        const clkEl = $('arenaClock');
-        const phEl = $('arenaPhase');
-        const envEl = $('arenaEnvPill');
-        const mgEl = $('arenaMarketGuardPill');
-        const dotEl = $('arenaLiveDot');
-        const fsEl = $('arenaFeedState');
-        const nowStr = typeof nowTwDateTime === 'function' ? nowTwDateTime() : new Date().toISOString().slice(0, 19).replace('T', ' ');
-        if (clkEl) clkEl.textContent = `${nowStr.slice(5, 19)} TPE`;
-        const sess = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow() : { open: false };
-        if (phEl) phEl.textContent = sess.open ? 'LIVE INTRADAY' : 'CLOSED · SLEEP';
-        if (mgEl) {
-          mgEl.textContent = sess.open ? '🟢 盤中實時偵測中（09:00~13:30）' : '🌙 已收盤 · 動態偵測已關閉（09:00 自動恢復）';
-          mgEl.style.color = sess.open ? '#2DE6A8' : '#94A3B8';
+        const rulesEl = $('arenaRulesList');
+        if (rulesEl) {
+          const rules = [
+            ['本金', `${fmtN(cap)} TWD`],
+            ['單位', '整張 1000 股'],
+            ['每次買', '1 張'],
+            ['同檔上限', '3 張（順勢加倉）'],
+            ['擬價 vs 對手價', '≤ 2 tick'],
+            ['買進後最短持有', '60 秒（轉折且到價例外）'],
+            ['不新建倉', '13:00 後'],
+            ['收盤出場', '13:20 判斷 / 13:25 強平'],
+            ['偵測關閉', '13:30 收盤'],
+            ['零股首撮', '09:10（12/7起 09:00）'],
+            ['手續費', `0.1425% × ${disc}折`],
+            ['證交稅', '股票 0.3% / ETF 0.1%'],
+            ['放空', wc.allowShortExecution ? '開' : '關（已寫好未執行）'],
+            ['回測滑價', '買賣各 1 tick']
+          ];
+          rulesEl.innerHTML = rules.map(r => `<div class="shl-arena-rule"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
         }
-        if (dotEl) dotEl.style.animationPlayState = sess.open ? 'running' : 'paused';
-        if (fsEl) {
-          fsEl.textContent = sess.open ? '● live' : '⏸ closed';
-          fsEl.style.color = sess.open ? '#2DE6A8' : '#94A3B8';
-        }
-        if (envEl) {
-          const isLive = state.envMode === 'LIVE';
-          envEl.textContent = isLive ? 'LIVE 永豐實盤' : 'SIM 模擬盤';
-          envEl.style.color = isLive ? '#FF5A6A' : '#2DE6A8';
-          envEl.style.borderColor = isLive ? '#FF5A6A' : '#2DE6A8';
-        }
-        const hh = Number(nowStr.slice(11, 13)) || 0;
-        const mm = Number(nowStr.slice(14, 16)) || 0;
-        const pr = Math.max(0, Math.min(1, ((hh * 60 + mm) - 540) / 270));
-        if (progEl) {
-          const filled = Math.round(pr * 27);
-          progEl.innerHTML = Array.from({ length: 27 }, (_, i) => `<i class="${i < filled ? 'f' : ''}"></i>`).join('');
-        }
-        if (lblEl) lblEl.textContent = pr <= 0 ? '未開盤（偵測關閉）' : (pr >= 1 ? '已收盤（偵測關閉）' : `盤中 ${Math.round(pr * 100)}%`);
-      }
 
-      function scrollActivePill(wrap) {
-        if (!wrap) return;
-        const on = wrap.querySelector('.shl-arena-pill.on');
-        if (!on) return;
-        const left = on.offsetLeft - wrap.clientWidth / 2 + on.clientWidth / 2;
-        wrap.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        const agEl = $('arenaAgentsList');
+        if (agEl) {
+          const A = [
+            ['QUOTE', '#2F6FEB', 'Q', '最新最佳一檔', srcInfo.lastSource],
+            ['SHIOAJI', '#D9822B', 'S', '永豐 API', srcInfo.shioajiStatus],
+            ['TICK GUARD', '#E5484D', '!', '擬價 vs 對手價 ≤ 2 tick', `${guardChecks.length} 次檢查`],
+            ['HOLD 60s', '#5B4BDB', 'H', '60 秒內不賣', stopsCount ? `監控 ${stopsCount} 檔持倉` : '轉折＋到價才放行'],
+            ['SESSION', '#16A34A', 'T', '13:00 / 13:20 / 13:30', sessInfo.phaseZh],
+            ['LOGGER', '#B7652B', 'L', '完整時間寫檔', 'YYYY-MM-DD HH:mm:ss']
+          ];
+          agEl.innerHTML = A.map((a, i) => `
+            <div class="shl-arena-ag" data-ag-idx="${i}">
+              <span class="ic" style="background:${a[1]}">${a[2]}</span>
+              <span style="min-width:0"><div class="n" style="color:${a[1]}">${a[0]}</div><div class="s">${esc(a[3])} · ${esc(a[4])}</div></span>
+            </div>
+          `).join('');
+        }
       }
 
       function renderPills() {
@@ -28146,440 +28114,174 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           scopeTag.textContent = `🎯 同步 Step 2 掃描池：${scope.label} · ${syms.length} 檔`;
         }
         if (!syms.length) {
-          wrap.innerHTML = '<span style="font-size:11px;color:#7E9A93;padding:4px 0;">尚無掃描個股，請於 Step 2 選擇掃描範圍</span>';
+          wrap.innerHTML = '<span style="font-size:11px;color:#7A818B;padding:4px 0;">尚無掃描個股，請於 Step 2 選擇掃描範圍</span>';
           return;
         }
-        const activeSym = (isScanning && scanningSym) ? scanningSym : (arenaFocusSym || syms[pillIdx % syms.length]);
-        wrap.innerHTML = syms.map((sym, i) => {
+        const activeSym = (isScanning && scanningSym) ? scanningSym : (arenaFocusSym || syms[0]);
+        wrap.innerHTML = syms.map((sym) => {
           const q = state.quotes?.[sym] || {};
           const dr = diagMap[sym] || null;
           const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
+          const px = dr && Number(dr.price) > 0 ? Number(dr.price) : Number(q.price || 0);
           const pct = dr && Number.isFinite(Number(dr.change_pct))
             ? Number(dr.change_pct)
             : (window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveChangePct(q) : Number(q.changePct ?? q.change_pct ?? 0));
-          const col = pct > 0 ? '#FF5A6A' : (pct < 0 ? '#2DE6A8' : '#7E9A93');
+          const col = pct > 0 ? '#E5484D' : (pct < 0 ? '#16A34A' : '#7A818B');
           let sigCls = '';
           let sigHtml = '';
           if (dr) {
             if (dr.order_executed) {
-              sigCls = dr.final_action === 'BUY' ? ' sig-buy sig-exec' : ' sig-short sig-exec';
-              sigHtml = `<span class="shl-arena-sig" style="background:${dr.final_action === 'BUY' ? '#FF5A6A' : '#2DE6A8'};color:#04110d;">${dr.final_action === 'BUY' ? '✓已買' : '✓先賣'}</span>`;
+              sigCls = dr.final_action === 'BUY' ? ' sig-buy' : ' sig-short';
+              sigHtml = `<span class="shl-arena-sig" style="background:${dr.final_action === 'BUY' ? '#E5484D' : '#16A34A'};color:#fff;">${dr.final_action === 'BUY' ? '✓已買' : '✓先賣'}</span>`;
             } else if (dr.final_action === 'BUY') {
               sigCls = ' sig-buy';
-              sigHtml = '<span class="shl-arena-sig" style="background:rgba(255,90,106,.28);color:#FF5A6A;">▲多</span>';
+              sigHtml = '<span class="shl-arena-sig" style="background:#FFF1F1;color:#E5484D;border:1px solid #F3B7B9;">▲多</span>';
             } else if (dr.final_action === 'SHORT_SELL') {
               sigCls = ' sig-short';
-              sigHtml = '<span class="shl-arena-sig" style="background:rgba(45,230,168,.28);color:#2DE6A8;">▼空</span>';
+              sigHtml = '<span class="shl-arena-sig" style="background:#EFFBF3;color:#16A34A;border:1px solid #A8DDBA;">▼空</span>';
             }
           }
           const isOn = sym === activeSym;
-          return `<button type="button" class="shl-arena-pill${isOn ? ' on' : ''}${sigCls}" data-arena-sym="${sym}" title="${(meta.name || sym)} ${dr ? ('· ' + dr.final_action_label) : ''}"><span class="shl-arena-lt" style="background:${COLORS[i % COLORS.length]}">${(meta.name || sym).slice(0, 1)}</span>${sym}<span style="color:${col};font-weight:800;">${pct > 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span>${sigHtml}</button>`;
+          return `<button type="button" class="shl-arena-pill${isOn ? ' on' : ''}${sigCls}" data-arena-sym="${esc(sym)}" title="${esc(meta.name || sym)} ${px > 0 ? ('@' + px) : ''}"><b>${esc(sym)}</b>${px > 0 ? `<span style="color:#475569;">${px}</span>` : ''}<span style="color:${col};font-weight:700;">${pct > 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span>${sigHtml}</button>`;
         }).join('');
-        wrap.querySelectorAll('[data-arena-sym]').forEach((btn, idx) => {
+        wrap.querySelectorAll('[data-arena-sym]').forEach(btn => {
           btn.addEventListener('click', () => {
             const s = btn.getAttribute('data-arena-sym');
             if (!s) return;
             arenaFocusSym = s;
-            pillIdx = idx;
             if (typeof selectStock === 'function') selectStock(s);
             renderPills();
-            kProg = 0;
-            animateKCanvas();
           });
         });
-        scrollActivePill(wrap);
       }
 
-      function drawKCanvas() {
-        const cv = $('arenaKCanvas');
-        if (!cv) return;
-        const rect = cv.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const dp = window.devicePixelRatio || 1;
-        cv.width = rect.width * dp;
-        cv.height = rect.height * dp;
-        const cx = cv.getContext('2d');
-        cx.setTransform(dp, 0, 0, dp, 0, 0);
-        const W = rect.width, H = rect.height, R = 58, VB = 32;
-        cx.clearRect(0, 0, W, H);
+      function renderChecksTable() {
+        const passCnt = guardChecks.filter(c => c.ok).length;
+        const blkCnt = guardChecks.length - passCnt;
+        if ($('arenaStatChecks')) $('arenaStatChecks').textContent = String(guardChecks.length);
+        if ($('arenaStatPass')) $('arenaStatPass').textContent = String(passCnt);
+        if ($('arenaStatBlocked')) $('arenaStatBlocked').textContent = String(blkCnt);
 
-        const syms = getSyncedSymbols();
-        const { map: diagMap } = getDiagMap();
-        const sym = (arenaFocusSym && syms.includes(arenaFocusSym))
-          ? arenaFocusSym
-          : (syms.includes(state.activeSymbol) ? state.activeSymbol : (syms[0] || state.activeSymbol || '2330'));
-        const q = state.quotes?.[sym] || {};
-        const dr = diagMap[sym] || null;
-        const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
-        const rawBars = Array.isArray(q.candles) && q.candles.length >= 2 ? q.candles.slice(-48) : [];
-        const bars = rawBars.map(b => ({
-          t: String(b.date || b.label || '').slice(-5),
-          o: Number(b.open || b.close || 0),
-          h: Number(b.high || b.close || 0),
-          l: Number(b.low || b.close || 0),
-          c: Number(b.close || 0),
-          v: Number(b.volume || 0)
-        })).filter(b => b.c > 0);
-
-        const ktEl = $('arenaKTitle');
-        const ohlcEl = $('arenaKOhlc');
-        const posEl = $('arenaKPos');
-        const capEl = $('arenaKCap');
-        const wc = window.SHL_WAR ? window.SHL_WAR.cfg() : {};
-        const decTag = dr
-          ? (dr.final_action === 'BUY' ? ' · ▲Step2+3買入' : (dr.final_action === 'SHORT_SELL' ? ' · ▼Step2+3先賣' : ' · ⏸觀望'))
-          : '';
-        if (ktEl) ktEl.textContent = `${sym} ${meta.name || ''} · ${wc.iv === '240' ? '4H' : '1H'} QUANT${decTag}`;
-        if (posEl) {
-          const pCnt = (state.positions || []).length;
-          posEl.textContent = pCnt ? `OPEN ×${pCnt}` : 'FLAT';
-        }
-        if (capEl) {
-          capEl.textContent = dr
-            ? `Step 2+3 決策：${dr.final_action_label}（AI ${dr.ai_score} · ${dr.order_msg || '待執行'}）`
-            : '即時同步：Step 2 掃描個股 ＋ Step 3 TradingAgents 4H+1H 決策 ＋ 自動止贏止損';
-        }
-        if (!bars.length) {
-          cx.fillStyle = '#7E9A93';
-          cx.font = '12px monospace';
-          cx.fillText(`${sym} ${meta.name || ''} 報價 ${q.price ? fmtN(q.price, 2) : '同步中...'}（點擊「⚡ 立即 4H+1H 掃描」載入 K 線）`, 10, H / 2);
+        const tbody = $('arenaCheckRows');
+        if (!tbody) return;
+        if (!guardChecks.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="rs">今日尚無下單前檢查紀錄（無資料）</td></tr>';
           return;
         }
-        if (ohlcEl) {
-          const o = bars[0].o, hi0 = Math.max(...bars.map(b => b.h)), lo0 = Math.min(...bars.map(b => b.l)), cl = bars[bars.length - 1].c;
-          ohlcEl.textContent = `O ${fmtN(o)} H ${fmtN(hi0)} L ${fmtN(lo0)} C ${fmtN(cl)}`;
-        }
-        const n = Math.max(1, Math.ceil(bars.length * Math.min(1, kProg)));
-        const vis = bars.slice(0, n);
-        const stopCfg = wc.stops?.[sym] || dr?.bestSig || null;
-        const extraPrices = [];
-        if (stopCfg?.tp > 0) extraPrices.push(Number(stopCfg.tp));
-        if (stopCfg?.sl > 0) extraPrices.push(Number(stopCfg.sl));
-        const hi = Math.max(...bars.map(b => b.h), ...extraPrices);
-        const lo = Math.min(...bars.map(b => b.l), ...extraPrices);
-        const pad = (hi - lo) * 0.08 || 1, top = hi + pad, bot = lo - pad;
-        const y = (v) => 6 + (H - VB - 16) * (1 - (v - bot) / (top - bot));
-        const bw = (W - R - 6) / bars.length;
-        const vmax = Math.max(1, ...bars.map(b => b.v || 0));
-
-        cx.font = '10px monospace';
-        cx.strokeStyle = 'rgba(45,230,168,.09)';
-        cx.fillStyle = '#7E9A93';
-        for (let i = 0; i <= 4; i++) {
-          const v = bot + (top - bot) * i / 4, yy = y(v);
-          cx.beginPath(); cx.moveTo(0, yy); cx.lineTo(W - R, yy); cx.stroke();
-          cx.fillText(fmtN(v, v > 1000 ? 0 : 2), W - R + 5, yy + 3);
-        }
-        vis.forEach((b, i) => {
-          const x = 3 + bw * i + bw / 2, up = b.c >= b.o, col = up ? '#FF5A6A' : '#2DE6A8';
-          if (b.v) {
-            cx.fillStyle = up ? 'rgba(255,90,106,.42)' : 'rgba(45,230,168,.42)';
-            const vh = (b.v / vmax) * VB;
-            cx.fillRect(x - bw * 0.34, H - 10 - vh, bw * 0.68, vh);
-          }
-          cx.strokeStyle = col; cx.fillStyle = col;
-          cx.beginPath(); cx.moveTo(x, y(b.h)); cx.lineTo(x, y(b.l)); cx.stroke();
-          const y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c));
-          cx.fillRect(x - bw * 0.3, y1, Math.max(1, bw * 0.6), Math.max(1, y2 - y1));
-        });
-        // Draw real TP / SL lines when position or Step 2+3 signal exists
-        if (stopCfg?.tp > 0) {
-          const ty = y(Number(stopCfg.tp));
-          cx.setLineDash([4, 3]); cx.strokeStyle = 'rgba(45,230,168,.85)';
-          cx.beginPath(); cx.moveTo(0, ty); cx.lineTo(W - R, ty); cx.stroke();
-          cx.setLineDash([]); cx.fillStyle = '#2DE6A8'; cx.font = 'bold 9px monospace';
-          cx.fillText(`TP ${fmtN(stopCfg.tp, 1)}`, 6, Math.max(12, ty - 3));
-        }
-        if (stopCfg?.sl > 0) {
-          const sy = y(Number(stopCfg.sl));
-          cx.setLineDash([4, 3]); cx.strokeStyle = 'rgba(255,90,106,.85)';
-          cx.beginPath(); cx.moveTo(0, sy); cx.lineTo(W - R, sy); cx.stroke();
-          cx.setLineDash([]); cx.fillStyle = '#FF5A6A'; cx.font = 'bold 9px monospace';
-          cx.fillText(`SL ${fmtN(stopCfg.sl, 1)}`, 6, Math.min(H - VB - 6, sy + 10));
-        }
-        const last = vis[vis.length - 1], ly = y(last.c);
-        cx.setLineDash([3, 3]); cx.strokeStyle = 'rgba(45,230,168,.65)';
-        cx.beginPath(); cx.moveTo(0, ly); cx.lineTo(W - R, ly); cx.stroke();
-        cx.setLineDash([]);
-        cx.fillStyle = '#2DE6A8'; cx.shadowBlur = 10; cx.shadowColor = '#2DE6A8';
-        cx.fillRect(W - R + 1, ly - 8, R - 2, 16);
-        cx.shadowBlur = 0; cx.fillStyle = '#04110d'; cx.font = 'bold 10px monospace';
-        cx.fillText(fmtN(last.c, last.c > 1000 ? 0 : 2), W - R + 5, ly + 4);
+        tbody.innerHTML = guardChecks.slice(0, 30).map(c => `
+          <tr>
+            <td>${esc(String(c.time || '').slice(11, 19) || String(c.time || ''))}</td>
+            <td><b>${esc(c.symbol)}</b></td>
+            <td><span class="shl-arena-tg ${c.side === 'BUY' ? 'buy' : 'sell'}">${esc(c.side)}</span></td>
+            <td class="shl-arena-hide-m">${c.proposed ?? '—'}</td>
+            <td>${c.counterparty ?? '無資料'}<div class="rs">${esc(c.source || '')} ${esc(c.quote_time || '')}</div></td>
+            <td>${c.tick_diff ?? '—'}</td>
+            <td>${c.ok ? `<span class="ok">PASS</span> @${esc(c.fill_price)}` : `<span class="ng">BLOCK</span><div class="rs">${esc((c.reasons || []).join('；'))}</div>`}</td>
+          </tr>
+        `).join('');
       }
 
-      function animateKCanvas() {
-        const kt0 = performance.now();
-        (function step() {
-          if (kProg < 1) {
-            kProg = Math.min(1, (performance.now() - kt0) / 1100);
-            drawKCanvas();
-            requestAnimationFrame(step);
-          } else {
-            drawKCanvas();
-          }
-        })();
-      }
-
-      function renderClosedCard(stats) {
-        const card = $('arenaClosedCard');
-        if (!card) return;
-        const lc = stats.latestClosed;
-        if (!lc) {
-          card.className = 'shl-arena-closed';
-          $('arenaClosedTag').textContent = 'READY';
-          $('arenaClosedSym').textContent = '—';
-          $('arenaClosedPnl').textContent = '尚無平倉';
-          $('arenaClosedReason').textContent = '等待 Step 2+3 訊號觸發';
-          return;
-        }
-        const pnl = Number(lc.realized_pnl_twd || 0);
-        card.className = `shl-arena-closed ${pnl >= 0 ? 'win' : 'loss'}`;
-        $('arenaClosedTag').textContent = lc.tpSlTag || (pnl >= 0 ? '🎯 止贏' : '🛡️ 止損');
-        $('arenaClosedSym').textContent = `${lc.symbol} ${lc.stock_name || ''}`;
-        $('arenaClosedPnl').textContent = `${pnl >= 0 ? '+' : ''}${fmtN(pnl, 0)} TWD`;
-        $('arenaClosedReason').textContent = String(lc.exitReason || lc.source || '').slice(0, 26);
-      }
-
-      function renderAgentsOrbit(forceIdx = null) {
-        const stage = $('arenaStage');
-        const wires = $('arenaWires');
-        if (!stage || !wires) return;
-        const agents = getAgentsConfig();
-        const onlineCnt = agents.filter(a => a[2]).length;
-        const onlEl = $('arenaOnlineBadge');
-        if (onlEl) onlEl.textContent = `● ${onlineCnt}/${agents.length} online`;
-
-        stage.querySelectorAll('.shl-arena-chip').forEach(el => el.remove());
-        const rect = stage.getBoundingClientRect();
-        const narrow = rect.width > 0 && rect.width < 380;
-        const pos = narrow ? POS_12.map(p => [50 + (p[0] - 50) * 0.82, p[1]]) : POS_12;
-        if (forceIdx !== null) agentIdx = forceIdx % agents.length;
-        agents.forEach((a, i) => {
-          const d = document.createElement('div');
-          d.className = `shl-arena-chip${i === agentIdx ? ' lit' : ''}`;
-          d.style.left = `${pos[i][0]}%`;
-          d.style.top = `${pos[i][1]}%`;
-          d.innerHTML = `<span class="ic" style="background:${a[3]}">${a[4]}</span><span><div class="n">${a[0]}</div><div class="s">${a[1]}</div></span>`;
-          stage.appendChild(d);
-        });
-        if (rect.width > 0 && rect.height > 0) {
-          wires.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
-          wires.innerHTML = pos.map((p, i) => `<line x1="${rect.width / 2}" y1="${rect.height / 2}" x2="${p[0] / 100 * rect.width}" y2="${p[1] / 100 * rect.height}" stroke="${agents[i][3]}" stroke-opacity="${i === agentIdx ? '.85' : '.30'}" stroke-width="${i === agentIdx ? '2' : '1'}" stroke-dasharray="3 4"/>`).join('');
-        }
-        const cl = $('arenaCoreLabel');
-        if (cl && agents[agentIdx]) cl.textContent = `SHL · ${agents[agentIdx][0]}`;
-      }
-
-      function renderMiniCharts(stats) {
-        const vc = $('arenaVolCanvas');
-        const vList = $('arenaVolList');
-        const syncedSet = new Set(getSyncedSymbols());
-        const qEntries = Object.entries(state.quotes || {}).filter(([sym]) => !syncedSet.size || syncedSet.has(sym));
-        const sourceEntries = qEntries.length ? qEntries : Object.entries(state.quotes || {});
-        const qRows = sourceEntries.map(([sym, q]) => {
-          const valYi = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveTurnoverYi(q) : 0;
-          const pct = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveChangePct(q) : 0;
-          const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
-          return { sym, name: meta.name || sym, valYi, pct };
-        }).filter(x => x.valYi > 0).sort((a, b) => b.valYi - a.valYi).slice(0, 10);
-
-        if (vc) {
-          const r = vc.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) {
-            const dp = window.devicePixelRatio || 1;
-            vc.width = r.width * dp; vc.height = r.height * dp;
-            const x = vc.getContext('2d'); x.setTransform(dp, 0, 0, dp, 0, 0);
-            x.clearRect(0, 0, r.width, r.height);
-            if (qRows.length) {
-              const m = Math.max(0.1, ...qRows.map(a => a.valYi));
-              const bw = r.width / qRows.length;
-              qRows.forEach((a, i) => {
-                const h = (a.valYi / m) * (r.height - 4);
-                x.fillStyle = a.pct > 0 ? '#FF5A6A' : (a.pct < 0 ? '#2DE6A8' : '#7E9A93');
-                x.fillRect(i * bw + 1, r.height - h, Math.max(2, bw - 2), h);
-              });
-            }
-          }
-        }
-        if (vList) {
-          const maxV = qRows[0]?.valYi || 1;
-          vList.innerHTML = qRows.slice(0, 3).map((a, i) => `
-            <div class="shl-arena-vr">
-              <span class="shl-arena-lt" style="background:${COLORS[i]};width:13px;height:13px;font-size:8px;">${a.name.slice(0, 1)}</span>
-              <span>${a.sym}</span>
-              <span class="bar"><i style="width:${Math.round((a.valYi / maxV) * 100)}%"></i></span>
-              <span>${a.valYi.toFixed(1)}億</span>
-            </div>
-          `).join('') || '<div style="font-size:10px;color:#7E9A93;margin-top:6px;">等待掃描池即時成交值同步…</div>';
-        }
-
-        const pc = $('arenaPnlCanvas');
-        const pk = $('arenaPnlSummary');
-        if (pc) {
-          const r = pc.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) {
-            const dp = window.devicePixelRatio || 1;
-            pc.width = r.width * dp; pc.height = r.height * dp;
-            const y = pc.getContext('2d'); y.setTransform(dp, 0, 0, dp, 0, 0);
-            y.clearRect(0, 0, r.width, r.height);
-            y.strokeStyle = 'rgba(126,154,147,.4)'; y.setLineDash([3, 3]);
-            const s = stats.pnlCurve;
-            if (s.length > 1) {
-              const vs = s.map(a => a[1]);
-              const hi = Math.max(0, ...vs), lo = Math.min(0, ...vs);
-              const sy = (a) => 4 + (r.height - 8) * (1 - (a - lo) / ((hi - lo) || 1));
-              y.beginPath(); y.moveTo(0, sy(0)); y.lineTo(r.width, sy(0)); y.stroke(); y.setLineDash([]);
-              y.strokeStyle = vs[vs.length - 1] >= 0 ? '#2DE6A8' : '#FF5A6A';
-              y.lineWidth = 2; y.shadowBlur = 8; y.shadowColor = y.strokeStyle;
-              y.beginPath();
-              vs.forEach((a, i) => { const xx = i / (vs.length - 1) * r.width; i ? y.lineTo(xx, sy(a)) : y.moveTo(xx, sy(a)); });
-              y.stroke(); y.shadowBlur = 0;
-            } else {
-              y.beginPath(); y.moveTo(0, r.height / 2); y.lineTo(r.width, r.height / 2); y.stroke(); y.setLineDash([]);
-            }
-          }
-        }
-        if (pk) {
-          const cum = stats.totalPnl;
-          pk.innerHTML = `${stats.tradesCount} trades · ${stats.wins}W/${stats.losses}L<br>累計 <b style="color:${cum < 0 ? '#FF5A6A' : '#2DE6A8'}">${cum >= 0 ? '+' : ''}${fmtN(cum, 0)} TWD</b><br>費稅 ${fmtN(stats.fees + stats.taxes, 0)} TWD`;
-        }
-      }
-
-      function pushFeed(src, msg) {
-        const tm = (typeof nowTwTime === 'function' ? nowTwTime() : new Date().toTimeString().slice(0, 8));
-        feedEvents.unshift({ t: tm, src, msg });
-        if (feedEvents.length > 24) feedEvents = feedEvents.slice(0, 24);
-        const el = $('arenaFeedInner');
-        if (!el) return;
-        const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
-        const rows = feedEvents.map(r => `<div><span style="color:#7E9A93;">${esc(r.t)}</span> <span style="color:#2DE6A8;font-weight:700;">${esc(r.src)}</span> ${esc(r.msg)}</div>`).join('');
-        el.innerHTML = rows + rows;
-      }
-
-      function showMilestone(title, sub) {
-        const m = $('arenaMilestoneOverlay');
-        if (!m) return;
-        $('arenaMsTitle').textContent = title;
-        $('arenaMsSub').textContent = sub;
-        m.classList.remove('show');
-        void m.offsetWidth;
-        m.classList.add('show');
+      function recordCheck(rec) {
+        if (!rec || !rec.symbol) return;
+        guardChecks.unshift(rec);
+        if (guardChecks.length > 60) guardChecks = guardChecks.slice(0, 60);
+        renderChecksTable();
+        sync();
       }
 
       function sync(evt = null) {
-        renderSessionProgress();
+        const sessInfo = getSessionPhase();
+        const srcInfo = getRealSourceLabel();
+        const eq = computeEquityBrief();
+        const isLive = state.envMode === 'LIVE';
         syncAutoButtonUi();
-        const stats = computeAccountStats();
-        animateBalance(stats.equity, stats);
-        renderClosedCard(stats);
+
+        const envEl = $('arenaEnvPill');
+        if (envEl) {
+          envEl.textContent = isLive ? 'LIVE · 永豐實盤' : 'PAPER ONLY · SIM';
+          envEl.style.color = isLive ? '#E5484D' : '#16A34A';
+          envEl.style.borderColor = isLive ? '#E5484D' : '#16A34A';
+          envEl.style.background = isLive ? '#FFF1F1' : '#ECFDF3';
+        }
+        const runEl = $('arenaRunState');
+        if (runEl) runEl.className = `shl-arena-run ${sessInfo.open ? 'on' : 'off'}`;
+        if ($('arenaRunText')) {
+          $('arenaRunText').textContent = `${sessInfo.open ? 'detecting' : 'closed'} · ${sessInfo.phaseZh} · ${sessInfo.nowStr} 台北`;
+        }
+        if ($('arenaSourceTag')) {
+          $('arenaSourceTag').textContent = `報價來源：${srcInfo.lastSource} · 永豐：${srcInfo.shioajiStatus}`;
+        }
+        if ($('arenaEqSub')) {
+          $('arenaEqSub').textContent = `每一筆下單前都再看一次真實對手價 · 總權益 ${fmtN(eq.eq)} TWD（${eq.mult}× · ${eq.trades} trades · ${eq.wins}W/${eq.losses}L）`;
+        }
+
+        const clEl = $('arenaClosedBanner');
+        if (clEl) {
+          if (!sessInfo.open) {
+            clEl.className = 'shl-arena-closed-banner show';
+            clEl.textContent = `⏸ 動態偵測已關閉（${sessInfo.phaseZh}）。交易日 09:00 自動開啟；13:30 收盤後一律不成交。`;
+          } else {
+            clEl.className = 'shl-arena-closed-banner';
+          }
+        }
 
         const decEl = $('arenaDecisionPill');
-        if (evt && evt.type === 'SCOPE_SYNC') {
-          const scope = getScopeMeta();
-          const sig = `${scope.mode}:${scope.count}:${scope.syms.slice(0, 4).join(',')}`;
-          if (sig !== lastScopeSig) {
-            lastScopeSig = sig;
-            if (scope.syms.length && !scope.syms.includes(arenaFocusSym)) arenaFocusSym = scope.syms[0];
-            pushFeed('STEP 2', `同步掃描池「${scope.label}」共 ${scope.count} 檔`);
-          }
-          renderPills();
-          drawKCanvas();
-          renderMiniCharts(stats);
-          renderAgentsOrbit(1);
-          return;
-        }
         if (evt && evt.type === 'STAGE_SCAN') {
           isScanning = true;
           scanningSym = evt.activeSymbol || '';
-          if (scanningSym) arenaFocusSym = scanningSym;
-          if (decEl) {
-            decEl.style.color = '#35E0FF';
-            decEl.textContent = `🔍 Step 2 掃描中：${evt.scanned}/${evt.total} 檔 (${(evt.batch || []).slice(0, 3).join(', ')}…)`;
-          }
-          renderPills();
-          drawKCanvas();
-          renderAgentsOrbit(9); // TWSE MIS
-          return;
-        }
-        if (evt && evt.type === 'PIPELINE_DONE') {
+          if (decEl) decEl.textContent = `🔍 Step 2 掃描中：${evt.scanned}/${evt.total} 檔 (${(evt.batch || []).slice(0, 3).join(', ')}…)`;
+          renderPipe(0);
+        } else if (evt && evt.type === 'PIPELINE_DONE') {
           isScanning = false;
           scanningSym = '';
-          const items = Array.isArray(evt.items) ? evt.items : [];
-          const actionable = items.filter(x => x.final_action === 'BUY' || x.final_action === 'SHORT_SELL');
-          if (actionable.length) {
-            arenaFocusSym = actionable[0].symbol;
-            kProg = 0;
-          } else if (evt.focusedSym) {
-            arenaFocusSym = evt.focusedSym;
-          }
-          if (decEl) {
-            decEl.style.color = (evt.buyCnt + evt.shortSigCnt) > 0 ? '#2DE6A8' : '#7E9A93';
-            decEl.textContent = `Step 2+3 決策完成：多${evt.longCnt}/空${evt.shortCnt} · 達標買${evt.buyCnt}/賣${evt.shortSigCnt} · 已下單${evt.execCnt}筆 (${evt.totalMs}ms)`;
-          }
-          pushFeed('STEP 2+3', `掃描 ${items.length} 檔完成 · 達標買 ${evt.buyCnt} / 賣 ${evt.shortSigCnt} · 自動下單 ${evt.execCnt} 筆`);
-          actionable.slice(0, 4).forEach(r => {
-            pushFeed(r.final_action === 'BUY' ? '▲ 訊號' : '▼ 訊號', `${r.symbol} ${r.stock_name} @${fmtN(r.price, 2)} · AI:${r.ai_score} · ${r.order_executed ? '✓已自動下單' : r.final_action_label}`);
-          });
-          renderPills();
-          animateKCanvas();
-          renderMiniCharts(stats);
-          renderAgentsOrbit(0); // QUANT 4H+1H
-          return;
-        }
-        if (evt && evt.type === 'STAGE_ORDER') {
+          if (decEl) decEl.textContent = `Step 2+3 決策完成：多${evt.longCnt}/空${evt.shortCnt} · 達標買${evt.buyCnt}/賣${evt.shortSigCnt} · 已下單${evt.execCnt}筆 (${evt.totalMs}ms)`;
+          renderPipe(4);
+        } else if (evt && evt.type === 'STAGE_ORDER') {
           arenaFocusSym = evt.symbol || arenaFocusSym;
-          kProg = 0;
-          renderPills();
-          animateKCanvas();
-          renderMiniCharts(stats);
-          renderAgentsOrbit(6); // HFT 5S
-          const isBuy = evt.side === 'BUY';
-          pushFeed(isBuy ? '📈 STEP3買' : '📉 STEP3賣', `${evt.symbol} ${evt.stock_name || ''} @${fmtN(evt.price, 2)} · ${evt.reason || ''} (${evt.order_id})`);
-          showMilestone(isBuy ? '📈 AUTO BUY' : '📉 AUTO SHORT', `${evt.symbol} ${evt.stock_name || ''} @${fmtN(evt.price, 2)} · Step 2+3 達標成交`);
-          return;
-        }
-        if (evt && evt.type === 'AUTO_TOGGLE') {
-          pushFeed('AUTO', evt.active ? '已啟動 Step 2+3 全自動交易（同步掃描池 ＋ 達標自動順勢下單）' : '已停止 Step 2+3 自動交易排程');
-          renderPills();
-          renderAgentsOrbit(evt.active ? 6 : 3);
-          return;
-        }
-
-        renderPills();
-        drawKCanvas();
-        renderMiniCharts(stats);
-
-        if (evt && evt.type === 'TP') {
-          renderAgentsOrbit(4);
-          pushFeed('🎯 TP', `${evt.symbol} ${evt.stock_name || ''} @${evt.price} · +${fmtN(evt.pnl, 0)} TWD (${evt.reason || '止贏'})`);
-          showMilestone('🎯 TAKE PROFIT', `${evt.symbol} ${evt.stock_name || ''} · +${fmtN(evt.pnl, 0)} TWD`);
-        } else if (evt && evt.type === 'SL') {
-          renderAgentsOrbit(4);
-          pushFeed('🛡️ SL', `${evt.symbol} ${evt.stock_name || ''} @${evt.price} · ${fmtN(evt.pnl, 0)} TWD (自動複盤中)`);
-          showMilestone('🛡️ STOP LOSS', `${evt.symbol} ${evt.stock_name || ''} · ${fmtN(evt.pnl, 0)} TWD · 已記錄複盤`);
-        } else if (evt && (evt.type === 'ENTRY' || evt.type === 'ORDER')) {
-          arenaFocusSym = evt.symbol || arenaFocusSym;
-          renderAgentsOrbit(0);
-          pushFeed(evt.side === 'BUY' ? '📈 BUY' : '📉 SELL', `${evt.symbol} ${evt.stock_name || ''} ${evt.qty}張 @${evt.price} [${evt.tpSlTag || 'TP/SL'}]`);
-        } else if (evt && evt.type === 'EVOLVE') {
-          renderAgentsOrbit(7);
-          pushFeed('🧠 EVOLVE', `第${evt.generation}代 ${evt.symbol} 勝率 ${evt.winRate}% · 淨盈利 ${evt.netPnl >= 0 ? '+' : ''}${fmtN(evt.netPnl, 0)}`);
-          if (evt.targetMet) showMilestone('🧠 EVOLVED >60%', `第${evt.generation}代 勝率 ${evt.winRate}% · +${fmtN(evt.netPnl, 0)} TWD`);
+          renderPipe(4);
         } else {
-          renderAgentsOrbit();
+          renderPipe(sessInfo.open ? (pipeStep % STG.length) : null);
+        }
+
+        renderAgentsAndRules(sessInfo, srcInfo);
+        renderPills();
+        renderChecksTable();
+
+        if ($('arenaFootStatus')) {
+          $('arenaFootStatus').textContent = `${isLive ? 'LIVE 永豐實盤' : 'PAPER ONLY · SIM'} · 台股漲紅跌綠 · 紀錄寫入 TradeDB / 雲端 · ${sessInfo.nowStr}`;
+        }
+
+        // Start/stop lightweight pipeline pulse strictly based on market open state
+        const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (sessInfo.open && !rm && !animTimer) {
+          animTimer = setInterval(() => {
+            if ($('shlArenaSection')?.style.display === 'none') return;
+            if (!getSessionPhase().open) {
+              clearInterval(animTimer); animTimer = null; renderPipe(null);
+              document.querySelectorAll('#arenaAgentsList .shl-arena-ag').forEach(n => n.classList.remove('lit'));
+              return;
+            }
+            renderPipe(pipeStep % STG.length);
+            document.querySelectorAll('#arenaAgentsList .shl-arena-ag').forEach((n, i) => n.classList.toggle('lit', i === (pipeStep % 6)));
+            pipeStep++;
+          }, 900);
+        } else if (!sessInfo.open && animTimer) {
+          clearInterval(animTimer);
+          animTimer = null;
+          renderPipe(null);
+          document.querySelectorAll('#arenaAgentsList .shl-arena-ag').forEach(n => n.classList.remove('lit'));
         }
       }
+
+      function pushFeed() {}
+      function showMilestone() {}
 
       function init() {
         const sec = $('shlArenaSection');
         if (!sec) return;
-        pushFeed('ENGINE', 'SHL TW Cyber Arena 啟動 · 與 Step 2 掃描池 ＋ Step 3 真實決策同步');
-        pushFeed('HFT 5S', 'Step 2+3 買賣訊號達標自動下單 ＋ 5 秒止贏止損監控待命');
-        pushFeed('TP/SL', '極速含稅保本 (+0.45%) ＋ 止贏止損推播標記啟用');
-
         $('btnAtArenaToggle')?.addEventListener('click', () => {
           sec.style.display = sec.style.display === 'none' ? '' : 'none';
-          if (sec.style.display !== 'none') { kProg = 0; sync(); animateKCanvas(); }
+          if (sec.style.display !== 'none') sync();
         });
         $('btnArenaStartAuto')?.addEventListener('click', () => document.getElementById('btnAtOneClickAuto')?.click());
         $('btnArenaScan4h1h')?.addEventListener('click', () => {
@@ -28589,35 +28291,18 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             document.getElementById('btnRunDiagPipeline')?.click();
           }
         });
-        $('btnArenaDemoMs')?.addEventListener('click', () => showMilestone('🎯 TAKE PROFIT', 'DEMO 里程碑特效 · 實盤達標自動觸發'));
         $('btnArenaAuditOrders')?.addEventListener('click', () => window.SHL_ORDER_AUDIT?.open());
 
+        renderPipe(null);
         sync();
-        animateKCanvas();
 
         if (!timersStarted) {
           timersStarted = true;
+          // Refresh clock/status every 3s during intraday, or every 30s when closed
           setInterval(() => {
-            renderSessionProgress();
-            if (sec.style.display === 'none' || isScanning) return;
-            if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return; // 收盤關閉動態偵測
-            const syms = getSyncedSymbols();
-            const wrap = $('arenaPills');
-            const pills = [...(wrap?.children || [])];
-            if (pills.length && syms.length) {
-              pillIdx = (pillIdx + 1) % pills.length;
-              arenaFocusSym = syms[pillIdx % syms.length];
-              pills.forEach((p, i) => p.classList.toggle('on', i === pillIdx));
-              scrollActivePill(wrap);
-              drawKCanvas();
-            }
-          }, 2400);
-          setInterval(() => {
-            if (sec.style.display === 'none' || isScanning) return;
-            if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return; // 收盤關閉動態偵測
-            agentIdx = (agentIdx + 1) % 12;
-            renderAgentsOrbit(agentIdx);
-          }, 1600);
+            if (sec.style.display === 'none') return;
+            sync();
+          }, 3000);
           // Step 1 intraday 15s live dashboard auto-refresh (pauses automatically when closed)
           setInterval(() => {
             if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return;
@@ -28625,11 +28310,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               window.SHL_EXT.refreshRealtimeQuotes(true).catch(() => {});
             }
           }, 15000);
-          window.addEventListener('resize', () => { if (sec.style.display !== 'none') { drawKCanvas(); renderAgentsOrbit(); } });
         }
       }
 
-      return { init, sync, showMilestone, pushFeed, getSyncedSymbols };
+      return { init, sync, recordCheck, pushFeed, showMilestone, getSyncedSymbols, getChecks: () => guardChecks };
     })();
 
     // =========================================================================

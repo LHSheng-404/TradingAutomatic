@@ -2736,10 +2736,17 @@
     .shl-arena-bal{text-align:right}.shl-arena-balv{font-weight:900;font-size:30px;color:#2DE6A8;text-shadow:0 0 18px rgba(45,230,168,.55);line-height:1.05;font-family:var(--mono,monospace)}
     .shl-arena-balv small{font-size:13px;color:#7E9A93;margin-left:3px;text-shadow:none}
     .shl-arena-bals{font-size:11px;color:#2DE6A8;opacity:.9;font-family:var(--mono,monospace);margin-top:2px}
-    .shl-arena-pills{display:flex;gap:6px;margin-top:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .shl-arena-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font-family:var(--mono,monospace);font-size:10.5px;color:#7E9A93}
+    .shl-arena-scope-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid rgba(45,230,168,.35);border-radius:6px;background:rgba(45,230,168,.08);color:#2DE6A8;font-weight:700}
+    .shl-arena-pills{display:flex;gap:6px;margin-top:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
     .shl-arena-pills::-webkit-scrollbar{display:none}
-    .shl-arena-pill{flex:none;display:flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border:1px solid rgba(45,230,168,.28);border-radius:8px;background:rgba(0,0,0,.38);font-family:var(--mono,monospace);font-size:11px;color:#E6F4EF;cursor:pointer;transition:.3s}
-    .shl-arena-pill.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.38);background:rgba(45,230,168,.16)}
+    .shl-arena-pill{flex:none;display:flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border:1px solid rgba(45,230,168,.28);border-radius:8px;background:rgba(0,0,0,.38);font-family:var(--mono,monospace);font-size:11px;color:#E6F4EF;cursor:pointer;transition:.25s}
+    .shl-arena-pill.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.38);background:rgba(45,230,168,.18)}
+    .shl-arena-pill.sig-buy{border-color:rgba(255,90,106,.85);background:rgba(255,90,106,.16)}
+    .shl-arena-pill.sig-short{border-color:rgba(45,230,168,.85);background:rgba(45,230,168,.16)}
+    .shl-arena-pill.sig-exec{box-shadow:0 0 12px rgba(45,230,168,.65)}
+    .shl-arena-sig{font-size:9px;font-weight:800;padding:1px 4px;border-radius:4px;letter-spacing:.02em}
+    .shl-arena-btn.active{background:rgba(255,90,106,.22);border-color:#FF5A6A;color:#FF5A6A;box-shadow:0 0 12px rgba(255,90,106,.35)}
     .shl-arena-lt{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;color:#06100f}
     .shl-arena-prog{display:flex;gap:2px;margin-top:8px}.shl-arena-prog i{flex:1;height:8px;border-radius:2px;background:rgba(45,230,168,.12)}.shl-arena-prog i.f{background:#2DE6A8;box-shadow:0 0 6px rgba(45,230,168,.65)}
     .shl-arena-progl{display:flex;justify-content:space-between;font-family:var(--mono,monospace);font-size:10px;color:#7E9A93;margin-top:3px}
@@ -2932,7 +2939,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.36.0 · 版本說明
+              v3.37.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3582,6 +3589,10 @@
           </div>
         </div>
 
+        <div class="shl-arena-scope-bar">
+          <span class="shl-arena-scope-tag" id="arenaScopeTag">🎯 同步 Step 2 掃描池：載入中…</span>
+          <span id="arenaDecisionPill" style="color:#7E9A93;">Step 2+3 真實決策：待掃描</span>
+        </div>
         <div class="shl-arena-pills" id="arenaPills"></div>
         <div class="shl-arena-prog" id="arenaProg"></div>
         <div class="shl-arena-progl"><span>09:00</span><span id="arenaProgLabel">盤中進度</span><span>13:30</span></div>
@@ -22452,8 +22463,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.36.0';
+      const CURRENT_VERSION = 'v3.37.0';
       const HISTORY = [
+        {
+          ver: 'v3.37.0',
+          items: [
+            '全面移除 Cyber Arena 舊版 14 檔自選截斷限制，改由 SHL_ARENA.getSyncedSymbols() 100% 即時同步 Step 2「🎯 掃描股票依據」（包含 12 大產業鏈＋自選股 40 檔、永豐 API 動態選股、全市場、全個股、自選股與手動勾選多檔），並新增 #arenaScopeTag 同步掃描池標籤與每一檔個股之 Step 2+3 訊號徽章（▲多 / ▼空 / ✓已買 / ✓先賣）',
+            '深度綁定 Step 2+3 真實決策與自動交易：點擊 Arena「▶ 啟動高頻交易 (Step2+3 連動)」或戰情室自動交易開關時，同步勾選 Step 2+3「🤖 達標自動順勢下單（含現沖先賣）」並啟動真實 Step 2+3 週期決策管線＋5 秒止贏止損監控；SHL_DIAG_NET.runPipeline() 每階段（掃描、多空判定、TradingAgents 4H+1H 複核、實際買入／現沖先賣成交）即時驅動 Arena 動畫、K 線圖 TP/SL 虛線、即時決策流與成交特效'
+          ]
+        },
         {
           ver: 'v3.36.0',
           items: [
@@ -23612,7 +23630,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       async function scanWatch(silent) {
         const c = cfg(); const box = $('wrWatch');
-        const list = (state.watchlist || []).map(w => (typeof w === 'string' ? w : w.symbol)).filter(Boolean);
+        const diagSyms = (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getSelectedSymbols === 'function')
+          ? window.SHL_DIAG_NET.getSelectedSymbols()
+          : [];
+        const watchSyms = (state.watchlist || []).map(w => (typeof w === 'string' ? w : w.symbol)).filter(Boolean);
+        const list = (diagSyms && diagSyms.length) ? diagSyms : watchSyms;
         if (!silent && box) box.textContent = `掃描 ${list.length} 檔…`;
         const rows = [];
         let rt = { quotes: {}, label: '' };
@@ -24428,6 +24450,27 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         showToast('💰 投入本金已套用', `本金設為 ${fmtMoney(cap)} TWD（可用現金 ${fmtMoney(state.simCashTwd)}）。後續全部買賣嚴格採 1,000 股（1 張）整數倍由系統自主複利交易！`, 'success');
       }
 
+      let step23AutoLoopTimer = null;
+      let step23StopLoopTimer = null;
+      function syncStep23AutoTimers(active) {
+        if (step23AutoLoopTimer) { clearInterval(step23AutoLoopTimer); step23AutoLoopTimer = null; }
+        if (step23StopLoopTimer) { clearInterval(step23StopLoopTimer); step23StopLoopTimer = null; }
+        if (!active) return;
+        const scanSec = Math.max(5, Number(window.SHL_WAR?.cfg?.()?.scanSec || 5));
+        step23StopLoopTimer = setInterval(() => {
+          if (!isAutoRunning() || state.killSwitch) return;
+          if (window.SHL_WAR && typeof window.SHL_WAR.manageStops === 'function' && (state.positions || []).length > 0) {
+            window.SHL_WAR.manageStops(state.quotes).catch(() => {});
+          }
+        }, scanSec * 1000);
+        step23AutoLoopTimer = setInterval(() => {
+          if (!isAutoRunning() || state.killSwitch) return;
+          if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.runPipeline === 'function') {
+            window.SHL_DIAG_NET.runPipeline(true).catch(() => {});
+          }
+        }, 15000);
+      }
+
       async function toggleOneClickAuto() {
         const nextOn = !isAutoRunning();
         if (nextOn && state.envMode === 'LIVE' && !hasValidShioajiToken()) {
@@ -24443,19 +24486,29 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const chk = document.getElementById('wrAuto');
           if (chk) chk.checked = nextOn;
         }
+        const diagChk = document.getElementById('diagAutoExecChk');
+        if (diagChk) diagChk.checked = nextOn;
         persistState();
         if (typeof startOrUpdateAgentAutoLoop === 'function') {
           try { startOrUpdateAgentAutoLoop(); } catch (e) {}
         }
-        if (window.SHL_WAR && nextOn) {
-          try { window.SHL_WAR.scanWatch(true); } catch (e) {}
+        syncStep23AutoTimers(nextOn);
+        if (nextOn) {
+          if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.runPipeline === 'function') {
+            window.SHL_DIAG_NET.runPipeline(true).catch(() => {});
+          } else if (window.SHL_WAR) {
+            try { window.SHL_WAR.scanWatch(true); } catch (e) {}
+          }
+        }
+        if (window.SHL_ARENA && typeof window.SHL_ARENA.sync === 'function') {
+          try { window.SHL_ARENA.sync({ type: 'AUTO_TOGGLE', active: nextOn }); } catch (e) {}
         }
         render();
         showToast(
-          nextOn ? '⚡ 全自動量化交易已啟動' : '⏹ 全自動量化交易已停止',
+          nextOn ? '⚡ Step 2+3 全自動量化交易已啟動' : '⏹ 全自動量化交易已停止',
           nextOn
-            ? `已於「${state.envMode === 'LIVE' ? 'LIVE 永豐實盤' : 'SIM 模擬單'}」啟動 SMC+FVG+AI 全自動掃描（1,000 股整張倍數）與動態止盈止損追蹤！`
-            : '已暫停自動掃描與自動下單排程，現有持倉仍保留顯示。',
+            ? `已同步「Step 2 掃描個股」與「Step 3 TradingAgents 4H+1H 決策」，於「${state.envMode === 'LIVE' ? 'LIVE 永豐實盤' : 'SIM 模擬單'}」達標自動順勢下單（1,000 股整張倍數）並自動追蹤止贏止損！`
+            : '已暫停 Step 2+3 自動掃描與自動下單排程，現有持倉仍保留顯示。',
           nextOn ? 'success' : 'info'
         );
       }
@@ -25035,6 +25088,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (cntBadge) cntBadge.textContent = `已選 ${selected.length} 檔`;
         const stScope = $('diagStScope');
         if (stScope) stScope.textContent = `${selected.length} 檔就緒`;
+        if (window.SHL_ARENA && typeof window.SHL_ARENA.sync === 'function') {
+          try { window.SHL_ARENA.sync({ type: 'SCOPE_SYNC', symbols: selected, mode }); } catch (_) {}
+        }
 
         const bySym = {};
         lastResults.forEach(r => { bySym[r.symbol] = r; });
@@ -25155,6 +25211,19 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           r.order_id = newestOrd?.order_id || newestOrd?.id || 'EXEC_OK';
           r.order_msg = `已實際送出${r.bestSig.dir > 0 ? '買入(多單)' : '現沖先賣(空單)'} @${fx(r.price)} · 單號 ${r.order_id}`;
           triggerHandshake('CORE', 'BROKER', r.bestSig.dir > 0 ? '#dc2626' : '#059669', r.bestSig.dir > 0 ? 'BUY' : 'SHORT', true, 120, r.order_msg);
+          if (window.SHL_ARENA && typeof window.SHL_ARENA.sync === 'function') {
+            try {
+              window.SHL_ARENA.sync({
+                type: 'STAGE_ORDER',
+                symbol: r.symbol,
+                stock_name: r.stock_name,
+                side: r.bestSig.dir > 0 ? 'BUY' : 'SHORT_SELL',
+                price: r.price,
+                order_id: r.order_id,
+                reason: r.final_action_label || r.primary_strat_note || 'Step 2+3 達標自動下單'
+              });
+            } catch (_) {}
+          }
         } else {
           r.order_msg = '下單未成立（可能已持倉、非盤中時段、資金不足或缺少永豐 Token）';
         }
@@ -25263,13 +25332,22 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           for (let i = 0; i < syms.length; i += CHUNK_SIZE) {
             const batch = syms.slice(i, i + CHUNK_SIZE);
             setStageStatus('SCAN_5M_1M', 'st-running', `抓取 ${Math.min(i + batch.length, syms.length)}/${syms.length} 檔 (4H+1H)...`);
+            if (window.SHL_ARENA && typeof window.SHL_ARENA.sync === 'function') {
+              try { window.SHL_ARENA.sync({ type: 'STAGE_SCAN', activeSymbol: batch[0], batch, scanned: Math.min(i + batch.length, syms.length), total: syms.length }); } catch (_) {}
+            }
             const batchRes = await Promise.all(batch.map(async (sym) => {
               const ts0 = performance.now();
               const [b4h, b1h] = await Promise.all([
                 window.SHL_WAR.fetchBars(sym, '240').catch(() => ({ candles: [] })),
                 window.SHL_WAR.fetchBars(sym, '60').catch(() => ({ candles: [] }))
               ]);
-              return { sym, bars4h: b4h.candles || [], bars1h: b1h.candles || [], q: rt.quotes?.[sym] || state.quotes[sym] || {}, latencyMs: Math.round(performance.now() - ts0) };
+              const c4h = b4h.candles || [];
+              const c1h = b1h.candles || [];
+              const bestCandles = c1h.length >= 2 ? c1h : c4h;
+              if (bestCandles.length >= 2) {
+                state.quotes[sym] = Object.assign({}, state.quotes[sym] || {}, rt.quotes?.[sym] || {}, { candles: bestCandles });
+              }
+              return { sym, bars4h: c4h, bars1h: c1h, q: rt.quotes?.[sym] || state.quotes[sym] || {}, latencyMs: Math.round(performance.now() - ts0) };
             }));
             perSymRaw.push(...batchRes);
           }
@@ -25437,6 +25515,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           }
           if (window.SHL_FLOWCHART && typeof window.SHL_FLOWCHART.render === 'function') window.SHL_FLOWCHART.render();
           if (window.SHL_TRADE_HUD && typeof window.SHL_TRADE_HUD.updateSentiment === 'function') window.SHL_TRADE_HUD.updateSentiment();
+          if (window.SHL_ARENA && typeof window.SHL_ARENA.sync === 'function') {
+            try {
+              window.SHL_ARENA.sync({
+                type: 'PIPELINE_DONE',
+                items: diagItems,
+                longCnt, shortCnt, buyCnt, shortSigCnt, execCnt, totalMs, autoExec,
+                focusedSym
+              });
+            } catch (_) {}
+          }
 
           // v3.21.0: Auto-run 30-strategy deterministic statistics + free System One shadow classifier (reuses fetched 5m bars)
           const bars5Map = {};
@@ -25667,12 +25755,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         $('btnRunStrat30')?.addEventListener('click', () => runStrategy30());
         $('diagScopeSelect')?.addEventListener('change', async () => {
           const mode = $('diagScopeSelect')?.value || 'shioaji_dynamic';
+          renderChips();
           if (['shioaji_dynamic', 'market_all', 'stocks_only', 'sectors12_watch'].includes(mode)) {
             const cntBadge = $('diagScopeCountBadge');
-            if (cntBadge) cntBadge.textContent = '載入母體中...';
+            if (cntBadge) cntBadge.textContent = `已選 ${resolveSelectedSymbols().length} 檔（更新排行中…）`;
             await loadUniverseIfNeeded(mode, true);
-          } else {
-            renderChips();
           }
           if (window.SHL_FLOWCHART && typeof window.SHL_FLOWCHART.render === 'function') window.SHL_FLOWCHART.render();
         });
@@ -27666,27 +27753,71 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       let kProg = 0;
       let feedEvents = [];
       let timersStarted = false;
+      let isScanning = false;
+      let scanningSym = '';
+      let arenaFocusSym = '';
+      let lastScopeSig = '';
 
       const $ = (id) => document.getElementById(id);
       const fmtN = (x, d = 2) => (x == null || !Number.isFinite(Number(x))) ? '—' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+      // v3.37.0: 100% synced with Step 2 SHL_DIAG_NET.getSelectedSymbols() (zero hardcoding)
+      function getSyncedSymbols() {
+        if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getSelectedSymbols === 'function') {
+          const syms = window.SHL_DIAG_NET.getSelectedSymbols();
+          if (Array.isArray(syms) && syms.length) return syms;
+        }
+        return Array.from(new Set((state.watchlist || []).map(w => w.symbol).filter(Boolean)));
+      }
+
+      function getScopeMeta() {
+        const sel = $('diagScopeSelect');
+        const mode = sel?.value || 'shioaji_dynamic';
+        const optText = sel?.options?.[sel.selectedIndex]?.textContent?.trim() || '掃描清單';
+        const syms = getSyncedSymbols();
+        return { mode, label: optText, count: syms.length, syms };
+      }
+
+      function getDiagMap() {
+        const map = {};
+        const list = (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getLastResults === 'function')
+          ? (window.SHL_DIAG_NET.getLastResults() || [])
+          : [];
+        list.forEach(r => { if (r && r.symbol) map[r.symbol] = r; });
+        return { map, list };
+      }
+
+      function isStep23AutoOn() {
+        return Boolean(window.SHL_AUTO_DASH && typeof window.SHL_AUTO_DASH.isAutoRunning === 'function' && window.SHL_AUTO_DASH.isAutoRunning());
+      }
+
+      function syncAutoButtonUi() {
+        const btn = $('btnArenaStartAuto');
+        if (!btn) return;
+        const on = isStep23AutoOn();
+        btn.classList.toggle('active', on);
+        btn.textContent = on ? '⏹ 停止高頻交易 (Step2+3 連動中)' : '▶ 啟動高頻交易 (Step2+3 連動)';
+      }
+
       function getAgentsConfig() {
         const wc = window.SHL_WAR ? window.SHL_WAR.cfg() : {};
         const evo = window.SHL_SELF_EVOLVE ? (window.SHL_SELF_EVOLVE.getEvolutions()[0] || null) : null;
-        const qCount = Object.keys(state.quotes || {}).length;
+        const scope = getScopeMeta();
+        const { list: diagList } = getDiagMap();
+        const sigCnt = diagList.filter(r => r.final_action === 'BUY' || r.final_action === 'SHORT_SELL').length;
         const stopsCount = Object.keys(wc.stops || {}).length;
         const hasSj = Boolean(state.backendHealth?.shioaji_configured || (typeof hasValidShioajiToken === 'function' && hasValidShioajiToken()));
         return [
-          ['QUANT 4H+1H', `級距 ${wc.iv === '240' ? '4H' : '1H'}`, true, '#FF8A3D', 'Q'],
-          ['EQUITY LIQ', '≥1,000張門檻', true, '#5AA9FF', 'E'],
-          ['MACRO TW', '加權/櫃買趨勢', true, '#B58CFF', 'M'],
+          ['QUANT 4H+1H', `級距 ${wc.iv === '240' ? '4H' : '1H'} · 達標 ${sigCnt}`, true, '#FF8A3D', 'Q'],
+          ['EQUITY LIQ', `同步 ${scope.count} 檔掃描池`, scope.count > 0, '#5AA9FF', 'E'],
+          ['MACRO TW', 'Step2+3 四代理辯論', true, '#B58CFF', 'M'],
           ['RISK GATE', '本金上限 · -2%熔斷', true, '#FF5A6A', '!'],
           ['TP/SL GUARD', `監控 ${stopsCount} 檔 · +${wc.earlyBePct || 0.45}%保本`, true, '#2DE6A8', 'S'],
           ['TICK ENGINE', '台股分價級距', true, '#FFD23F', 'T'],
-          ['HFT 5S', `${wc.scanSec || 5}秒高頻掃描`, true, '#35E0FF', 'H'],
+          ['HFT 5S', isStep23AutoOn() ? 'Step2+3 自動下單中' : `${wc.scanSec || 5}秒高頻待命`, true, '#35E0FF', 'H'],
           ['SELF-EVOLVE', evo ? `勝率 ${Number(evo.win_rate || 0).toFixed(0)}%` : '目標 >60%', true, '#FF6BD5', 'V'],
           ['SHIOAJI', hasSj ? '永豐實盤連線' : '待串接 Token', hasSj, '#7FE0A0', 'J'],
-          ['TWSE MIS', `${qCount} 檔即時報價`, qCount > 0, '#35E0FF', 'W'],
+          ['TWSE MIS', `${Object.keys(state.quotes || {}).length} 檔即時報價`, Object.keys(state.quotes || {}).length > 0, '#35E0FF', 'W'],
           ['CLOUD SYNC', '雲端+TradeDB', true, '#9BE7C4', 'C'],
           ['PUSH BOT', 'TP/SL 標記推播', true, '#E8A07A', 'P']
         ];
@@ -27700,7 +27831,6 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const closedOrders = [];
         const pnlCurve = [];
         let running = 0;
-        // Build chronological PnL curve
         orders.slice().reverse().forEach((o) => {
           fees += Number(o.fee_twd ?? o.fee ?? 0);
           taxes += Number(o.tax_twd ?? o.tax ?? 0);
@@ -27774,25 +27904,67 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (lblEl) lblEl.textContent = pr <= 0 ? '未開盤' : (pr >= 1 ? '已收盤' : `盤中 ${Math.round(pr * 100)}%`);
       }
 
+      function scrollActivePill(wrap) {
+        if (!wrap) return;
+        const on = wrap.querySelector('.shl-arena-pill.on');
+        if (!on) return;
+        const left = on.offsetLeft - wrap.clientWidth / 2 + on.clientWidth / 2;
+        wrap.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      }
+
       function renderPills() {
         const wrap = $('arenaPills');
         if (!wrap) return;
-        const syms = Array.from(new Set([...(state.watchlist || []).map(w => w.symbol), ...Object.keys(state.quotes || {})])).slice(0, 14);
+        const scope = getScopeMeta();
+        const syms = scope.syms;
+        const { map: diagMap } = getDiagMap();
+        const scopeTag = $('arenaScopeTag');
+        if (scopeTag) {
+          scopeTag.textContent = `🎯 同步 Step 2 掃描池：${scope.label} · ${syms.length} 檔`;
+        }
+        if (!syms.length) {
+          wrap.innerHTML = '<span style="font-size:11px;color:#7E9A93;padding:4px 0;">尚無掃描個股，請於 Step 2 選擇掃描範圍</span>';
+          return;
+        }
+        const activeSym = (isScanning && scanningSym) ? scanningSym : (arenaFocusSym || syms[pillIdx % syms.length]);
         wrap.innerHTML = syms.map((sym, i) => {
           const q = state.quotes?.[sym] || {};
+          const dr = diagMap[sym] || null;
           const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
-          const pct = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveChangePct(q) : Number(q.changePct ?? q.change_pct ?? 0);
+          const pct = dr && Number.isFinite(Number(dr.change_pct))
+            ? Number(dr.change_pct)
+            : (window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveChangePct(q) : Number(q.changePct ?? q.change_pct ?? 0));
           const col = pct > 0 ? '#FF5A6A' : (pct < 0 ? '#2DE6A8' : '#7E9A93');
-          return `<button type="button" class="shl-arena-pill${i === (pillIdx % Math.max(1, syms.length)) ? ' on' : ''}" data-arena-sym="${sym}"><span class="shl-arena-lt" style="background:${COLORS[i % COLORS.length]}">${(meta.name || sym).slice(0, 1)}</span>${sym}<span style="color:${col};font-weight:800;">${pct > 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span></button>`;
+          let sigCls = '';
+          let sigHtml = '';
+          if (dr) {
+            if (dr.order_executed) {
+              sigCls = dr.final_action === 'BUY' ? ' sig-buy sig-exec' : ' sig-short sig-exec';
+              sigHtml = `<span class="shl-arena-sig" style="background:${dr.final_action === 'BUY' ? '#FF5A6A' : '#2DE6A8'};color:#04110d;">${dr.final_action === 'BUY' ? '✓已買' : '✓先賣'}</span>`;
+            } else if (dr.final_action === 'BUY') {
+              sigCls = ' sig-buy';
+              sigHtml = '<span class="shl-arena-sig" style="background:rgba(255,90,106,.28);color:#FF5A6A;">▲多</span>';
+            } else if (dr.final_action === 'SHORT_SELL') {
+              sigCls = ' sig-short';
+              sigHtml = '<span class="shl-arena-sig" style="background:rgba(45,230,168,.28);color:#2DE6A8;">▼空</span>';
+            }
+          }
+          const isOn = sym === activeSym;
+          return `<button type="button" class="shl-arena-pill${isOn ? ' on' : ''}${sigCls}" data-arena-sym="${sym}" title="${(meta.name || sym)} ${dr ? ('· ' + dr.final_action_label) : ''}"><span class="shl-arena-lt" style="background:${COLORS[i % COLORS.length]}">${(meta.name || sym).slice(0, 1)}</span>${sym}<span style="color:${col};font-weight:800;">${pct > 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span>${sigHtml}</button>`;
         }).join('');
-        wrap.querySelectorAll('[data-arena-sym]').forEach(btn => {
+        wrap.querySelectorAll('[data-arena-sym]').forEach((btn, idx) => {
           btn.addEventListener('click', () => {
             const s = btn.getAttribute('data-arena-sym');
-            if (s && typeof selectStock === 'function') selectStock(s);
+            if (!s) return;
+            arenaFocusSym = s;
+            pillIdx = idx;
+            if (typeof selectStock === 'function') selectStock(s);
+            renderPills();
             kProg = 0;
             animateKCanvas();
           });
         });
+        scrollActivePill(wrap);
       }
 
       function drawKCanvas() {
@@ -27808,8 +27980,13 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const W = rect.width, H = rect.height, R = 58, VB = 32;
         cx.clearRect(0, 0, W, H);
 
-        const sym = state.activeSymbol || (state.watchlist?.[0]?.symbol) || '2330';
+        const syms = getSyncedSymbols();
+        const { map: diagMap } = getDiagMap();
+        const sym = (arenaFocusSym && syms.includes(arenaFocusSym))
+          ? arenaFocusSym
+          : (syms.includes(state.activeSymbol) ? state.activeSymbol : (syms[0] || state.activeSymbol || '2330'));
         const q = state.quotes?.[sym] || {};
+        const dr = diagMap[sym] || null;
         const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
         const rawBars = Array.isArray(q.candles) && q.candles.length >= 2 ? q.candles.slice(-48) : [];
         const bars = rawBars.map(b => ({
@@ -27824,25 +28001,39 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const ktEl = $('arenaKTitle');
         const ohlcEl = $('arenaKOhlc');
         const posEl = $('arenaKPos');
+        const capEl = $('arenaKCap');
         const wc = window.SHL_WAR ? window.SHL_WAR.cfg() : {};
-        if (ktEl) ktEl.textContent = `${sym} ${meta.name || ''} · ${wc.iv === '240' ? '4H' : '1H'} QUANT`;
+        const decTag = dr
+          ? (dr.final_action === 'BUY' ? ' · ▲Step2+3買入' : (dr.final_action === 'SHORT_SELL' ? ' · ▼Step2+3先賣' : ' · ⏸觀望'))
+          : '';
+        if (ktEl) ktEl.textContent = `${sym} ${meta.name || ''} · ${wc.iv === '240' ? '4H' : '1H'} QUANT${decTag}`;
         if (posEl) {
           const pCnt = (state.positions || []).length;
           posEl.textContent = pCnt ? `OPEN ×${pCnt}` : 'FLAT';
         }
+        if (capEl) {
+          capEl.textContent = dr
+            ? `Step 2+3 決策：${dr.final_action_label}（AI ${dr.ai_score} · ${dr.order_msg || '待執行'}）`
+            : '即時同步：Step 2 掃描個股 ＋ Step 3 TradingAgents 4H+1H 決策 ＋ 自動止贏止損';
+        }
         if (!bars.length) {
           cx.fillStyle = '#7E9A93';
           cx.font = '12px monospace';
-          cx.fillText(`${sym} 報價 ${q.price ? fmtN(q.price, 2) : '同步中...'}（點擊「⚡ 立即 4H+1H 掃描」載入 K 線）`, 10, H / 2);
+          cx.fillText(`${sym} ${meta.name || ''} 報價 ${q.price ? fmtN(q.price, 2) : '同步中...'}（點擊「⚡ 立即 4H+1H 掃描」載入 K 線）`, 10, H / 2);
           return;
         }
         if (ohlcEl) {
-          const o = bars[0].o, hi = Math.max(...bars.map(b => b.h)), lo = Math.min(...bars.map(b => b.l)), cl = bars[bars.length - 1].c;
-          ohlcEl.textContent = `O ${fmtN(o)} H ${fmtN(hi)} L ${fmtN(lo)} C ${fmtN(cl)}`;
+          const o = bars[0].o, hi0 = Math.max(...bars.map(b => b.h)), lo0 = Math.min(...bars.map(b => b.l)), cl = bars[bars.length - 1].c;
+          ohlcEl.textContent = `O ${fmtN(o)} H ${fmtN(hi0)} L ${fmtN(lo0)} C ${fmtN(cl)}`;
         }
         const n = Math.max(1, Math.ceil(bars.length * Math.min(1, kProg)));
         const vis = bars.slice(0, n);
-        const hi = Math.max(...bars.map(b => b.h)), lo = Math.min(...bars.map(b => b.l));
+        const stopCfg = wc.stops?.[sym] || dr?.bestSig || null;
+        const extraPrices = [];
+        if (stopCfg?.tp > 0) extraPrices.push(Number(stopCfg.tp));
+        if (stopCfg?.sl > 0) extraPrices.push(Number(stopCfg.sl));
+        const hi = Math.max(...bars.map(b => b.h), ...extraPrices);
+        const lo = Math.min(...bars.map(b => b.l), ...extraPrices);
         const pad = (hi - lo) * 0.08 || 1, top = hi + pad, bot = lo - pad;
         const y = (v) => 6 + (H - VB - 16) * (1 - (v - bot) / (top - bot));
         const bw = (W - R - 6) / bars.length;
@@ -27868,6 +28059,21 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const y1 = y(Math.max(b.o, b.c)), y2 = y(Math.min(b.o, b.c));
           cx.fillRect(x - bw * 0.3, y1, Math.max(1, bw * 0.6), Math.max(1, y2 - y1));
         });
+        // Draw real TP / SL lines when position or Step 2+3 signal exists
+        if (stopCfg?.tp > 0) {
+          const ty = y(Number(stopCfg.tp));
+          cx.setLineDash([4, 3]); cx.strokeStyle = 'rgba(45,230,168,.85)';
+          cx.beginPath(); cx.moveTo(0, ty); cx.lineTo(W - R, ty); cx.stroke();
+          cx.setLineDash([]); cx.fillStyle = '#2DE6A8'; cx.font = 'bold 9px monospace';
+          cx.fillText(`TP ${fmtN(stopCfg.tp, 1)}`, 6, Math.max(12, ty - 3));
+        }
+        if (stopCfg?.sl > 0) {
+          const sy = y(Number(stopCfg.sl));
+          cx.setLineDash([4, 3]); cx.strokeStyle = 'rgba(255,90,106,.85)';
+          cx.beginPath(); cx.moveTo(0, sy); cx.lineTo(W - R, sy); cx.stroke();
+          cx.setLineDash([]); cx.fillStyle = '#FF5A6A'; cx.font = 'bold 9px monospace';
+          cx.fillText(`SL ${fmtN(stopCfg.sl, 1)}`, 6, Math.min(H - VB - 6, sy + 10));
+        }
         const last = vis[vis.length - 1], ly = y(last.c);
         cx.setLineDash([3, 3]); cx.strokeStyle = 'rgba(45,230,168,.65)';
         cx.beginPath(); cx.moveTo(0, ly); cx.lineTo(W - R, ly); cx.stroke();
@@ -27900,7 +28106,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           $('arenaClosedTag').textContent = 'READY';
           $('arenaClosedSym').textContent = '—';
           $('arenaClosedPnl').textContent = '尚無平倉';
-          $('arenaClosedReason').textContent = '等待 4H+1H 訊號觸發';
+          $('arenaClosedReason').textContent = '等待 Step 2+3 訊號觸發';
           return;
         }
         const pnl = Number(lc.realized_pnl_twd || 0);
@@ -27920,7 +28126,6 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const onlEl = $('arenaOnlineBadge');
         if (onlEl) onlEl.textContent = `● ${onlineCnt}/${agents.length} online`;
 
-        // Rebuild chips
         stage.querySelectorAll('.shl-arena-chip').forEach(el => el.remove());
         const rect = stage.getBoundingClientRect();
         const narrow = rect.width > 0 && rect.width < 380;
@@ -27943,10 +28148,12 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       }
 
       function renderMiniCharts(stats) {
-        // 1. Volume bars (top 10 from real state.quotes)
         const vc = $('arenaVolCanvas');
         const vList = $('arenaVolList');
-        const qRows = Object.entries(state.quotes || {}).map(([sym, q]) => {
+        const syncedSet = new Set(getSyncedSymbols());
+        const qEntries = Object.entries(state.quotes || {}).filter(([sym]) => !syncedSet.size || syncedSet.has(sym));
+        const sourceEntries = qEntries.length ? qEntries : Object.entries(state.quotes || {});
+        const qRows = sourceEntries.map(([sym, q]) => {
           const valYi = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveTurnoverYi(q) : 0;
           const pct = window.SHL_QUOTE_NORM ? window.SHL_QUOTE_NORM.resolveChangePct(q) : 0;
           const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
@@ -27980,10 +28187,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <span class="bar"><i style="width:${Math.round((a.valYi / maxV) * 100)}%"></i></span>
               <span>${a.valYi.toFixed(1)}億</span>
             </div>
-          `).join('') || '<div style="font-size:10px;color:#7E9A93;margin-top:6px;">等待即時成交值同步…</div>';
+          `).join('') || '<div style="font-size:10px;color:#7E9A93;margin-top:6px;">等待掃描池即時成交值同步…</div>';
         }
 
-        // 2. PNL Curve
         const pc = $('arenaPnlCanvas');
         const pk = $('arenaPnlSummary');
         if (pc) {
@@ -28019,7 +28225,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       function pushFeed(src, msg) {
         const tm = (typeof nowTwTime === 'function' ? nowTwTime() : new Date().toTimeString().slice(0, 8));
         feedEvents.unshift({ t: tm, src, msg });
-        if (feedEvents.length > 18) feedEvents = feedEvents.slice(0, 18);
+        if (feedEvents.length > 24) feedEvents = feedEvents.slice(0, 24);
         const el = $('arenaFeedInner');
         if (!el) return;
         const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? ''));
@@ -28039,26 +28245,101 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       function sync(evt = null) {
         renderSessionProgress();
+        syncAutoButtonUi();
         const stats = computeAccountStats();
         animateBalance(stats.equity, stats);
         renderClosedCard(stats);
+
+        const decEl = $('arenaDecisionPill');
+        if (evt && evt.type === 'SCOPE_SYNC') {
+          const scope = getScopeMeta();
+          const sig = `${scope.mode}:${scope.count}:${scope.syms.slice(0, 4).join(',')}`;
+          if (sig !== lastScopeSig) {
+            lastScopeSig = sig;
+            if (scope.syms.length && !scope.syms.includes(arenaFocusSym)) arenaFocusSym = scope.syms[0];
+            pushFeed('STEP 2', `同步掃描池「${scope.label}」共 ${scope.count} 檔`);
+          }
+          renderPills();
+          drawKCanvas();
+          renderMiniCharts(stats);
+          renderAgentsOrbit(1);
+          return;
+        }
+        if (evt && evt.type === 'STAGE_SCAN') {
+          isScanning = true;
+          scanningSym = evt.activeSymbol || '';
+          if (scanningSym) arenaFocusSym = scanningSym;
+          if (decEl) {
+            decEl.style.color = '#35E0FF';
+            decEl.textContent = `🔍 Step 2 掃描中：${evt.scanned}/${evt.total} 檔 (${(evt.batch || []).slice(0, 3).join(', ')}…)`;
+          }
+          renderPills();
+          drawKCanvas();
+          renderAgentsOrbit(9); // TWSE MIS
+          return;
+        }
+        if (evt && evt.type === 'PIPELINE_DONE') {
+          isScanning = false;
+          scanningSym = '';
+          const items = Array.isArray(evt.items) ? evt.items : [];
+          const actionable = items.filter(x => x.final_action === 'BUY' || x.final_action === 'SHORT_SELL');
+          if (actionable.length) {
+            arenaFocusSym = actionable[0].symbol;
+            kProg = 0;
+          } else if (evt.focusedSym) {
+            arenaFocusSym = evt.focusedSym;
+          }
+          if (decEl) {
+            decEl.style.color = (evt.buyCnt + evt.shortSigCnt) > 0 ? '#2DE6A8' : '#7E9A93';
+            decEl.textContent = `Step 2+3 決策完成：多${evt.longCnt}/空${evt.shortCnt} · 達標買${evt.buyCnt}/賣${evt.shortSigCnt} · 已下單${evt.execCnt}筆 (${evt.totalMs}ms)`;
+          }
+          pushFeed('STEP 2+3', `掃描 ${items.length} 檔完成 · 達標買 ${evt.buyCnt} / 賣 ${evt.shortSigCnt} · 自動下單 ${evt.execCnt} 筆`);
+          actionable.slice(0, 4).forEach(r => {
+            pushFeed(r.final_action === 'BUY' ? '▲ 訊號' : '▼ 訊號', `${r.symbol} ${r.stock_name} @${fmtN(r.price, 2)} · AI:${r.ai_score} · ${r.order_executed ? '✓已自動下單' : r.final_action_label}`);
+          });
+          renderPills();
+          animateKCanvas();
+          renderMiniCharts(stats);
+          renderAgentsOrbit(0); // QUANT 4H+1H
+          return;
+        }
+        if (evt && evt.type === 'STAGE_ORDER') {
+          arenaFocusSym = evt.symbol || arenaFocusSym;
+          kProg = 0;
+          renderPills();
+          animateKCanvas();
+          renderMiniCharts(stats);
+          renderAgentsOrbit(6); // HFT 5S
+          const isBuy = evt.side === 'BUY';
+          pushFeed(isBuy ? '📈 STEP3買' : '📉 STEP3賣', `${evt.symbol} ${evt.stock_name || ''} @${fmtN(evt.price, 2)} · ${evt.reason || ''} (${evt.order_id})`);
+          showMilestone(isBuy ? '📈 AUTO BUY' : '📉 AUTO SHORT', `${evt.symbol} ${evt.stock_name || ''} @${fmtN(evt.price, 2)} · Step 2+3 達標成交`);
+          return;
+        }
+        if (evt && evt.type === 'AUTO_TOGGLE') {
+          pushFeed('AUTO', evt.active ? '已啟動 Step 2+3 全自動交易（同步掃描池 ＋ 達標自動順勢下單）' : '已停止 Step 2+3 自動交易排程');
+          renderPills();
+          renderAgentsOrbit(evt.active ? 6 : 3);
+          return;
+        }
+
         renderPills();
         drawKCanvas();
         renderMiniCharts(stats);
 
         if (evt && evt.type === 'TP') {
-          renderAgentsOrbit(4); // TP/SL GUARD
+          renderAgentsOrbit(4);
           pushFeed('🎯 TP', `${evt.symbol} ${evt.stock_name || ''} @${evt.price} · +${fmtN(evt.pnl, 0)} TWD (${evt.reason || '止贏'})`);
           showMilestone('🎯 TAKE PROFIT', `${evt.symbol} ${evt.stock_name || ''} · +${fmtN(evt.pnl, 0)} TWD`);
         } else if (evt && evt.type === 'SL') {
-          renderAgentsOrbit(4); // TP/SL GUARD
+          renderAgentsOrbit(4);
           pushFeed('🛡️ SL', `${evt.symbol} ${evt.stock_name || ''} @${evt.price} · ${fmtN(evt.pnl, 0)} TWD (自動複盤中)`);
           showMilestone('🛡️ STOP LOSS', `${evt.symbol} ${evt.stock_name || ''} · ${fmtN(evt.pnl, 0)} TWD · 已記錄複盤`);
         } else if (evt && (evt.type === 'ENTRY' || evt.type === 'ORDER')) {
-          renderAgentsOrbit(0); // QUANT 4H+1H
+          arenaFocusSym = evt.symbol || arenaFocusSym;
+          renderAgentsOrbit(0);
           pushFeed(evt.side === 'BUY' ? '📈 BUY' : '📉 SELL', `${evt.symbol} ${evt.stock_name || ''} ${evt.qty}張 @${evt.price} [${evt.tpSlTag || 'TP/SL'}]`);
         } else if (evt && evt.type === 'EVOLVE') {
-          renderAgentsOrbit(7); // SELF-EVOLVE
+          renderAgentsOrbit(7);
           pushFeed('🧠 EVOLVE', `第${evt.generation}代 ${evt.symbol} 勝率 ${evt.winRate}% · 淨盈利 ${evt.netPnl >= 0 ? '+' : ''}${fmtN(evt.netPnl, 0)}`);
           if (evt.targetMet) showMilestone('🧠 EVOLVED >60%', `第${evt.generation}代 勝率 ${evt.winRate}% · +${fmtN(evt.netPnl, 0)} TWD`);
         } else {
@@ -28069,8 +28350,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       function init() {
         const sec = $('shlArenaSection');
         if (!sec) return;
-        pushFeed('ENGINE', 'SHL TW Cyber Arena 啟動 · 4H+1H TradingAgents 同步就緒');
-        pushFeed('HFT 5S', '5 秒高頻掃描 ＋ 1.5 秒 SSE 雙驅動待命');
+        pushFeed('ENGINE', 'SHL TW Cyber Arena 啟動 · 與 Step 2 掃描池 ＋ Step 3 真實決策同步');
+        pushFeed('HFT 5S', 'Step 2+3 買賣訊號達標自動下單 ＋ 5 秒止贏止損監控待命');
         pushFeed('TP/SL', '極速含稅保本 (+0.45%) ＋ 止贏止損推播標記啟用');
 
         $('btnAtArenaToggle')?.addEventListener('click', () => {
@@ -28078,7 +28359,13 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           if (sec.style.display !== 'none') { kProg = 0; sync(); animateKCanvas(); }
         });
         $('btnArenaStartAuto')?.addEventListener('click', () => document.getElementById('btnAtOneClickAuto')?.click());
-        $('btnArenaScan4h1h')?.addEventListener('click', () => document.getElementById('btnRunDiagPipeline')?.click());
+        $('btnArenaScan4h1h')?.addEventListener('click', () => {
+          if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.runPipeline === 'function') {
+            window.SHL_DIAG_NET.runPipeline(false);
+          } else {
+            document.getElementById('btnRunDiagPipeline')?.click();
+          }
+        });
         $('btnArenaDemoMs')?.addEventListener('click', () => showMilestone('🎯 TAKE PROFIT', 'DEMO 里程碑特效 · 實盤達標自動觸發'));
 
         sync();
@@ -28087,23 +28374,28 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!timersStarted) {
           timersStarted = true;
           setInterval(() => {
-            if (sec.style.display === 'none') return;
-            const pills = [...($('arenaPills')?.children || [])];
-            if (pills.length) {
+            if (sec.style.display === 'none' || isScanning) return;
+            const syms = getSyncedSymbols();
+            const wrap = $('arenaPills');
+            const pills = [...(wrap?.children || [])];
+            if (pills.length && syms.length) {
               pillIdx = (pillIdx + 1) % pills.length;
+              arenaFocusSym = syms[pillIdx % syms.length];
               pills.forEach((p, i) => p.classList.toggle('on', i === pillIdx));
+              scrollActivePill(wrap);
+              drawKCanvas();
             }
-          }, 1600);
+          }, 2400);
           setInterval(() => {
-            if (sec.style.display === 'none') return;
+            if (sec.style.display === 'none' || isScanning) return;
             agentIdx = (agentIdx + 1) % 12;
             renderAgentsOrbit(agentIdx);
-          }, 1200);
+          }, 1600);
           window.addEventListener('resize', () => { if (sec.style.display !== 'none') { drawKCanvas(); renderAgentsOrbit(); } });
         }
       }
 
-      return { init, sync, showMilestone, pushFeed };
+      return { init, sync, showMilestone, pushFeed, getSyncedSymbols };
     })();
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -28145,6 +28437,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       safeBoot('AUTO_DASH', () => window.SHL_AUTO_DASH?.init());
       safeBoot('SIGNALS', () => window.SHL_SIGNALS?.init());
       safeBoot('DIAG_NET', () => window.SHL_DIAG_NET?.init());
+      safeBoot('ARENA_SCOPE_SYNC', () => window.SHL_ARENA?.sync({ type: 'SCOPE_SYNC' }));
       safeBoot('TRADE_HUD', () => window.SHL_TRADE_HUD?.init());
       safeBoot('JEV_CHART', () => window.SHL_JEV_CHART?.init());
       safeBoot('WATCHLIST_MEM', () => window.SHL_WATCHLIST_MEM?.init());

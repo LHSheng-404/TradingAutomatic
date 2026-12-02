@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.40.0",
+    version="3.41.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -554,8 +554,15 @@ _ALLOWED_ORIGINS = [o.strip() for o in _ALLOWED_ORIGINS_RAW.split(",") if o.stri
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_ALLOWED_ORIGINS,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=[
+        "X-Shioaji-Source",
+        "X-Shioaji-Conn-State",
+        "X-Poll-Coalesced",
+        "X-RateLimit-MinInterval-Ms",
+    ],
+    max_age=86400,
 )
 
 
@@ -681,7 +688,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.40.0",
+        "version": "3.41.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -4193,11 +4200,8 @@ def _fetch_shioaji_live_rank_sync(limit: int = 50) -> tuple[list[dict[str, Any]]
     except ImportError:
         return [], []
 
-    api = None
-    try:
-        api = sj.Shioaji(simulation=False)
-        api.login(api_key=ak, secret_key=sk)
-    except Exception:
+    api = _SHIOAJI_MGR.get_api(ak, sk)
+    if api is None:
         return [], []
 
     try:
@@ -4238,14 +4242,11 @@ def _fetch_shioaji_live_rank_sync(limit: int = 50) -> tuple[list[dict[str, Any]]
 
         bulls = _conv(list(up_raw) + [x for x in amt_raw if float(getattr(x, "change_rate", 0) or 0) > 0])
         bears = _conv(list(dn_raw) + [x for x in amt_raw if float(getattr(x, "change_rate", 0) or 0) < 0])
+        _SHIOAJI_MGR.mark_ok()
         return bulls, bears
-    except Exception:
+    except Exception as exc:
+        _SHIOAJI_MGR.mark_error(str(exc), ak, sk)
         return [], []
-    finally:
-        try:
-            api.logout()
-        except Exception:
-            pass
 
 
 @app.get("/api/v1/market/rank")
@@ -4790,6 +4791,185 @@ def _shioaji_market_creds() -> tuple[str, str]:
     return sim_ak, sim_sk
 
 
+import threading
+
+
+class _ShioajiSessionManager:
+    """
+    v3.41.0: Persistent thread-safe Sinotrade Shioaji SDK Session Manager.
+    - Eliminates per-poll login()/logout() spam that caused Shioaji rate limits & disconnects.
+    - Auto-reconnects with exponential backoff (2s -> 5s -> 10s -> 20s -> 30s).
+    - Coalesces high-frequency snapshot (2.5s) and K-bar (8s/20s) polls to prevent throttling.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._api: Any = None
+        self._cred_hash: str = ""
+        self.state: str = "disconnected"  # disconnected | connecting | connected | reconnecting | cooldown
+        self.last_connect_ts: float = 0.0
+        self.last_ok_ts: float = 0.0
+        self.last_error: str = ""
+        self.reconnect_attempts: int = 0
+        self.total_reconnects: int = 0
+        self.cooldown_until: float = 0.0
+        self.last_trade_sync_ts: float = 0.0
+        self.last_trade_sync_at: str = ""
+        self.last_trade_sync_count: int = 0
+        # High-frequency poll coalescing cache & metrics
+        self._snap_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._kbar_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self.poll_total: int = 0
+        self.poll_coalesced_hits: int = 0
+        self.snap_ttl_sec: float = 2.5
+        self.kbar_fast_ttl_sec: float = 8.0
+        self.kbar_slow_ttl_sec: float = 20.0
+
+    def _hash_creds(self, ak: str, sk: str) -> str:
+        return hashlib.sha256(f"{ak}:{sk}".encode("utf-8")).hexdigest()[:16]
+
+    def reset(self, reason: str = "manual_reset") -> None:
+        with self._lock:
+            if self._api is not None:
+                try:
+                    self._api.logout()
+                except Exception:
+                    pass
+                self._api = None
+            self._cred_hash = ""
+            self.state = "disconnected"
+            self.cooldown_until = 0.0
+            self.reconnect_attempts = 0
+            if reason != "manual_reset":
+                self.last_error = reason
+            self._snap_cache.clear()
+            self._kbar_cache.clear()
+
+    def get_api(self, ak: str, sk: str, force_reconnect: bool = False) -> Any:
+        if not (ak and sk):
+            return None
+        ch = self._hash_creds(ak, sk)
+        now = time.time()
+        with self._lock:
+            if force_reconnect:
+                self.reset("force_reconnect")
+            if self._api is not None and self._cred_hash == ch and self.state == "connected":
+                return self._api
+            if not force_reconnect and now < self.cooldown_until:
+                return None
+            try:
+                import shioaji as sj  # type: ignore
+            except ImportError:
+                self.state = "disconnected"
+                self.last_error = "shioaji 套件未安裝"
+                return None
+            self.state = "reconnecting" if self.reconnect_attempts > 0 else "connecting"
+            try:
+                if self._api is not None:
+                    try:
+                        self._api.logout()
+                    except Exception:
+                        pass
+                    self._api = None
+                # STRICTLY production market data (simulation=False) to prevent sandbox fake quotes
+                api = sj.Shioaji(simulation=False)
+                api.login(api_key=ak, secret_key=sk)
+                self._api = api
+                self._cred_hash = ch
+                self.state = "connected"
+                self.last_connect_ts = time.time()
+                self.last_ok_ts = self.last_connect_ts
+                self.last_error = ""
+                if self.reconnect_attempts > 0:
+                    self.total_reconnects += 1
+                self.reconnect_attempts = 0
+                self.cooldown_until = 0.0
+                return self._api
+            except Exception as exc:
+                self._api = None
+                self.reconnect_attempts += 1
+                backoff = min(30, [2, 5, 10, 20, 30][min(self.reconnect_attempts - 1, 4)])
+                self.cooldown_until = time.time() + backoff
+                self.state = "cooldown"
+                self.last_error = redact_secrets(str(exc), [ak, sk])
+                return None
+
+    def mark_ok(self) -> None:
+        with self._lock:
+            self.last_ok_ts = time.time()
+            self.state = "connected"
+            self.last_error = ""
+
+    def mark_error(self, err: str, ak: str = "", sk: str = "") -> None:
+        with self._lock:
+            self.last_error = redact_secrets(err, [ak, sk]) if (ak or sk) else err
+            if self._api is not None:
+                try:
+                    self._api.logout()
+                except Exception:
+                    pass
+                self._api = None
+            self.reconnect_attempts += 1
+            backoff = min(30, [2, 5, 10, 20, 30][min(self.reconnect_attempts - 1, 4)])
+            self.cooldown_until = time.time() + backoff
+            self.state = "reconnecting"
+
+    def get_cached_snap(self, key: str) -> Optional[dict[str, Any]]:
+        self.poll_total += 1
+        item = self._snap_cache.get(key)
+        if item and (time.time() - item[0]) <= self.snap_ttl_sec:
+            self.poll_coalesced_hits += 1
+            return item[1]
+        return None
+
+    def set_cached_snap(self, key: str, data: dict[str, Any]) -> None:
+        self._snap_cache[key] = (time.time(), data)
+        if len(self._snap_cache) > 120:
+            self._snap_cache.clear()
+
+    def get_cached_kbar(self, key: str, iv: str) -> Optional[dict[str, Any]]:
+        self.poll_total += 1
+        ttl = self.kbar_fast_ttl_sec if iv in ("1", "5") else self.kbar_slow_ttl_sec
+        item = self._kbar_cache.get(key)
+        if item and (time.time() - item[0]) <= ttl:
+            self.poll_coalesced_hits += 1
+            return item[1]
+        return None
+
+    def set_cached_kbar(self, key: str, data: dict[str, Any]) -> None:
+        self._kbar_cache[key] = (time.time(), data)
+        if len(self._kbar_cache) > 240:
+            self._kbar_cache.clear()
+
+    def diagnostics(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "conn_state": self.state,
+                "sdk_connected": bool(self._api is not None and self.state == "connected"),
+                "reconnect_attempts": self.reconnect_attempts,
+                "total_reconnects": self.total_reconnects,
+                "cooldown_remaining_sec": max(0.0, round(self.cooldown_until - time.time(), 1)),
+                "last_connect_at": datetime.fromtimestamp(self.last_connect_ts, TW_TZ).strftime("%Y-%m-%d %H:%M:%S") if self.last_connect_ts else "",
+                "last_ok_at": datetime.fromtimestamp(self.last_ok_ts, TW_TZ).strftime("%Y-%m-%d %H:%M:%S") if self.last_ok_ts else "",
+                "last_error": self.last_error,
+                "last_trade_sync_at": self.last_trade_sync_at,
+                "last_trade_sync_count": self.last_trade_sync_count,
+                "poll_guard": {
+                    "snap_ttl_sec": self.snap_ttl_sec,
+                    "kbar_fast_ttl_sec": self.kbar_fast_ttl_sec,
+                    "kbar_slow_ttl_sec": self.kbar_slow_ttl_sec,
+                    "total_polls": self.poll_total,
+                    "coalesced_hits": self.poll_coalesced_hits,
+                    "coalesce_hit_rate_pct": round((self.poll_coalesced_hits / max(1, self.poll_total)) * 100, 1),
+                    "cors_preflight_max_age_sec": 86400,
+                    "high_freq_safe": True,
+                },
+            }
+
+
+_SHIOAJI_MGR = _ShioajiSessionManager()
+
+
 @app.get("/api/v1/shioaji/status")
 async def shioaji_status():
     http_ok = False
@@ -4810,6 +4990,7 @@ async def shioaji_status():
     masked = (ak[:4] + "••••" + ak[-4:]) if len(ak) >= 8 else ("****" if ak else "")
     sim_masked = (sim_ak[:4] + "••••" + sim_ak[-4:]) if len(sim_ak) >= 8 else ("****" if sim_ak else "")
     any_token = _shioaji_has_sim_token() or _shioaji_has_token()
+    diag = _SHIOAJI_MGR.diagnostics()
     return {
         "ok": True,
         "sim_token_configured": _shioaji_has_sim_token(),
@@ -4820,14 +5001,25 @@ async def shioaji_status():
         "http_url": http_url,
         "http_server_online": http_ok,
         "sdk_installed": sdk_installed,
+        "sdk_connected": bool(diag.get("sdk_connected")),
+        "conn_state": "http_connected" if http_ok else diag.get("conn_state", "disconnected"),
+        "reconnect_attempts": diag.get("reconnect_attempts", 0),
+        "total_reconnects": diag.get("total_reconnects", 0),
+        "last_error": diag.get("last_error", ""),
+        "last_trade_sync_at": diag.get("last_trade_sync_at", ""),
+        "poll_guard": diag.get("poll_guard", {}),
         "simulation": bool(_SHIOAJI_CFG.get("simulation", True)),
         "active_source": (
             "永豐金 Shioaji Pro HTTP 主連線（TWSE/FinMind 輔助）"
             if http_ok
             else (
-                "永豐金 Shioaji API 主連線（TWSE/FinMind 輔助）"
-                if any_token
-                else "輔助資料源（TWSE/TPEx/FinMind · 永豐 API 待串接）"
+                "永豐金 Shioaji SDK 持久主連線（TWSE/FinMind 輔助）"
+                if (any_token and diag.get("sdk_connected"))
+                else (
+                    "永豐金 Shioaji API 已設定（自動重連就緒 · TWSE/FinMind 輔助）"
+                    if any_token
+                    else "輔助資料源（TWSE/TPEx/FinMind · 永豐 API 待串接）"
+                )
             )
         ),
     }
@@ -4846,7 +5038,210 @@ async def shioaji_configure(req: ShioajiConfigRequest):
     if req.http_url.strip():
         _SHIOAJI_CFG["http_url"] = req.http_url.strip().rstrip("/")
     _SHIOAJI_CFG["simulation"] = bool(req.simulation)
+    _SHIOAJI_MGR.reset("reconfigured")
     return await shioaji_status()
+
+
+@app.post("/api/v1/shioaji/reconnect")
+async def shioaji_reconnect():
+    """v3.41.0: Force reconnect persistent Sinotrade Shioaji HTTP/SDK session and log event."""
+    http_snap = await _fetch_shioaji_http_snapshots(["2330"])
+    if http_snap and "2330" in http_snap:
+        _SHIOAJI_MGR.mark_ok()
+        _log_auth_sched_event("SHIOAJI_RECONNECT", "OK", f"永豐 HTTP 橋接重連成功 (2330={http_snap['2330']['price']})")
+        return {"ok": True, "engine": "shioaji_http", "message": "永豐 Shioaji HTTP 重連成功", "status": await shioaji_status()}
+
+    ak, sk = _shioaji_market_creds()
+    if not (ak and sk):
+        return {"ok": False, "engine": "missing_token", "message": "尚未設定永豐金 API Key / Secret Key", "status": await shioaji_status()}
+
+    def _do_reconnect():
+        api = _SHIOAJI_MGR.get_api(ak, sk, force_reconnect=True)
+        if api is None:
+            return None
+        try:
+            c = api.Contracts.Stocks["2330"]
+            sn = api.snapshots([c])
+            px = float(sn[0].close) if sn else None
+            _SHIOAJI_MGR.mark_ok()
+            return px
+        except Exception as exc:
+            _SHIOAJI_MGR.mark_error(str(exc), ak, sk)
+            return None
+
+    px = await asyncio.to_thread(_do_reconnect)
+    if px is not None:
+        _log_auth_sched_event("SHIOAJI_RECONNECT", "OK", f"永豐 SDK 持久連線重連成功 (2330={px})")
+        return {"ok": True, "engine": "shioaji_sdk", "message": f"永豐 Shioaji SDK 重連成功（2330 現價 {px}）", "status": await shioaji_status()}
+
+    err = _SHIOAJI_MGR.last_error or "重連失敗（請確認本機網路或 shioaji 套件）"
+    _log_auth_sched_event("SHIOAJI_RECONNECT", "FAIL", err[:180])
+    return {"ok": False, "engine": "shioaji_reconnect_failed", "message": f"永豐重連失敗：{err}", "status": await shioaji_status()}
+
+
+@app.get("/api/v1/shioaji/health-diagnostics")
+async def shioaji_health_diagnostics():
+    """v3.41.0: Return Shioaji connection, reconnect history, CORS preflight caching & high-frequency poll guard status."""
+    st = await shioaji_status()
+    diag = _SHIOAJI_MGR.diagnostics()
+    return JSONResponse(
+        {
+            "ok": True,
+            "server_time": tw_now_str(),
+            "intraday_window": _is_tw_intraday_market_hours(),
+            "cors": {
+                "allowed_origins": _ALLOWED_ORIGINS,
+                "preflight_max_age_sec": 86400,
+                "high_freq_preflight_protected": True,
+                "note": "CORS 預檢已快取 24 小時，且後端對快照(2.5s)/分K(8s)進行請求合併，避免高頻詢問觸發限流或斷線",
+            },
+            "shioaji": st,
+            "diagnostics": diag,
+        },
+        headers={
+            "Cache-Control": "no-store",
+            "X-Shioaji-Conn-State": str(st.get("conn_state", "disconnected")),
+            "X-RateLimit-MinInterval-Ms": str(int(_SHIOAJI_MGR.snap_ttl_sec * 1000)),
+        },
+    )
+
+
+@app.get("/api/v1/shioaji/trades")
+async def shioaji_sync_latest_trades(force_reconnect: bool = False):
+    """
+    v3.41.0: Strictly ensure Shioaji connection during intraday and pull latest broker trade records,
+    merging with local SQLite orders ledger and logging sync status.
+    """
+    intraday = _is_tw_intraday_market_hours()
+    ak, sk = _shioaji_market_creds()
+    has_creds = bool(ak and sk)
+    broker_trades: list[dict[str, Any]] = []
+    connected = False
+    source_engine = "local_sqlite"
+    warning = ""
+
+    # 1) Try Shioaji Pro HTTP bridge first
+    http_url = (_SHIOAJI_CFG.get("http_url") or "").strip().rstrip("/")
+    if http_url:
+        try:
+            st_code, body = await http_json(f"{http_url}/api/v1/trades", timeout=2.5)
+            if st_code == 200 and isinstance(body, list):
+                connected = True
+                source_engine = "shioaji_http"
+                for row in body[:80]:
+                    if not isinstance(row, dict):
+                        continue
+                    broker_trades.append({
+                        "order_id": str(row.get("id") or row.get("seqno") or row.get("ordno") or ""),
+                        "symbol": str(row.get("code") or row.get("symbol") or "").upper(),
+                        "side": "BUY" if str(row.get("action") or "Buy").lower().startswith("b") else "SELL",
+                        "qty": int(float(row.get("quantity") or 1)),
+                        "price": float(row.get("price") or 0),
+                        "status": str(row.get("status") or "Filled"),
+                        "time": str(row.get("order_datetime") or tw_now_str()),
+                        "source": "SHIOAJI_HTTP",
+                    })
+        except Exception:
+            pass
+
+    # 2) Try persistent Shioaji Python SDK session (auto-reconnect if intraday & creds configured)
+    if not connected and has_creds:
+        def _pull_sdk_trades() -> tuple[bool, list[dict[str, Any]], str]:
+            api = _SHIOAJI_MGR.get_api(ak, sk, force_reconnect=force_reconnect)
+            if api is None:
+                return False, [], _SHIOAJI_MGR.last_error or "Shioaji SDK 未連線"
+            try:
+                try:
+                    api.update_status()
+                except Exception:
+                    pass
+                raw_trades = api.list_trades() or []
+                parsed: list[dict[str, Any]] = []
+                for tr in raw_trades[:80]:
+                    contract = getattr(tr, "contract", None)
+                    order = getattr(tr, "order", None)
+                    status = getattr(tr, "status", None)
+                    code = str(getattr(contract, "code", "") or "").upper()
+                    if not code:
+                        continue
+                    act = str(getattr(order, "action", "Buy") or "Buy")
+                    parsed.append({
+                        "order_id": str(getattr(order, "id", "") or getattr(order, "seqno", "") or ""),
+                        "symbol": code,
+                        "side": "BUY" if act.lower().startswith("b") else "SELL",
+                        "qty": int(float(getattr(order, "quantity", 1) or 1)),
+                        "price": float(getattr(order, "price", 0) or 0),
+                        "status": str(getattr(status, "status", "Filled") or "Filled"),
+                        "time": str(getattr(status, "order_datetime", "") or tw_now_str()),
+                        "source": "SHIOAJI_SDK",
+                    })
+                _SHIOAJI_MGR.mark_ok()
+                return True, parsed, ""
+            except Exception as exc:
+                _SHIOAJI_MGR.mark_error(str(exc), ak, sk)
+                return False, [], redact_secrets(str(exc), [ak, sk])
+
+        ok_sdk, sdk_list, sdk_err = await asyncio.to_thread(_pull_sdk_trades)
+        if ok_sdk:
+            connected = True
+            source_engine = "shioaji_sdk"
+            broker_trades = sdk_list
+        else:
+            warning = sdk_err
+
+    # 3) Always load recent local SQLite orders so replay & audit never lose history
+    local_orders: list[dict[str, Any]] = []
+    try:
+        with db_conn() as conn:
+            rows = conn.execute(
+                "SELECT id, created_at, mode, symbol, side, qty, unit, price, order_type, status, source, note FROM orders ORDER BY id DESC LIMIT 120"
+            ).fetchall()
+            for r in rows:
+                local_orders.append({
+                    "id": r[0],
+                    "time": r[1],
+                    "mode": r[2],
+                    "symbol": r[3],
+                    "side": r[4],
+                    "qty": r[5],
+                    "unit": r[6],
+                    "price": r[7],
+                    "order_type": r[8],
+                    "status": r[9],
+                    "source": r[10],
+                    "note": r[11],
+                })
+    except Exception:
+        pass
+
+    now_s = tw_now_str()
+    _SHIOAJI_MGR.last_trade_sync_ts = time.time()
+    _SHIOAJI_MGR.last_trade_sync_at = now_s
+    _SHIOAJI_MGR.last_trade_sync_count = len(broker_trades)
+    if connected:
+        _log_auth_sched_event("SHIOAJI_TRADE_SYNC", "OK", f"已同步永豐最新交易紀錄 {len(broker_trades)} 筆 ({source_engine})")
+    elif intraday and has_creds and warning:
+        _log_auth_sched_event("SHIOAJI_TRADE_SYNC", "WARN", f"盤中永豐連線異常：{warning[:160]}")
+
+    return JSONResponse(
+        {
+            "ok": True,
+            "shioaji_connected": connected,
+            "has_credentials": has_creds,
+            "intraday": intraday,
+            "source_engine": source_engine,
+            "synced_at": now_s,
+            "broker_trades": broker_trades,
+            "local_orders": local_orders,
+            "warning": warning,
+            "conn_state": "http_connected" if source_engine == "shioaji_http" else _SHIOAJI_MGR.state,
+        },
+        headers={
+            "Cache-Control": "no-store",
+            "X-Shioaji-Source": source_engine,
+            "X-Shioaji-Conn-State": "connected" if connected else _SHIOAJI_MGR.state,
+        },
+    )
 
 
 class ShioajiClearRequest(BaseModel):
@@ -4868,6 +5263,7 @@ async def shioaji_clear_tokens(req: ShioajiClearRequest):
         _SHIOAJI_CFG["simulation"] = True
         os.environ.pop("SHIOAJI_API_KEY", None)
         os.environ.pop("SHIOAJI_SECRET_KEY", None)
+    _SHIOAJI_MGR.reset("tokens_cleared")
     st = await shioaji_status()
     st["cleared_scope"] = scope
     return st
@@ -5094,20 +5490,15 @@ async def shioaji_test_token(req: ShioajiConfigRequest):
 
 
 async def _fetch_shioaji_sdk_snapshots(symbols: list[str]) -> Optional[dict[str, Any]]:
-    """Fetch real-time snapshots (bid/ask/volume/tick) via Python `shioaji` SDK when SIM or LIVE credentials exist."""
+    """v3.41.0: Fetch real-time snapshots via persistent Shioaji SDK session with auto-reconnect."""
     ak, sk = _shioaji_market_creds()
     if not (ak and sk) or not symbols:
         return None
-    try:
-        import shioaji as sj  # type: ignore
-    except ImportError:
-        return None
 
     def _run_sdk():
-        # v3.30.2: STRICTLY use production market data (simulation=False) ONLY.
-        # NEVER fall back to simulation=True, which returns fake randomized +/-10% sandbox quotes!
-        api = sj.Shioaji(simulation=False)
-        api.login(api_key=ak, secret_key=sk)
+        api = _SHIOAJI_MGR.get_api(ak, sk)
+        if api is None:
+            return None
         try:
             contracts = []
             for s in symbols:
@@ -5153,12 +5544,11 @@ async def _fetch_shioaji_sdk_snapshots(symbols: list[str]) -> Optional[dict[str,
                     "time": now_s[11:],
                     "source_engine": "shioaji_sdk",
                 }
+            _SHIOAJI_MGR.mark_ok()
             return out if out else None
-        finally:
-            try:
-                api.logout()
-            except Exception:
-                pass
+        except Exception as exc:
+            _SHIOAJI_MGR.mark_error(str(exc), ak, sk)
+            return None
 
     try:
         return await asyncio.wait_for(asyncio.to_thread(_run_sdk), timeout=12.0)
@@ -5169,19 +5559,36 @@ async def _fetch_shioaji_sdk_snapshots(symbols: list[str]) -> Optional[dict[str,
 @app.get("/api/v1/shioaji/snapshots")
 async def shioaji_snapshots(symbols: str = "2330,2317,2454,0050"):
     syms = [x.strip().upper() for x in symbols.split(",") if re.fullmatch(r"[0-9A-Z]{4,6}", x.strip().upper())][:80]
-    # v3.32.1: Always prefer Shioaji Production API (simulation=False) snapshots across all hours
-    # (holds live intraday ticks 09:00~13:30 AND today's exact official close after hours; never simulation=True!)
+    cache_key = ",".join(sorted(syms))
+    cached = _SHIOAJI_MGR.get_cached_snap(cache_key)
+    if cached:
+        return JSONResponse(
+            cached,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Poll-Coalesced": "hit",
+                "X-Shioaji-Source": str(cached.get("source_engine", "")),
+                "X-Shioaji-Conn-State": _SHIOAJI_MGR.state,
+                "X-RateLimit-MinInterval-Ms": str(int(_SHIOAJI_MGR.snap_ttl_sec * 1000)),
+            },
+        )
+
+    # v3.41.0: Prefer Shioaji Pro HTTP -> Persistent Shioaji SDK -> TWSE/TPEx MIS fallback
     sj_data = await _fetch_shioaji_http_snapshots(syms)
     if sj_data:
+        payload = {"ok": True, "source": "永豐金 Shioaji Pro 正式實盤", "source_engine": "shioaji_http", "server_time": tw_now_str(), "quotes": sj_data}
+        _SHIOAJI_MGR.set_cached_snap(cache_key, payload)
         return JSONResponse(
-            {"ok": True, "source": "永豐金 Shioaji Pro 正式實盤", "source_engine": "shioaji_http", "server_time": tw_now_str(), "quotes": sj_data},
-            headers={"Cache-Control": "no-store"},
+            payload,
+            headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_http", "X-Shioaji-Conn-State": "http_connected"},
         )
     sdk_data = await _fetch_shioaji_sdk_snapshots(syms)
     if sdk_data:
+        payload = {"ok": True, "source": "永豐金 Shioaji SDK 持久實盤", "source_engine": "shioaji_sdk", "server_time": tw_now_str(), "quotes": sdk_data}
+        _SHIOAJI_MGR.set_cached_snap(cache_key, payload)
         return JSONResponse(
-            {"ok": True, "source": "永豐金 Shioaji SDK 正式實盤", "source_engine": "shioaji_sdk", "server_time": tw_now_str(), "quotes": sdk_data},
-            headers={"Cache-Control": "no-store"},
+            payload,
+            headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_sdk", "X-Shioaji-Conn-State": _SHIOAJI_MGR.state},
         )
     # Fallback when Shioaji Production is not connected: official TWSE/TPEx MIS + same-day MI_INDEX / TPEx EOD
     return await twse_realtime_quotes(symbols=",".join(syms), indices="t00,o00")
@@ -5512,7 +5919,7 @@ async def _fetch_shioaji_http_kbars(symbol: str, interval: str) -> Optional[dict
 
 
 async def _fetch_shioaji_sdk_kbars(symbol: str, interval: str) -> Optional[dict[str, Any]]:
-    """Fetch K-bars + live snapshot via Python `shioaji` SDK when SIM or LIVE API Key & Secret Key are configured."""
+    """v3.41.0: Fetch K-bars + live snapshot via persistent Shioaji SDK session with auto-reconnect."""
     ak, sk = _shioaji_market_creds()
     if not (ak and sk):
         return None
@@ -5520,16 +5927,11 @@ async def _fetch_shioaji_sdk_kbars(symbol: str, interval: str) -> Optional[dict[
     lookback_days = {"1": 2, "5": 5, "15": 10, "30": 20, "60": 35, "D": 180, "W": 400, "M": 1500}.get(iv, 10)
     end_dt = datetime.now(TW_TZ)
     start_dt = end_dt - timedelta(days=lookback_days)
-    try:
-        import shioaji as sj  # type: ignore
-    except ImportError:
-        return None
 
     def _run_sdk():
-        # v3.30.2: STRICTLY use production market data (simulation=False) ONLY for K-bars.
-        # NEVER fall back to simulation=True sandbox test data.
-        api = sj.Shioaji(simulation=False)
-        api.login(api_key=ak, secret_key=sk)
+        api = _SHIOAJI_MGR.get_api(ak, sk)
+        if api is None:
+            return None
         try:
             contract = api.Contracts.Stocks[symbol.upper()]
             kb = api.kbars(contract=contract, start=start_dt.strftime("%Y-%m-%d"), end=end_dt.strftime("%Y-%m-%d"))
@@ -5551,15 +5953,17 @@ async def _fetch_shioaji_sdk_kbars(symbol: str, interval: str) -> Optional[dict[
                     "low": float(getattr(snap_obj, "low", close_px) or close_px),
                     "volume_lots": float(getattr(snap_obj, "total_volume", 0) or 0),
                 }
+            _SHIOAJI_MGR.mark_ok()
             return raw_bars, snap_dict
-        finally:
-            try:
-                api.logout()
-            except Exception:
-                pass
+        except Exception as exc:
+            _SHIOAJI_MGR.mark_error(str(exc), ak, sk)
+            return None
 
     try:
-        raw_bars, snap = await asyncio.to_thread(_run_sdk)
+        out_sdk = await asyncio.to_thread(_run_sdk)
+        if not out_sdk:
+            return None
+        raw_bars, snap = out_sdk
         candles = _resample_shioaji_kbars(raw_bars, iv)
         if not candles:
             return None
@@ -5575,7 +5979,7 @@ async def _fetch_shioaji_sdk_kbars(symbol: str, interval: str) -> Optional[dict[
             "symbol": symbol.upper(),
             "interval": iv,
             "source_engine": "shioaji_sdk",
-            "source": f"永豐金 Shioaji SDK 即時 K 線 ({iv})",
+            "source": f"永豐金 Shioaji SDK 持久 K 線 ({iv})",
             "price": round(price, 2),
             "prev_close": round(prev_close, 2),
             "open": round(float(snap["open"]) if snap and snap.get("open") else latest["open"], 2),
@@ -5589,24 +5993,175 @@ async def _fetch_shioaji_sdk_kbars(symbol: str, interval: str) -> Optional[dict[
         return None
 
 
+def _compute_smc_bos_orderflow(bars5m: list[dict[str, Any]], bars1m: list[dict[str, Any]], quote: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """
+    v3.41.0: 5m + 1m SMC BOS (Break of Structure / CHoCH / FVG) + Order Flow (Bar Delta / CVD / Imbalance).
+    Computes normalized Bull/Bear Energy (-100 ~ +100) and fast reversal signals.
+    """
+    def _num(x: Any, d: float = 0.0) -> float:
+        try:
+            v = float(x)
+            return v if v == v else d
+        except Exception:
+            return d
+
+    c5 = bars5m[-40:] if len(bars5m) > 40 else list(bars5m)
+    c1 = bars1m[-40:] if len(bars1m) > 40 else list(bars1m)
+    src = c1 if len(c1) >= 6 else c5
+    last_px = _num((quote or {}).get("price"), _num(src[-1].get("close") if src else 0.0))
+
+    # 1) 5m Swing High/Low + BOS / CHoCH + FVG
+    swing_hi = 0.0
+    swing_lo = 0.0
+    bos_state = "RANGE"
+    fvg_bias = 0
+    if len(c5) >= 8:
+        piv_hi: list[float] = []
+        piv_lo: list[float] = []
+        for i in range(2, len(c5) - 2):
+            hi = _num(c5[i].get("high"), _num(c5[i].get("close")))
+            lo = _num(c5[i].get("low"), _num(c5[i].get("close")))
+            if hi >= max(_num(c5[i - 1].get("high")), _num(c5[i - 2].get("high")), _num(c5[i + 1].get("high")), _num(c5[i + 2].get("high"))):
+                piv_hi.append(hi)
+            if lo <= min(_num(c5[i - 1].get("low"), 1e12), _num(c5[i - 2].get("low"), 1e12), _num(c5[i + 1].get("low"), 1e12), _num(c5[i + 2].get("low"), 1e12)):
+                piv_lo.append(lo)
+        swing_hi = piv_hi[-1] if piv_hi else max(_num(b.get("high"), _num(b.get("close"))) for b in c5[-8:-1])
+        swing_lo = piv_lo[-1] if piv_lo else min(_num(b.get("low"), _num(b.get("close"))) for b in c5[-8:-1])
+        c5_last = _num(c5[-1].get("close"), last_px)
+        c5_prev = _num(c5[-2].get("close"), c5_last)
+        if swing_hi > 0 and c5_last > swing_hi:
+            bos_state = "BULL_BOS" if c5_prev >= swing_lo else "BULL_CHOCH"
+        elif swing_lo > 0 and c5_last < swing_lo:
+            bos_state = "BEAR_BOS" if c5_prev <= swing_hi else "BEAR_CHOCH"
+        # Recent 3-bar FVG check
+        b0, b2 = c5[-3], c5[-1]
+        if _num(b2.get("low")) > _num(b0.get("high")):
+            fvg_bias = 1
+        elif _num(b2.get("high")) < _num(b0.get("low")):
+            fvg_bias = -1
+
+    # 2) 1m Order Flow: Bar Delta, CVD slope, Volume Absorption & Bid/Ask Imbalance
+    deltas: list[float] = []
+    vols: list[float] = []
+    for b in src[-15:]:
+        hi = _num(b.get("high"), _num(b.get("close")))
+        lo = _num(b.get("low"), _num(b.get("close")))
+        cl = _num(b.get("close"), hi)
+        op = _num(b.get("open"), cl)
+        vol = max(1.0, _num(b.get("volume"), 1.0))
+        rng = max(hi - lo, 0.01)
+        # Buy pressure = (close - low)/rng, Sell pressure = (high - close)/rng
+        delta = vol * (((cl - lo) - (hi - cl)) / rng)
+        if abs(cl - op) < rng * 0.15 and vol > 0:
+            delta *= 0.5
+        deltas.append(delta)
+        vols.append(vol)
+
+    recent_delta = sum(deltas[-5:]) if deltas else 0.0
+    recent_vol = max(1.0, sum(vols[-5:]) if vols else 1.0)
+    delta_ratio = max(-1.0, min(1.0, recent_delta / recent_vol))
+    cvd_slope = 0.0
+    if len(deltas) >= 6:
+        prev_d = sum(deltas[-6:-3])
+        curr_d = sum(deltas[-3:])
+        cvd_slope = max(-1.0, min(1.0, (curr_d - prev_d) / max(1.0, sum(vols[-6:]) * 0.5)))
+
+    # Order book best bid/ask size imbalance
+    bid_sz = _num(((quote or {}).get("bid_sizes") or [0])[0])
+    ask_sz = _num(((quote or {}).get("ask_sizes") or [0])[0])
+    ob_imbalance = ((bid_sz - ask_sz) / (bid_sz + ask_sz)) if (bid_sz + ask_sz) > 0 else 0.0
+
+    bos_score = 32 if bos_state in ("BULL_BOS", "BULL_CHOCH") else (-32 if bos_state in ("BEAR_BOS", "BEAR_CHOCH") else 0)
+    fvg_score = fvg_bias * 12
+    of_score = delta_ratio * 34 + cvd_slope * 14 + ob_imbalance * 8
+    energy = max(-100, min(100, round(bos_score + fvg_score + of_score)))
+    bull_pct = max(0, min(100, round(50 + energy / 2)))
+    bear_pct = 100 - bull_pct
+
+    reversal = "NONE"
+    if bos_state in ("BEAR_BOS", "BEAR_CHOCH") or (energy <= -25 and cvd_slope < -0.15):
+        reversal = "BEAR_TURN"
+    elif bos_state in ("BULL_BOS", "BULL_CHOCH") or (energy >= 25 and cvd_slope > 0.15):
+        reversal = "BULL_TURN"
+
+    bias = "BULL" if energy >= 18 else ("BEAR" if energy <= -18 else "NEUTRAL")
+    return {
+        "price": round(last_px, 2),
+        "bos_state": bos_state,
+        "swing_high_5m": round(swing_hi, 2),
+        "swing_low_5m": round(swing_lo, 2),
+        "fvg_bias": fvg_bias,
+        "delta_ratio": round(delta_ratio, 3),
+        "cvd_slope": round(cvd_slope, 3),
+        "ob_imbalance": round(ob_imbalance, 3),
+        "energy_score": energy,
+        "bull_energy_pct": bull_pct,
+        "bear_energy_pct": bear_pct,
+        "bias": bias,
+        "reversal_signal": reversal,
+        "bars_5m_count": len(c5),
+        "bars_1m_count": len(c1),
+        "summary": f"5m {bos_state} · 1m OF能量 {energy:+d} (多{bull_pct}%/空{bear_pct}%)",
+    }
+
+
+@app.get("/api/v1/market/smc-orderflow/{symbol}")
+async def market_smc_orderflow(symbol: str):
+    """v3.41.0: Real-time 5m + 1m SMC BOS + Order Flow Bull/Bear Energy endpoint."""
+    sym = symbol.strip().upper()
+    if not re.fullmatch(r"[0-9A-Z]{4,6}", sym):
+        raise HTTPException(status_code=400, detail="無效的台股代號")
+
+    async def _get_iv(iv: str) -> list[dict[str, Any]]:
+        try:
+            resp = await shioaji_kbars(sym, interval=iv)
+            j = json.loads(resp.body.decode("utf-8")) if hasattr(resp, "body") else (resp if isinstance(resp, dict) else {})
+            return list(j.get("candles") or [])
+        except Exception:
+            return []
+
+    bars5m, bars1m = await asyncio.gather(_get_iv("5"), _get_iv("1"))
+    snap = None
+    try:
+        sn_resp = await shioaji_snapshots(symbols=sym)
+        sn_j = json.loads(sn_resp.body.decode("utf-8")) if hasattr(sn_resp, "body") else {}
+        snap = (sn_j.get("quotes") or {}).get(sym)
+    except Exception:
+        snap = None
+    res = _compute_smc_bos_orderflow(bars5m, bars1m, snap)
+    res["ok"] = True
+    res["symbol"] = sym
+    res["server_time"] = tw_now_str()
+    return JSONResponse(res, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/v1/shioaji/kbars/{symbol}")
 async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = ""):
     """
-    v3.10.5: Unified Sinotrade Shioaji real-time K-line endpoint for all technical charts.
-    Priority: 1) Shioaji Pro HTTP Server -> 2) Shioaji Python SDK -> 3) Live-merged TWSE/TPEx MIS + Yahoo/FinMind K-lines.
+    v3.41.0: Unified Sinotrade Shioaji real-time K-line endpoint with coalescing cache.
+    Priority: 1) Shioaji Pro HTTP Server -> 2) Persistent Shioaji SDK -> 3) Live-merged TWSE/TPEx MIS + Yahoo/FinMind.
     """
     sym = symbol.strip().upper()
     iv = str(interval or "15").upper()
+    kcache_key = f"{sym}:{iv}"
+    cached_kb = _SHIOAJI_MGR.get_cached_kbar(kcache_key, iv)
+    if cached_kb:
+        return JSONResponse(
+            cached_kb,
+            headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "hit", "X-Shioaji-Conn-State": _SHIOAJI_MGR.state},
+        )
 
     # 1. Shioaji Pro HTTP Server
     res = await _fetch_shioaji_http_kbars(sym, iv)
     if res:
-        return JSONResponse(res, headers={"Cache-Control": "no-store"})
+        _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
+        return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_http"})
 
-    # 2. Shioaji Python SDK
+    # 2. Persistent Shioaji Python SDK
     res = await _fetch_shioaji_sdk_kbars(sym, iv)
     if res:
-        return JSONResponse(res, headers={"Cache-Control": "no-store"})
+        _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
+        return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_sdk"})
 
     # 3. Seamless live-merged fallback (Yahoo/FinMind K-lines + official TWSE/TPEx MIS live tick)
     iv_map = {"1": ("1m", "1d"), "5": ("5m", "5d"), "15": ("15m", "5d"), "30": ("30m", "5d"), "60": ("60m", "1mo"), "240": ("60m", "3mo"), "D": ("1d", "6mo"), "W": ("1wk", "2y"), "M": ("1mo", "5y")}

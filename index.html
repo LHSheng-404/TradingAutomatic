@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.40.0 · 版本說明
+              v3.41.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3573,18 +3573,18 @@
         </div>
       </article>
 
-      <!-- v3.39.0: SHL TW Quant Arena — macOS Terminal Guard Panel UI/UX (100% synced with real quotes, Step 2+3 & 2-Tick Guard) -->
+      <!-- v3.41.0: SHL TW Quant Arena — macOS Terminal Guard Panel UI/UX (100% synced with real quotes, Step 2+3, 5m+1m SMC+OF, 2-Tick Guard & After-Hours Replay) -->
       <section id="shlArenaSection" class="shl-arena-wrap" aria-label="SHL TW Quant Arena 下單前偵測與實時同步面板">
         <div class="shl-arena-bar">
           <i></i><i></i><i></i>
-          <div class="tt">SHL TW Quant Arena · 下單前真實快照偵測 · 2 tick guard</div>
+          <div class="tt">SHL TW Quant Arena · 下單前真實快照偵測 · 2 tick guard · 5m/1m SMC+OrderFlow</div>
           <span class="shl-arena-badge" id="arenaEnvPill">PAPER ONLY · SIM</span>
         </div>
 
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.39.0 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.41.0 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -3613,6 +3613,37 @@
               <div class="shl-arena-lbl">Live flow · quote → tick → limit → rules → fill/log</div>
               <div class="shl-arena-pipe" id="arenaPipe"></div>
               <div class="shl-arena-closed-banner" id="arenaClosedBanner"></div>
+
+              <!-- v3.41.0: After-Hours Historical Backtest Replay Bar -->
+              <div id="arenaReplayPanel" style="display:none;margin:8px 0 10px;padding:10px 12px;border-radius:10px;background:#F1F5F9;border:1px solid #CBD5E1;font-size:11.5px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span id="arenaReplayStatus" class="mono" style="font-weight:700;color:#0F172A;">🎬 歷史回測重播就緒</span>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <select id="arenaReplaySpeed" style="font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;">
+                      <option value="900">1x 速度</option>
+                      <option value="450" selected>2x 速度</option>
+                      <option value="200">4x 速度</option>
+                    </select>
+                    <button class="shl-arena-btn" id="btnArenaReplayPause" type="button" style="padding:3px 8px;font-size:11px;">⏸ 暫停</button>
+                    <button class="shl-arena-btn" id="btnArenaReplayStop" type="button" style="padding:3px 8px;font-size:11px;">⏹ 結束重播</button>
+                  </div>
+                </div>
+                <div style="height:6px;border-radius:99px;background:#E2E8F0;overflow:hidden;">
+                  <div id="arenaReplayBarFill" style="height:100%;width:0%;background:linear-gradient(90deg,#2F6FEB,#16A34A);transition:width .25s ease;"></div>
+                </div>
+              </div>
+
+              <!-- v3.41.0: 5m+1m SMC BOS + Order Flow Bull/Bear Energy Strip -->
+              <div id="arenaSmcEnergyStrip" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:11px;">
+                <span id="arenaSmcEnergyLabel" class="mono" style="font-weight:700;color:#1E293B;">⚡ 5m/1m SMC BOS + Order Flow：等待掃描…</span>
+                <div style="display:flex;align-items:center;gap:6px;min-width:150px;flex:0 1 200px;">
+                  <span style="color:#E5484D;font-weight:800;font-size:10px;" id="arenaSmcBullPct">多50%</span>
+                  <div style="flex:1;height:7px;border-radius:99px;background:#16A34A;overflow:hidden;">
+                    <div id="arenaSmcBullBar" style="height:100%;width:50%;background:#E5484D;transition:width .3s ease;"></div>
+                  </div>
+                  <span style="color:#16A34A;font-weight:800;font-size:10px;" id="arenaSmcBearPct">空50%</span>
+                </div>
+              </div>
 
               <div class="shl-arena-scope-bar">
                 <span class="shl-arena-scope-tag" id="arenaScopeTag">🎯 同步 Step 2 掃描池：載入中…</span>
@@ -3645,7 +3676,9 @@
           <span id="arenaFootStatus">SHL TW Quant Arena · 台股漲紅跌綠 · 紀錄完整寫入 YYYY-MM-DD HH:mm:ss</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="shl-arena-btn" id="btnArenaStartAuto" type="button">▶ 啟動高頻交易 (Step2+3 連動)</button>
-            <button class="shl-arena-btn" id="btnArenaScan4h1h" type="button">⚡ 立即 4H+1H 掃描</button>
+            <button class="shl-arena-btn" id="btnArenaScan4h1h" type="button">⚡ 立即 4H+1H/5m+1m 掃描</button>
+            <button class="shl-arena-btn" id="btnArenaReplayFooter" type="button">🎬 盤後重播歷史回測</button>
+            <button class="shl-arena-btn" id="btnArenaShioajiDiag" type="button">🔄 永豐重連 / 同步紀錄</button>
             <button class="shl-arena-btn" id="btnArenaAuditOrders" type="button">🔍 複盤異常稽核</button>
           </div>
         </div>
@@ -12809,6 +12842,16 @@
         const curShares = existingPosForCap && existingPosForCap.shares > 0 ? existingPosForCap.shares : 0;
         if ((curShares + shares) > 3000) {
           showToast('🛑 單檔張數上限 3 張', `${meta.symbol} ${meta.name} 已持有 ${curShares / 1000} 張，加買 ${qty} 張將超過單檔上限 3 張（3,000 股），已攔截！`, 'warn');
+          return;
+        }
+      }
+
+      // v3.41.0: Intraday strict Shioaji connection & latest trade-record sync guard
+      if (window.SHL_SHIOAJI_SYNC && typeof window.SHL_SHIOAJI_SYNC.ensureConnectedForOrder === 'function') {
+        const sjGate = await window.SHL_SHIOAJI_SYNC.ensureConnectedForOrder(state.envMode === 'LIVE');
+        if (!sjGate.ok) {
+          showToast('🔌 永豐 API 未連線已攔截', sjGate.reason || '盤中永豐 API 斷線且自動重連失敗，已暫停下單', 'error');
+          window.SHL_ACTION_LOG?.log('system', 'SHIOAJI_CONN_GUARD', `${meta.symbol} ${side} 攔截：${sjGate.reason}`, 'ERR', '永豐連線守護');
           return;
         }
       }
@@ -22672,8 +22715,18 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.40.0';
+      const CURRENT_VERSION = 'v3.41.0';
       const HISTORY = [
+        {
+          ver: 'v3.41.0',
+          items: [
+            '修正永豐 Shioaji API 未連線與斷線問題：將原先每次查詢快照／K線即重複 login()/logout() 改為後端執行緒安全持久單例管理器（_ShioajiSessionManager），具備指數退避自動重連與 POST /api/v1/shioaji/reconnect；同時強化 CORSMiddleware（max_age=86400 快取預檢 24 小時）與快照 2.5s／分K 8s 請求合併快取，徹底避免高頻詢問觸發限流或 CORS 預檢阻塞，並提供 GET /api/v1/shioaji/health-diagnostics 診斷端點',
+            '升級策略出場風控：manageStops() 實作「4 Tick 盈利保底鎖利」（獲利達 +4 tick 即刻拉升保護價至 entry + 4*tick，避免微利扣除手續費與 0.3% 證交稅反轉虧損）與「動量反轉優先出單」（5m/1m SMC BOS 破結構或 Order Flow 能量反轉時優先突破 60s 鎖倉立即出單）',
+            '新增「🎬 SHL TW Quant Arena 盤後歷史回測重播」控制台：盤後收盤時可隨時按下重播，以真實歷史成交紀錄逐筆動畫演示 5 階段管線、6 大 Agent、累計損益與勝率，支援 1x/2x/4x 倍速與暫停／結束',
+            '新增「⚡ 5 分 K ＋ 1 分 K SMC BOS + Order Flow 多空能量引擎」（GET /api/v1/market/smc-orderflow/{symbol} ＋ window.SHL_SMC_ORDERFLOW）：結合 5m Swing/BOS/CHoCH/FVG 與 1m Bar Delta/CVD/委買賣失衡計算 -100~+100 多空能量，接入 Step 2+3 決策管線、Arena 能量條與動量反轉優先出場',
+            '強化盤中永豐 API 連線與最新交易紀錄同步（GET /api/v1/shioaji/trades ＋ window.SHL_SHIOAJI_SYNC）：台股盤中每 15 秒自動確保永豐連線並拉取最新成交紀錄，LIVE 模式若永豐斷線且自動重連失敗則嚴格攔截下單'
+          ]
+        },
         {
           ver: 'v3.40.0',
           items: [
@@ -24313,55 +24366,84 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
             if (!isShort) {
               const tk = window.SHL_TW_TICK;
-              st.tickSize = tk ? tk.tickSize(px, sym) : tick(px, sym);
+              const tickSz = tk ? tk.tickSize(px, sym) : tick(px, sym);
+              st.tickSize = tickSz;
               st.ext = Math.max(st.ext, px);
               const run = st.ext - st.entry;
+              const gainTicks = (px - st.entry) / Math.max(tickSz, 0.01);
+              const extTicks = run / Math.max(tickSz, 0.01);
+              const fourTickFloor = tk ? tk.snapUp(st.entry + tickSz * 4, sym) : snap(st.entry + tickSz * 4, sym, 'up');
               const earlyBeDist = st.entry * (Math.max(0.3, Number(c.earlyBePct || 0.45)) / 100);
-              // 3-Stage Ratchet Trailing Profit + HFT Early Breakeven Shield (+0.45% 立即拉至含稅費真保本防虧)
-              if (c.be && (run >= earlyBeDist || run >= rUnit)) {
+
+              // v3.41.0: 4-Tick Profit Floor Lock (達 +4 tick 即刻拉升保底鎖利，避免微利扣稅費反虧)
+              if (extTicks >= 4.0) {
+                const trueBe = tk ? tk.calcNetBreakeven(st.entry, 1, sym, isIntra(c.iv)) : snap(st.entry * 1.0026, sym, 'up');
+                const floorPx = Math.max(fourTickFloor, trueBe);
+                if (floorPx > st.sl) { st.sl = floorPx; st.stage = '🛡️ 4-Tick保底鎖利'; }
+              } else if (c.be && (run >= earlyBeDist || run >= rUnit)) {
                 const trueBe = tk ? tk.calcNetBreakeven(st.entry, 1, sym, isIntra(c.iv)) : snap(st.entry * 1.0026, sym, 'up');
                 if (trueBe > st.sl) { st.sl = trueBe; st.stage = '🛡️ 極速真保本'; }
               }
               if (run >= rUnit * 1.5) {
-                const lockPx = tk ? tk.snapUp(st.entry + rUnit * 0.6, sym) : snap(st.entry + rUnit * 0.6, sym, 'up');
-                if (lockPx > st.sl) { st.sl = lockPx; st.stage = '🔒 鎖利+0.6R'; }
+                const lockPx = tk ? tk.snapUp(Math.max(fourTickFloor, st.entry + rUnit * 0.6), sym) : snap(Math.max(fourTickFloor, st.entry + rUnit * 0.6), sym, 'up');
+                if (lockPx > st.sl) { st.sl = lockPx; st.stage = '🔒 鎖利+0.6R(≥4T)'; }
               }
               if (c.fib && run >= rUnit * 2.0) {
-                const tightTrail = tk ? tk.snapDown(st.ext - run * 0.30, sym) : snap(st.ext - run * 0.30, sym, 'down');
-                if (tightTrail > st.sl) { st.sl = tightTrail; st.stage = '🚀 2R移動停利'; }
+                const tightTrail = tk ? tk.snapDown(Math.max(fourTickFloor, st.ext - run * 0.30), sym) : snap(Math.max(fourTickFloor, st.ext - run * 0.30), sym, 'down');
+                if (tightTrail > st.sl) { st.sl = tightTrail; st.stage = '🚀 2R移動停利(≥4T)'; }
               } else if (c.fib && run >= rUnit) {
-                const nsl = tk ? tk.snapDown(st.ext - run * 0.382, sym) : snap(st.ext - run * 0.382, sym, 'down');
-                if (nsl > st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤'; }
+                const nsl = tk ? tk.snapDown(Math.max(fourTickFloor, st.ext - run * 0.382), sym) : snap(Math.max(fourTickFloor, st.ext - run * 0.382), sym, 'down');
+                if (nsl > st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤(≥4T)'; }
               }
 
               const deadMoney = holdMs >= 25 * 60 * 1000 && Math.abs((px - st.entry) / st.entry) < 0.003;
-              // v3.38.0: 買入 60 秒內若技術指標未轉折且未達停利目標價位，禁止賣出以避免損失手續費與 0.3% 證交稅
+              // v3.41.0: 5m/1m SMC BOS + Order Flow Momentum Reversal Detection
               const diagResList = (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getLastResults === 'function')
                 ? (window.SHL_DIAG_NET.getLastResults() || [])
                 : [];
               const diagSym = diagResList.find(x => x && x.symbol === sym);
+              const smcCached = window.SHL_SMC_ORDERFLOW?.getCached?.(sym) || diagSym?.smcOf || null;
+              const smcBearRev = Boolean(
+                smcCached && (
+                  smcCached.reversal_signal === 'BEAR_TURN'
+                  || smcCached.bos_state === 'BEAR_BOS'
+                  || smcCached.bos_state === 'BEAR_CHOCH'
+                  || Number(smcCached.energy_score || 0) <= -25
+                )
+              );
               const techReversed = Boolean(diagSym && (diagSym.direction === 'SHORT' || diagSym.final_action === 'SHORT_SELL'));
+              const momentumReversed = smcBearRev || techReversed;
               const within60sLock = holdMs < 60000;
-              const tpReached = st.tp > st.entry && px >= st.tp;
+              const tpReached = st.tp > st.entry && px >= Math.max(st.tp, fourTickFloor);
 
-              if (tpReached) {
-                reason = `多單止贏達標（觸及 TP ${st.tp}）`;
+              // Priority 1: Momentum Reversal Priority Exit (動量反轉優先出單，不受 60s 鎖倉阻擋)
+              if (momentumReversed && (gainTicks >= 4.0 || gainTicks <= -2.0 || smcBearRev)) {
+                const ofTag = smcCached ? `SMC:${smcCached.bos_state} OF:${smcCached.energy_score}` : '技術面轉空';
+                reason = `⚡ 動量反轉優先出單（${ofTag} · 價差 ${gainTicks >= 0 ? '+' : ''}${gainTicks.toFixed(1)} tick）`;
+                exitType = px >= fourTickFloor ? 'TP' : 'SL';
+              } else if (tpReached) {
+                reason = `多單止贏達標（觸及 TP ${st.tp} · ≥4 Tick 保底）`;
                 exitType = 'TP';
-              } else if (within60sLock && !techReversed) {
+              } else if (within60sLock && !momentumReversed) {
                 const remSec = Math.max(1, Math.ceil((60000 - holdMs) / 1000));
                 st.stage = `⏳ 60s防刷單鎖倉 (${remSec}s)`;
                 continue;
               } else if (px <= st.sl) {
-                const inProfit = px >= st.entry;
-                reason = inProfit ? `多單${st.stage || '移動止贏'}` : `多單止損保護（跌破 SL ${st.sl}）`;
+                const inProfit = px >= fourTickFloor;
+                // 若僅微幅小賺 (< 4 tick) 且無動量反轉，不提前出場免損稅費
+                if (px >= st.entry && !inProfit && !momentumReversed) {
+                  st.stage = `🛡️ 等待 4-Tick 盈利保底 (${gainTicks.toFixed(1)}/4T)`;
+                  continue;
+                }
+                reason = inProfit ? `多單${st.stage || '4-Tick保底止贏'}` : `多單止損保護（跌破 SL ${st.sl}）`;
                 exitType = inProfit ? 'TP' : 'SL';
               } else if (deadMoney && s.open) {
                 reason = '時間停損（25分無動能釋放資金）';
-                exitType = px >= st.entry ? 'TP' : 'SL';
+                exitType = px >= fourTickFloor ? 'TP' : 'SL';
               } else if (c.forceExit && s.open && hmNum >= 1320) {
-                if (hmNum >= 1325 || px <= st.entry || techReversed) {
+                if (hmNum >= 1325 || px <= st.entry || momentumReversed) {
                   reason = hmNum >= 1325 ? '多單 13:25 尾盤強制平倉' : '多單 13:20 收盤判斷出場';
-                  exitType = px >= st.entry ? 'TP' : 'SL';
+                  exitType = px >= fourTickFloor ? 'TP' : 'SL';
                 }
               }
 
@@ -24370,9 +24452,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 const tpSlTag = exitType === 'TP' ? '🎯 止贏' : '🛡️ 止損';
                 await executeOrder({
                   symbol: sym, side: 'SELL', qty: exitLots, unit: '張', price: exitPx,
-                  source: exitType === 'TP' ? 'QUANT_TP_LONG' : 'QUANT_SL_LONG',
+                  source: momentumReversed ? 'MOMENTUM_REV_EXIT_LONG' : (exitType === 'TP' ? 'QUANT_TP_LONG' : 'QUANT_SL_LONG'),
                   dayTrade: isIntra(c.iv),
-                  tpSlMeta: { type: exitType, tag: tpSlTag, tp: st.tp, sl: st.sl, entryPrice: st.entry, reason, tickSize: st.tickSize }
+                  tpSlMeta: { type: exitType, tag: tpSlTag, tp: st.tp, sl: st.sl, entryPrice: st.entry, reason, tickSize: st.tickSize, fourTickFloor }
                 });
                 if (!posOf(sym)) {
                   c.cooldownMap[sym] = Date.now();
@@ -24383,41 +24465,62 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 }
               }
             } else {
-              // SHORT position 3-stage ratchet + TP + time-stop + 13:25 force cover (Tick-aware)
+              // SHORT position 4-Tick profit floor + momentum reversal priority exit + 3-stage ratchet
               const tk = window.SHL_TW_TICK;
-              st.tickSize = tk ? tk.tickSize(px, sym) : tick(px, sym);
+              const tickSz = tk ? tk.tickSize(px, sym) : tick(px, sym);
+              st.tickSize = tickSz;
               st.ext = Math.min(st.ext, px);
               const run = st.entry - st.ext;
-              if (c.be && run >= rUnit) {
+              const gainTicks = (st.entry - px) / Math.max(tickSz, 0.01);
+              const extTicks = run / Math.max(tickSz, 0.01);
+              const fourTickFloor = tk ? tk.snapDown(st.entry - tickSz * 4, sym) : snap(st.entry - tickSz * 4, sym, 'down');
+
+              if (extTicks >= 4.0) {
+                const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, true) : snap(st.entry * 0.9975, sym, 'down');
+                const floorPx = Math.min(fourTickFloor, trueBe);
+                if (floorPx < st.sl) { st.sl = floorPx; st.stage = '🛡️ 4-Tick保底鎖利'; }
+              } else if (c.be && run >= rUnit) {
                 const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, true) : snap(st.entry * 0.9975, sym, 'down');
                 if (trueBe < st.sl) { st.sl = trueBe; st.stage = '🛡️ 真保本'; }
               }
               if (run >= rUnit * 1.5) {
-                const lockPx = tk ? tk.snapDown(st.entry - rUnit * 0.6, sym) : snap(st.entry - rUnit * 0.6, sym, 'down');
-                if (lockPx < st.sl) { st.sl = lockPx; st.stage = '🔒 鎖利+0.6R'; }
+                const lockPx = tk ? tk.snapDown(Math.min(fourTickFloor, st.entry - rUnit * 0.6), sym) : snap(Math.min(fourTickFloor, st.entry - rUnit * 0.6), sym, 'down');
+                if (lockPx < st.sl) { st.sl = lockPx; st.stage = '🔒 鎖利+0.6R(≥4T)'; }
               }
               if (c.fib && run >= rUnit * 2.0) {
-                const tightTrail = tk ? tk.snapUp(st.ext + run * 0.30, sym) : snap(st.ext + run * 0.30, sym, 'up');
-                if (tightTrail < st.sl) { st.sl = tightTrail; st.stage = '🚀 2R移動停利'; }
+                const tightTrail = tk ? tk.snapUp(Math.min(fourTickFloor, st.ext + run * 0.30), sym) : snap(Math.min(fourTickFloor, st.ext + run * 0.30), sym, 'up');
+                if (tightTrail < st.sl) { st.sl = tightTrail; st.stage = '🚀 2R移動停利(≥4T)'; }
               } else if (c.fib && run >= rUnit) {
-                const nsl = tk ? tk.snapUp(st.ext + run * 0.382, sym) : snap(st.ext + run * 0.382, sym, 'up');
-                if (nsl < st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤'; }
+                const nsl = tk ? tk.snapUp(Math.min(fourTickFloor, st.ext + run * 0.382), sym) : snap(Math.min(fourTickFloor, st.ext + run * 0.382), sym, 'up');
+                if (nsl < st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤(≥4T)'; }
               }
 
+              const smcCached = window.SHL_SMC_ORDERFLOW?.getCached?.(sym) || null;
+              const smcBullRev = Boolean(
+                smcCached && (
+                  smcCached.reversal_signal === 'BULL_TURN'
+                  || smcCached.bos_state === 'BULL_BOS'
+                  || smcCached.bos_state === 'BULL_CHOCH'
+                  || Number(smcCached.energy_score || 0) >= 25
+                )
+              );
               const deadMoney = holdMs >= 25 * 60 * 1000 && Math.abs((st.entry - px) / st.entry) < 0.003;
-              if (st.tp > 0 && st.tp < st.entry && px <= st.tp) {
-                reason = `空單止贏達標（觸及 TP ${st.tp}）`;
+              if (smcBullRev && (gainTicks >= 4.0 || gainTicks <= -2.0)) {
+                reason = `⚡ 空單動量反轉優先回補（SMC:${smcCached.bos_state} OF:${smcCached.energy_score} · ${gainTicks >= 0 ? '+' : ''}${gainTicks.toFixed(1)}T）`;
+                exitType = px <= fourTickFloor ? 'TP' : 'SL';
+              } else if (st.tp > 0 && st.tp < st.entry && px <= Math.min(st.tp, fourTickFloor)) {
+                reason = `空單止贏達標（觸及 TP ${st.tp} · ≥4 Tick 保底）`;
                 exitType = 'TP';
               } else if (px >= st.sl) {
-                const inProfit = px <= st.entry;
-                reason = inProfit ? `空單${st.stage || '移動止贏'}` : `空單止損回補（突破 SL ${st.sl}）`;
+                const inProfit = px <= fourTickFloor;
+                reason = inProfit ? `空單${st.stage || '4-Tick保底止贏'}` : `空單止損回補（突破 SL ${st.sl}）`;
                 exitType = inProfit ? 'TP' : 'SL';
               } else if (deadMoney && s.open) {
                 reason = '空單時間停損（25分無動能回補）';
-                exitType = px <= st.entry ? 'TP' : 'SL';
+                exitType = px <= fourTickFloor ? 'TP' : 'SL';
               } else if (c.forceExit && s.open && hmNum >= 1325) {
                 reason = '現沖空單 13:25 尾盤強制回補';
-                exitType = px <= st.entry ? 'TP' : 'SL';
+                exitType = px <= fourTickFloor ? 'TP' : 'SL';
               }
 
               if (reason) {
@@ -24425,9 +24528,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 const tpSlTag = exitType === 'TP' ? '🎯 止贏' : '🛡️ 止損';
                 await executeOrder({
                   symbol: sym, side: 'BUY', qty: exitLots, unit: '張', price: coverPx,
-                  source: exitType === 'TP' ? 'QUANT_TP_SHORT' : 'QUANT_SL_SHORT',
+                  source: smcBullRev ? 'MOMENTUM_REV_EXIT_SHORT' : (exitType === 'TP' ? 'QUANT_TP_SHORT' : 'QUANT_SL_SHORT'),
                   dayTrade: true,
-                  tpSlMeta: { type: exitType, tag: tpSlTag, tp: st.tp, sl: st.sl, entryPrice: st.entry, reason, tickSize: st.tickSize }
+                  tpSlMeta: { type: exitType, tag: tpSlTag, tp: st.tp, sl: st.sl, entryPrice: st.entry, reason, tickSize: st.tickSize, fourTickFloor }
                 });
                 if (!posOf(sym)) {
                   c.cooldownMap[sym] = Date.now();
@@ -25605,33 +25708,37 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             }
             const batchRes = await Promise.all(batch.map(async (sym) => {
               const ts0 = performance.now();
-              const [b4h, b1h] = await Promise.all([
+              const [b4h, b1h, b5m, b1m] = await Promise.all([
                 window.SHL_WAR.fetchBars(sym, '240').catch(() => ({ candles: [] })),
-                window.SHL_WAR.fetchBars(sym, '60').catch(() => ({ candles: [] }))
+                window.SHL_WAR.fetchBars(sym, '60').catch(() => ({ candles: [] })),
+                window.SHL_WAR.fetchBars(sym, '5').catch(() => ({ candles: [] })),
+                window.SHL_WAR.fetchBars(sym, '1').catch(() => ({ candles: [] }))
               ]);
               const c4h = b4h.candles || [];
               const c1h = b1h.candles || [];
-              const bestCandles = c1h.length >= 2 ? c1h : c4h;
+              const c5m = b5m.candles || [];
+              const c1m = b1m.candles || [];
+              const bestCandles = c1h.length >= 2 ? c1h : (c5m.length >= 2 ? c5m : c4h);
               if (bestCandles.length >= 2) {
                 state.quotes[sym] = Object.assign({}, state.quotes[sym] || {}, rt.quotes?.[sym] || {}, { candles: bestCandles });
               }
-              return { sym, bars4h: c4h, bars1h: c1h, q: rt.quotes?.[sym] || state.quotes[sym] || {}, latencyMs: Math.round(performance.now() - ts0) };
+              return { sym, bars4h: c4h, bars1h: c1h, bars5m: c5m, bars1m: c1m, q: rt.quotes?.[sym] || state.quotes[sym] || {}, latencyMs: Math.round(performance.now() - ts0) };
             }));
             perSymRaw.push(...batchRes);
           }
           const scanMs = Math.round(performance.now() - tScan);
-          setStageStatus('SCAN_5M_1M', 'st-ok', `${syms.length} 檔 4H+1H 完成 (${scanMs}ms)`);
+          setStageStatus('SCAN_5M_1M', 'st-ok', `${syms.length} 檔 4H+1H/5m+1m 完成 (${scanMs}ms)`);
 
-          // Stage 3 & 4: Direction + All Strategies + TauricResearch/TradingAgents 4-Agent Synthesis
-          setStageStatus('DIRECTION', 'st-running', '判定 4H+1H 多空方向...');
-          setStageStatus('STRATEGIES', 'st-running', '執行 TradingAgents 四代理量化...');
-          triggerHandshake('SCANNER', 'CORE', '#0ea5e9', 'TA-4H1H', true, scanMs, 'TradingAgents 4H/1H 方向與四代理診斷');
+          // Stage 3 & 4: Direction + All Strategies + TauricResearch/TradingAgents 4-Agent + 5m/1m SMC BOS + Order Flow
+          setStageStatus('DIRECTION', 'st-running', '判定 4H+1H 與 5m/1m SMC+OF 多空能量...');
+          setStageStatus('STRATEGIES', 'st-running', '執行 TradingAgents ＋ SMC BOS + Order Flow...');
+          triggerHandshake('SCANNER', 'CORE', '#0ea5e9', 'SMC-OF', true, scanMs, 'TradingAgents 4H/1H ＋ 5m/1m SMC BOS + Order Flow 多空能量');
 
           let longCnt = 0, shortCnt = 0, neutCnt = 0, buyCnt = 0, shortSigCnt = 0, execCnt = 0;
           const diagItems = [];
 
           for (const item of perSymRaw) {
-            const { sym, bars4h, bars1h, q, latencyMs } = item;
+            const { sym, bars4h, bars1h, bars5m, bars1m, q, latencyMs } = item;
             const last4h = bars4h.length ? bars4h[bars4h.length - 1] : null;
             const last1h = bars1h.length ? bars1h[bars1h.length - 1] : null;
             const px = Number(q?.price || last1h?.close || last4h?.close || 0);
@@ -25641,24 +25748,29 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             const flow = window.SHL_WAR.flowOf(q, a4h);
             const sig1h = window.SHL_WAR.evalMinuteKPriceVolume(bars1h, q, warCfg);
             const sig4h = window.SHL_WAR.evalMinuteKPriceVolume(bars4h, q, warCfg);
+            const smcOf = window.SHL_SMC_ORDERFLOW
+              ? window.SHL_SMC_ORDERFLOW.evaluate(sym, bars5m, bars1m, q)
+              : null;
             const ai = window.SHL_WAR.aiTechScore(bars4h.length >= 8 ? bars4h : bars1h, a4h, flow);
             const taLocal = window.SHL_TRADING_AGENTS
               ? window.SHL_TRADING_AGENTS.evaluateLocal(sym, bars4h, bars1h, q)
               : null;
 
-            // Direction detection (4H trend + 1H momentum + TradingAgents 4-Agent consensus)
+            // Direction detection (4H trend + 1H momentum + 5m/1m SMC BOS + Order Flow + TradingAgents)
             const trend4h = last4h && a4h.vwap ? (px >= a4h.vwap ? '4H 站上均線偏多' : '4H 低於均線偏空') : '資料不足';
             const vol1hAvg = bars1h.length >= 6 ? (bars1h.slice(-6, -1).reduce((s, b) => s + Number(b.volume || 0), 0) / 5) : 0;
             const vol1hRatio = vol1hAvg > 0 ? (Number(last1h?.volume || 0) / vol1hAvg) : 1.0;
 
             let direction = 'NEUTRAL';
             const taVote = taLocal ? (taLocal.decision === 'BUY' ? 2 : (taLocal.decision === 'SHORT_SELL' ? -2 : 0)) : 0;
-            const dirVotes = taVote + (sig1h ? sig1h.dir : 0) + (sig4h ? sig4h.dir : 0) + (a4h.now ? a4h.now.dir : 0) + (ai.score >= 60 ? 1 : (ai.score <= 40 ? -1 : 0));
+            const smcVote = smcOf ? (smcOf.energy_score >= 18 ? 1 : (smcOf.energy_score <= -18 ? -1 : 0)) : 0;
+            const dirVotes = taVote + smcVote + (sig1h ? sig1h.dir : 0) + (sig4h ? sig4h.dir : 0) + (a4h.now ? a4h.now.dir : 0) + (ai.score >= 60 ? 1 : (ai.score <= 40 ? -1 : 0));
             if (dirVotes > 0) { direction = 'LONG'; longCnt++; }
             else if (dirVotes < 0) { direction = 'SHORT'; shortCnt++; }
             else { neutCnt++; }
 
             const strategies = [
+              { name: 'SMC BOS + Order Flow (5m+1m 多空能量)', pass: Boolean(smcOf && Math.abs(smcOf.energy_score) >= 18), detail: smcOf ? smcOf.summary : '5m/1m K線資料不足' },
               { name: 'TradingAgents 四代理辯論 (4H+1H)', pass: Boolean(taLocal && taLocal.decision !== 'HOLD'), detail: taLocal ? `${taLocal.decision}（信心 ${taLocal.confidence}% · ${taLocal.debate?.bull_case?.slice(0, 32) || ''}）` : '待評估' },
               { name: 'SMC BOS+FVG (4小時 4H)', pass: Boolean(a4h.now && a4h.now.taken), detail: a4h.now ? `${a4h.now.dir > 0 ? '多' : '空'} ${a4h.now.why}` : '未達 4H 回測觸發點' },
               { name: '1H 價量順勢量化', pass: Boolean(sig1h), detail: sig1h ? sig1h.why : `未達 1H 突破（量比 ${fx(vol1hRatio, 1)}x）` },
@@ -25668,26 +25780,33 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             const taSig = (taLocal && taLocal.decision !== 'HOLD')
               ? { dir: taLocal.decision === 'BUY' ? 1 : -1, sl: taLocal.sl_price, tp: taLocal.tp_price, why: `TradingAgents 4H+1H ${taLocal.decision} (信心${taLocal.confidence}%)` }
               : null;
-            const bestSig = taSig || ((a4h.now && a4h.now.taken) ? a4h.now : (sig1h || sig4h || null));
+            const smcFastSig = (smcOf && Math.abs(smcOf.energy_score) >= 35 && (smcOf.reversal_signal === 'BULL_TURN' || smcOf.reversal_signal === 'BEAR_TURN'))
+              ? { dir: smcOf.energy_score > 0 ? 1 : -1, sl: smcOf.energy_score > 0 ? (smcOf.swing_low_5m || px * 0.985) : (smcOf.swing_high_5m || px * 1.015), tp: smcOf.energy_score > 0 ? px * 1.02 : px * 0.98, why: `5m/1m ${smcOf.summary}` }
+              : null;
+            const bestSig = taSig || ((a4h.now && a4h.now.taken) ? a4h.now : (sig1h || sig4h || smcFastSig || null));
             const aiConfirms = taSig
               ? true
               : (bestSig ? ((bestSig.dir > 0 && ai.score >= 52) || (bestSig.dir < 0 && ai.score <= 48)) : false);
+            // v3.41.0: 5m/1m Order Flow anti-reversal filter — do NOT buy into strong bearish BOS / negative OF energy
+            const smcBlocksBuy = Boolean(bestSig && bestSig.dir > 0 && smcOf && (smcOf.reversal_signal === 'BEAR_TURN' || smcOf.energy_score <= -25));
 
             let finalAction = 'HOLD';
-            let finalLabel = '觀望（4H+1H TradingAgents 尚未達共振）';
-            let orderMsg = '等待 4H/1H 量化趨勢與 TradingAgents 四代理共振';
-            if (bestSig && aiConfirms) {
+            let finalLabel = '觀望（4H+1H 與 5m/1m SMC+OF 尚未共振）';
+            let orderMsg = '等待 4H/1H 趨勢與 5m/1m SMC BOS + Order Flow 多空能量共振';
+            if (bestSig && aiConfirms && !smcBlocksBuy) {
               if (bestSig.dir > 0) {
                 finalAction = 'BUY';
-                finalLabel = 'TradingAgents 4H+1H 量化買入';
-                orderMsg = autoExec ? '準備自動送出多單（含自動 TP/SL）...' : '達標待執行（開啟自動下單或點右側買入）';
+                finalLabel = `量化買入 · ${smcOf ? `OF多${smcOf.bull_energy_pct}%` : '4H+1H'}`;
+                orderMsg = autoExec ? '準備自動送出多單（含 4-Tick 保底＋動量反轉優先出單）...' : '達標待執行（開啟自動下單或點右側買入）';
                 buyCnt++;
               } else {
                 finalAction = 'SHORT_SELL';
-                finalLabel = 'TradingAgents 4H+1H 量化先賣';
+                finalLabel = `量化先賣 · ${smcOf ? `OF空${smcOf.bear_energy_pct}%` : '4H+1H'}`;
                 orderMsg = autoExec ? '準備自動送出現沖先賣空單（含自動 TP/SL）...' : '達標待執行（開啟自動下單或點右側先賣）';
                 shortSigCnt++;
               }
+            } else if (smcBlocksBuy) {
+              orderMsg = `⚠️ 5m/1m SMC+Order Flow 空方能量轉強 (${smcOf.summary})，暫緩買入避免接刀`;
             } else if (bestSig && !aiConfirms) {
               orderMsg = `策略觸發但多空辯論評分 (${ai.score}) 未同向確認，暫緩進場`;
             }
@@ -25699,18 +25818,19 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               change_pct: chgPct,
               bar_4h: { count: bars4h.length, close: last4h?.close || px, trend: trend4h },
               bar_1h: { count: bars1h.length, close: last1h?.close || px, vol_ratio: vol1hRatio },
-              bar_5m: { count: bars4h.length, close: last4h?.close || px, trend: trend4h },
-              bar_1m: { count: bars1h.length, close: last1h?.close || px, vol_ratio: vol1hRatio },
+              bar_5m: { count: bars5m.length, close: (bars5m[bars5m.length - 1]?.close) || px, trend: smcOf?.bos_state || trend4h },
+              bar_1m: { count: bars1m.length, close: (bars1m[bars1m.length - 1]?.close) || px, vol_ratio: vol1hRatio },
+              smcOf,
               direction,
               strategies,
               tradingAgents: taLocal,
-              primary_strat_note: bestSig ? bestSig.why.slice(0, 32) : trend4h,
+              primary_strat_note: smcOf ? smcOf.summary : (bestSig ? bestSig.why.slice(0, 32) : trend4h),
               ai_score: taLocal ? taLocal.confidence : ai.score,
-              ai_verdict: taLocal ? `${taLocal.decision} · 4H+1H` : ai.bias,
-              ai_reason: taLocal ? `${taLocal.debate?.bull_case || ''} ｜ ${taLocal.debate?.bear_case || ''}` : ((ai.tags || []).join(' / ') || '量價結構中性'),
+              ai_verdict: smcOf ? `${smcOf.bos_state} · OF${smcOf.energy_score >= 0 ? '+' : ''}${smcOf.energy_score}` : (taLocal ? `${taLocal.decision} · 4H+1H` : ai.bias),
+              ai_reason: taLocal ? `${taLocal.debate?.bull_case || ''} ｜ ${smcOf ? smcOf.summary : ''}` : ((ai.tags || []).join(' / ') || '量價結構中性'),
               final_action: finalAction,
               final_action_label: finalLabel,
-              bestSig: (bestSig && aiConfirms) ? bestSig : null,
+              bestSig: (bestSig && aiConfirms && !smcBlocksBuy) ? bestSig : null,
               order_executed: 0,
               order_id: '',
               order_msg: orderMsg,
@@ -28004,10 +28124,268 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     })();
 
     // =========================================================================
-    // v3.36.0: SHL TW CYBER ARENA LIVE ANIMATED ENGINE (window.SHL_ARENA)
-    // - Inspired by arena.html animations (count-up equity, 12-module radial orbit,
-    //   pulsing core, progressive K-line canvas, scrolling live decision feed, glitch milestone)
-    // - 100% synchronized with live state, 4H+1H TradingAgents, HFT 5s, TP/SL & Self-Evolve
+    // =========================================================================
+    // v3.41.0: 5m + 1m SMC BOS + ORDER FLOW ENGINE (window.SHL_SMC_ORDERFLOW)
+    // Computes 5m Swing/BOS/CHoCH/FVG + 1m Bar Delta/CVD/OrderBook Imbalance
+    // =========================================================================
+    window.SHL_SMC_ORDERFLOW = (function createSmcOrderFlowEngine() {
+      const cache = {};
+
+      function num(x, d = 0) {
+        const v = Number(x);
+        return Number.isFinite(v) ? v : d;
+      }
+
+      function evaluate(symbol, bars5m = [], bars1m = [], quote = null) {
+        const sym = String(symbol || '').trim().toUpperCase();
+        const c5 = Array.isArray(bars5m) ? bars5m.slice(-40) : [];
+        const c1 = Array.isArray(bars1m) ? bars1m.slice(-40) : [];
+        const src = c1.length >= 6 ? c1 : c5;
+        const lastPx = num(quote?.price, src.length ? num(src[src.length - 1]?.close, 0) : 0);
+
+        let swingHi = 0, swingLo = 0, bosState = 'RANGE', fvgBias = 0;
+        if (c5.length >= 8) {
+          const pivHi = [], pivLo = [];
+          for (let i = 2; i < c5.length - 2; i++) {
+            const hi = num(c5[i].high, num(c5[i].close));
+            const lo = num(c5[i].low, num(c5[i].close));
+            const maxN = Math.max(num(c5[i - 1].high), num(c5[i - 2].high), num(c5[i + 1].high), num(c5[i + 2].high));
+            const minN = Math.min(num(c5[i - 1].low, 1e12), num(c5[i - 2].low, 1e12), num(c5[i + 1].low, 1e12), num(c5[i + 2].low, 1e12));
+            if (hi >= maxN) pivHi.push(hi);
+            if (lo <= minN) pivLo.push(lo);
+          }
+          swingHi = pivHi.length ? pivHi[pivHi.length - 1] : Math.max(...c5.slice(-8, -1).map(b => num(b.high, num(b.close))));
+          swingLo = pivLo.length ? pivLo[pivLo.length - 1] : Math.min(...c5.slice(-8, -1).map(b => num(b.low, num(b.close))));
+          const last5 = num(c5[c5.length - 1]?.close, lastPx);
+          const prev5 = num(c5[c5.length - 2]?.close, last5);
+          if (swingHi > 0 && last5 > swingHi) bosState = prev5 >= swingLo ? 'BULL_BOS' : 'BULL_CHOCH';
+          else if (swingLo > 0 && last5 < swingLo) bosState = prev5 <= swingHi ? 'BEAR_BOS' : 'BEAR_CHOCH';
+          const b0 = c5[c5.length - 3], b2 = c5[c5.length - 1];
+          if (num(b2?.low) > num(b0?.high)) fvgBias = 1;
+          else if (num(b2?.high) < num(b0?.low)) fvgBias = -1;
+        }
+
+        const deltas = [], vols = [];
+        for (const b of src.slice(-15)) {
+          const hi = num(b.high, num(b.close));
+          const lo = num(b.low, num(b.close));
+          const cl = num(b.close, hi);
+          const op = num(b.open, cl);
+          const vol = Math.max(1, num(b.volume, 1));
+          const rng = Math.max(hi - lo, 0.01);
+          let delta = vol * (((cl - lo) - (hi - cl)) / rng);
+          if (Math.abs(cl - op) < rng * 0.15) delta *= 0.5;
+          deltas.push(delta);
+          vols.push(vol);
+        }
+        const recentDelta = deltas.slice(-5).reduce((a, b) => a + b, 0);
+        const recentVol = Math.max(1, vols.slice(-5).reduce((a, b) => a + b, 0));
+        const deltaRatio = Math.max(-1, Math.min(1, recentDelta / recentVol));
+        let cvdSlope = 0;
+        if (deltas.length >= 6) {
+          const prevD = deltas.slice(-6, -3).reduce((a, b) => a + b, 0);
+          const currD = deltas.slice(-3).reduce((a, b) => a + b, 0);
+          const totV = Math.max(1, vols.slice(-6).reduce((a, b) => a + b, 0) * 0.5);
+          cvdSlope = Math.max(-1, Math.min(1, (currD - prevD) / totV));
+        }
+
+        const bidSz = num(quote?.bid_sizes?.[0] ?? quote?.bidSizes?.[0], 0);
+        const askSz = num(quote?.ask_sizes?.[0] ?? quote?.askSizes?.[0], 0);
+        const obImb = (bidSz + askSz) > 0 ? ((bidSz - askSz) / (bidSz + askSz)) : 0;
+
+        const bosScore = (bosState === 'BULL_BOS' || bosState === 'BULL_CHOCH') ? 32 : ((bosState === 'BEAR_BOS' || bosState === 'BEAR_CHOCH') ? -32 : 0);
+        const fvgScore = fvgBias * 12;
+        const ofScore = deltaRatio * 34 + cvdSlope * 14 + obImb * 8;
+        const energy = Math.max(-100, Math.min(100, Math.round(bosScore + fvgScore + ofScore)));
+        const bullPct = Math.max(0, Math.min(100, Math.round(50 + energy / 2)));
+        const bearPct = 100 - bullPct;
+
+        let reversal = 'NONE';
+        if (bosState === 'BEAR_BOS' || bosState === 'BEAR_CHOCH' || (energy <= -25 && cvdSlope < -0.15)) reversal = 'BEAR_TURN';
+        else if (bosState === 'BULL_BOS' || bosState === 'BULL_CHOCH' || (energy >= 25 && cvdSlope > 0.15)) reversal = 'BULL_TURN';
+
+        const out = {
+          symbol: sym,
+          price: Number(lastPx.toFixed(2)),
+          bos_state: bosState,
+          swing_high_5m: Number(swingHi.toFixed(2)),
+          swing_low_5m: Number(swingLo.toFixed(2)),
+          fvg_bias: fvgBias,
+          delta_ratio: Number(deltaRatio.toFixed(3)),
+          cvd_slope: Number(cvdSlope.toFixed(3)),
+          ob_imbalance: Number(obImb.toFixed(3)),
+          energy_score: energy,
+          bull_energy_pct: bullPct,
+          bear_energy_pct: bearPct,
+          bias: energy >= 18 ? 'BULL' : (energy <= -18 ? 'BEAR' : 'NEUTRAL'),
+          reversal_signal: reversal,
+          bars_5m_count: c5.length,
+          bars_1m_count: c1.length,
+          ts: Date.now(),
+          summary: `5m ${bosState} · 1m OF能量 ${energy >= 0 ? '+' : ''}${energy} (多${bullPct}%/空${bearPct}%)`
+        };
+        if (sym) cache[sym] = out;
+        return out;
+      }
+
+      async function fetchBackend(symbol) {
+        const sym = String(symbol || '').trim().toUpperCase();
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!sym || !apiBase) return cache[sym] || null;
+        try {
+          const r = await fetch(`${apiBase}/api/v1/market/smc-orderflow/${encodeURIComponent(sym)}`, { cache: 'no-store' });
+          if (r.ok) {
+            const j = await r.json();
+            if (j && j.ok) {
+              cache[sym] = Object.assign({}, j, { ts: Date.now() });
+              return cache[sym];
+            }
+          }
+        } catch (_) {}
+        return cache[sym] || null;
+      }
+
+      return {
+        evaluate,
+        fetchBackend,
+        getCached: (sym) => cache[String(sym || '').trim().toUpperCase()] || null,
+        getAllCached: () => Object.assign({}, cache)
+      };
+    })();
+
+    // =========================================================================
+    // v3.41.0: INTRADAY SHIOAJI CONNECTION & LATEST TRADE RECORD SYNC GUARD
+    // =========================================================================
+    window.SHL_SHIOAJI_SYNC = (function createShioajiSyncGuard() {
+      let lastSync = {
+        shioaji_connected: false,
+        has_credentials: false,
+        conn_state: 'disconnected',
+        synced_at: '',
+        source_engine: '',
+        broker_trades_count: 0,
+        warning: '',
+        cors_max_age: 86400,
+        poll_coalesce_pct: 0
+      };
+      let syncTimer = null;
+      let syncing = false;
+
+      async function syncLatestTrades(forceReconnect = false) {
+        if (syncing) return lastSync;
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!apiBase) return lastSync;
+        syncing = true;
+        try {
+          const resp = await fetch(`${apiBase}/api/v1/shioaji/trades?force_reconnect=${forceReconnect ? 'true' : 'false'}`, { cache: 'no-store' });
+          if (resp.ok) {
+            const j = await resp.json();
+            lastSync = {
+              shioaji_connected: Boolean(j.shioaji_connected),
+              has_credentials: Boolean(j.has_credentials),
+              conn_state: j.conn_state || (j.shioaji_connected ? 'connected' : 'disconnected'),
+              synced_at: j.synced_at || nowTwDateTime(),
+              source_engine: j.source_engine || 'local_sqlite',
+              broker_trades_count: Array.isArray(j.broker_trades) ? j.broker_trades.length : 0,
+              warning: j.warning || '',
+              cors_max_age: lastSync.cors_max_age,
+              poll_coalesce_pct: lastSync.poll_coalesce_pct
+            };
+            // Merge any newly synced broker fills into state.orders without duplicating
+            if (Array.isArray(j.broker_trades) && j.broker_trades.length) {
+              const existingIds = new Set((state.orders || []).map(o => String(o.id || o.order_id || '')));
+              let added = 0;
+              j.broker_trades.forEach(tr => {
+                const oid = String(tr.order_id || `SJ-${tr.symbol}-${tr.time}`);
+                if (!existingIds.has(oid) && tr.symbol && Number(tr.price) > 0) {
+                  existingIds.add(oid);
+                  state.orders.unshift({
+                    id: oid,
+                    time: tr.time || nowTwDateTime(),
+                    mode: state.envMode || 'LIVE',
+                    symbol: tr.symbol,
+                    name: typeof resolveStockZhName === 'function' ? resolveStockZhName(tr.symbol, tr.symbol) : tr.symbol,
+                    side: tr.side,
+                    qty: tr.qty || 1,
+                    unit: '張',
+                    shares: (tr.qty || 1) * 1000,
+                    price: Number(tr.price),
+                    status: tr.status || 'Filled',
+                    source: tr.source || 'SHIOAJI_SYNC'
+                  });
+                  added++;
+                }
+              });
+              if (added > 0) {
+                if (typeof saveState === 'function') saveState();
+                if (typeof renderOrders === 'function') renderOrders();
+                window.SHL_ACTION_LOG?.log('system', 'SHIOAJI_TRADE_SYNC', `盤中已同步永豐最新成交紀錄 ${added} 筆`, 'OK', '永豐同步');
+              }
+            }
+            if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
+          }
+        } catch (_) {
+        } finally {
+          syncing = false;
+        }
+        return lastSync;
+      }
+
+      async function reconnectNow() {
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!apiBase) return { ok: false, message: '未連線至後端伺服器' };
+        try {
+          const r = await fetch(`${apiBase}/api/v1/shioaji/reconnect`, { method: 'POST', cache: 'no-store' });
+          const j = await r.json();
+          await syncLatestTrades(false);
+          const diagR = await fetch(`${apiBase}/api/v1/shioaji/health-diagnostics`, { cache: 'no-store' });
+          if (diagR.ok) {
+            const dj = await diagR.json();
+            lastSync.cors_max_age = dj?.cors?.preflight_max_age_sec || 86400;
+            lastSync.poll_coalesce_pct = dj?.diagnostics?.poll_guard?.coalesce_hit_rate_pct || 0;
+          }
+          window.SHL_ACTION_LOG?.log('system', 'SHIOAJI_RECONNECT', j.message || '永豐重連檢查完成', j.ok ? 'OK' : 'WARN', '永豐連線');
+          if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
+          return j;
+        } catch (err) {
+          return { ok: false, message: String(err?.message || err) };
+        }
+      }
+
+      async function ensureConnectedForOrder(isLiveMode) {
+        const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
+        if (!isOpen) return { ok: true };
+        const st = await syncLatestTrades(false);
+        if (st.has_credentials && !st.shioaji_connected) {
+          const rc = await reconnectNow();
+          if (!rc.ok && isLiveMode) {
+            return { ok: false, reason: rc.message || '盤中永豐 API Key 未連線，實盤下單已攔截' };
+          }
+        }
+        return { ok: true, synced_at: st.synced_at };
+      }
+
+      function init() {
+        if (syncTimer) return;
+        syncLatestTrades(false).catch(() => {});
+        syncTimer = setInterval(() => {
+          const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
+          if (!isOpen) return;
+          syncLatestTrades(false).catch(() => {});
+        }, 15000);
+      }
+
+      return {
+        init,
+        syncLatestTrades,
+        reconnectNow,
+        ensureConnectedForOrder,
+        getStatus: () => Object.assign({}, lastSync)
+      };
+    })();
+
+    // =========================================================================
+    // v3.41.0: SHL TW QUANT ARENA GUARD PANEL + AFTER-HOURS REPLAY ENGINE
     // =========================================================================
     window.SHL_ARENA = (function createGuardPanelArenaEngine() {
       const STG = ['QUOTE', 'TICK', 'LIMIT', 'RULES', 'FILL'];
@@ -28019,6 +28397,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       let isScanning = false;
       let scanningSym = '';
       let arenaFocusSym = '';
+
+      // v3.41.0: After-Hours Historical Backtest Replay State
+      let replayActive = false;
+      let replayPaused = false;
+      let replayTimer = null;
+      let replayItems = [];
+      let replayIdx = 0;
+      let replayVisibleRows = [];
+      let replayCumPnl = 0;
+      let replayWins = 0;
+      let replayLosses = 0;
 
       const $ = (id) => document.getElementById(id);
       const esc = (s) => (typeof escapeHtml === 'function' ? escapeHtml(String(s ?? '')) : String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
@@ -28069,10 +28458,14 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       function getRealSourceLabel() {
         const quotes = Object.values(state.quotes || {});
         const withSrc = quotes.find(q => q && q.realtimeSource);
-        const hasSj = Boolean(state.backendHealth?.shioaji_configured || (typeof hasValidShioajiToken === 'function' && hasValidShioajiToken()));
+        const sjSync = window.SHL_SHIOAJI_SYNC ? window.SHL_SHIOAJI_SYNC.getStatus() : {};
+        const hasSj = Boolean(sjSync.has_credentials || state.backendHealth?.shioaji_configured || (typeof hasValidShioajiToken === 'function' && hasValidShioajiToken()));
+        let sjLabel = '待設定 Token';
+        if (sjSync.shioaji_connected) sjLabel = `持久連線中 · 同步 ${String(sjSync.synced_at || '').slice(11, 19)}`;
+        else if (hasSj) sjLabel = `自動重連就緒 (${sjSync.conn_state || 'standby'})`;
         return {
-          lastSource: withSrc?.realtimeSource || (hasSj ? '永豐 Shioaji 正式實盤' : 'TWSE/TPEx MIS 官方快照'),
-          shioajiStatus: hasSj ? '已連線（正式）' : '待設定 Token'
+          lastSource: withSrc?.realtimeSource || (hasSj ? '永豐 Shioaji 持久實盤' : 'TWSE/TPEx MIS 官方快照'),
+          shioajiStatus: sjLabel
         };
       }
 
@@ -28123,6 +28516,30 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         nds.forEach((n, i) => n.classList.toggle('lit', litIndex !== null && i === (litIndex % STG.length)));
       }
 
+      function renderSmcEnergy(symOverride = '') {
+        const syms = getSyncedSymbols();
+        const targetSym = symOverride || arenaFocusSym || syms[0] || '';
+        const { map: diagMap } = getDiagMap();
+        const smc = (targetSym && (window.SHL_SMC_ORDERFLOW?.getCached?.(targetSym) || diagMap[targetSym]?.smcOf)) || null;
+        const lbl = $('arenaSmcEnergyLabel');
+        const bullPctEl = $('arenaSmcBullPct');
+        const bearPctEl = $('arenaSmcBearPct');
+        const barEl = $('arenaSmcBullBar');
+        if (!lbl) return;
+        if (!smc) {
+          lbl.textContent = `⚡ 5m/1m SMC BOS + Order Flow (${targetSym || '--'})：等待掃描…`;
+          if (bullPctEl) bullPctEl.textContent = '多50%';
+          if (bearPctEl) bearPctEl.textContent = '空50%';
+          if (barEl) barEl.style.width = '50%';
+          return;
+        }
+        const revTag = smc.reversal_signal === 'BEAR_TURN' ? ' · 🔴空方轉折優先出單' : (smc.reversal_signal === 'BULL_TURN' ? ' · 🟢多方轉折進場輔助' : '');
+        lbl.textContent = `⚡ ${targetSym} 5m/1m ${smc.bos_state} · OF能量 ${smc.energy_score >= 0 ? '+' : ''}${smc.energy_score}${revTag}`;
+        if (bullPctEl) bullPctEl.textContent = `多${smc.bull_energy_pct}%`;
+        if (bearPctEl) bearPctEl.textContent = `空${smc.bear_energy_pct}%`;
+        if (barEl) barEl.style.width = `${Math.max(5, Math.min(95, Number(smc.bull_energy_pct || 50)))}%`;
+      }
+
       function renderAgentsAndRules(sessInfo, srcInfo) {
         const wc = window.SHL_WAR ? window.SHL_WAR.cfg() : {};
         const cap = Math.max(10000, Number(state.initialCapitalTwd || 1000000));
@@ -28137,15 +28554,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (rulesEl) {
           const rules = [
             ['本金', `${fmtN(cap)} TWD`],
-            ['單位', '整張 1000 股'],
-            ['每次買', '1 張'],
-            ['同檔上限', '3 張（順勢加倉）'],
+            ['單位', '整張 1000 股（每次 1 張 · 上限 3 張）'],
+            ['盈利保底', '≥ 4 tick 保底鎖利'],
+            ['動量反轉', '優先出單（5m/1m SMC+OF）'],
             ['擬價 vs 對手價', '≤ 2 tick'],
-            ['買進後最短持有', '60 秒（轉折且到價例外）'],
+            ['買進後最短持有', '60 秒（動量反轉優先例外）'],
             ['不新建倉', '13:00 後'],
             ['收盤出場', '13:20 判斷 / 13:25 強平'],
-            ['偵測關閉', '13:30 收盤'],
-            ['零股首撮', '09:10（12/7起 09:00）'],
+            ['偵測關閉', '13:30 收盤（盤後可重播）'],
+            ['永豐連線 / CORS', '持久重連 · 預檢 24h · 2.5s 合併'],
             ['手續費', `0.1425% × ${disc}折`],
             ['證交稅', '股票 0.3% / ETF 0.1%'],
             ['放空', wc.allowShortExecution ? '開' : '關（已寫好未執行）'],
@@ -28158,11 +28575,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (agEl) {
           const A = [
             ['QUOTE', '#2F6FEB', 'Q', '最新最佳一檔', srcInfo.lastSource],
-            ['SHIOAJI', '#D9822B', 'S', '永豐 API', srcInfo.shioajiStatus],
+            ['SHIOAJI', '#D9822B', 'S', '永豐 API + 紀錄同步', srcInfo.shioajiStatus],
+            ['SMC + OF', '#0EA5E9', 'F', '5m/1m 多空能量', 'BOS + Order Flow'],
+            ['4T FLOOR', '#16A34A', '4', '4-Tick 保底 + 反轉優先', stopsCount ? `監控 ${stopsCount} 檔持倉` : '動量反轉優先出單'],
             ['TICK GUARD', '#E5484D', '!', '擬價 vs 對手價 ≤ 2 tick', `${guardChecks.length} 次檢查`],
-            ['HOLD 60s', '#5B4BDB', 'H', '60 秒內不賣', stopsCount ? `監控 ${stopsCount} 檔持倉` : '轉折＋到價才放行'],
-            ['SESSION', '#16A34A', 'T', '13:00 / 13:20 / 13:30', sessInfo.phaseZh],
-            ['LOGGER', '#B7652B', 'L', '完整時間寫檔', 'YYYY-MM-DD HH:mm:ss']
+            ['REPLAY', '#5B4BDB', 'R', '盤後歷史回測重播', replayActive ? `重播中 ${replayIdx}/${replayItems.length}` : `${(state.orders || []).length} 筆歷史單`]
           ];
           agEl.innerHTML = A.map((a, i) => `
             <div class="shl-arena-ag" data-ag-idx="${i}">
@@ -28191,6 +28608,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         wrap.innerHTML = syms.map((sym) => {
           const q = state.quotes?.[sym] || {};
           const dr = diagMap[sym] || null;
+          const smc = dr?.smcOf || window.SHL_SMC_ORDERFLOW?.getCached?.(sym) || null;
           const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
           const px = dr && Number(dr.price) > 0 ? Number(dr.price) : Number(q.price || 0);
           const pct = dr && Number.isFinite(Number(dr.change_pct))
@@ -28211,8 +28629,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               sigHtml = '<span class="shl-arena-sig" style="background:#EFFBF3;color:#16A34A;border:1px solid #A8DDBA;">▼空</span>';
             }
           }
+          const ofBadge = smc ? `<span style="font-size:9.5px;color:${smc.energy_score >= 0 ? '#E5484D' : '#16A34A'};font-weight:700;">OF${smc.energy_score >= 0 ? '+' : ''}${smc.energy_score}</span>` : '';
           const isOn = sym === activeSym;
-          return `<button type="button" class="shl-arena-pill${isOn ? ' on' : ''}${sigCls}" data-arena-sym="${esc(sym)}" title="${esc(meta.name || sym)} ${px > 0 ? ('@' + px) : ''}"><b>${esc(sym)}</b>${px > 0 ? `<span style="color:#475569;">${px}</span>` : ''}<span style="color:${col};font-weight:700;">${pct > 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span>${sigHtml}</button>`;
+          return `<button type="button" class="shl-arena-pill${isOn ? ' on' : ''}${sigCls}" data-arena-sym="${esc(sym)}" title="${esc(meta.name || sym)} ${px > 0 ? ('@' + px) : ''}"><b>${esc(sym)}</b>${px > 0 ? `<span style="color:#475569;">${px}</span>` : ''}<span style="color:${col};font-weight:700;">${pct > 0 ? '+' : ''}${Number(pct).toFixed(1)}%</span>${ofBadge}${sigHtml}</button>`;
         }).join('');
         wrap.querySelectorAll('[data-arena-sym]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -28221,24 +28640,27 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             arenaFocusSym = s;
             if (typeof selectStock === 'function') selectStock(s);
             renderPills();
+            renderSmcEnergy(s);
+            window.SHL_SMC_ORDERFLOW?.fetchBackend?.(s).then(() => renderSmcEnergy(s)).catch(() => {});
           });
         });
       }
 
-      function renderChecksTable() {
-        const passCnt = guardChecks.filter(c => c.ok).length;
-        const blkCnt = guardChecks.length - passCnt;
-        if ($('arenaStatChecks')) $('arenaStatChecks').textContent = String(guardChecks.length);
+      function renderChecksTable(rowsOverride = null) {
+        const list = Array.isArray(rowsOverride) ? rowsOverride : guardChecks;
+        const passCnt = list.filter(c => c.ok).length;
+        const blkCnt = list.length - passCnt;
+        if ($('arenaStatChecks')) $('arenaStatChecks').textContent = String(list.length);
         if ($('arenaStatPass')) $('arenaStatPass').textContent = String(passCnt);
         if ($('arenaStatBlocked')) $('arenaStatBlocked').textContent = String(blkCnt);
 
         const tbody = $('arenaCheckRows');
         if (!tbody) return;
-        if (!guardChecks.length) {
-          tbody.innerHTML = '<tr><td colspan="7" class="rs">今日尚無下單前檢查紀錄（無資料）</td></tr>';
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="rs">今日尚無下單前檢查紀錄（盤後可按「🎬 盤後重播歷史回測」查看歷史成交狀態）</td></tr>';
           return;
         }
-        tbody.innerHTML = guardChecks.slice(0, 30).map(c => `
+        tbody.innerHTML = list.slice(0, 30).map(c => `
           <tr>
             <td>${esc(String(c.time || '').slice(11, 19) || String(c.time || ''))}</td>
             <td><b>${esc(c.symbol)}</b></td>
@@ -28246,20 +28668,133 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             <td class="shl-arena-hide-m">${c.proposed ?? '—'}</td>
             <td>${c.counterparty ?? '無資料'}<div class="rs">${esc(c.source || '')} ${esc(c.quote_time || '')}</div></td>
             <td>${c.tick_diff ?? '—'}</td>
-            <td>${c.ok ? `<span class="ok">PASS</span> @${esc(c.fill_price)}` : `<span class="ng">BLOCK</span><div class="rs">${esc((c.reasons || []).join('；'))}</div>`}</td>
+            <td>${c.ok ? `<span class="ok">PASS</span> @${esc(c.fill_price)}${c.pnl_tag ? `<div class="rs">${esc(c.pnl_tag)}</div>` : ''}` : `<span class="ng">BLOCK</span><div class="rs">${esc((c.reasons || []).join('；'))}</div>`}</td>
           </tr>
         `).join('');
+      }
+
+      // ---------------- v3.41.0: After-Hours Historical Replay Engine ----------------
+      function buildReplayDataset() {
+        const orders = Array.isArray(state.orders) ? state.orders.slice() : [];
+        if (orders.length) {
+          // Sort chronologically ascending so replay plays from oldest to newest
+          orders.sort((a, b) => String(a.time || a.created_at || '').localeCompare(String(b.time || b.created_at || '')));
+          return orders.map(o => {
+            const pnl = (o.realized_pnl_twd !== null && o.realized_pnl_twd !== undefined) ? Number(o.realized_pnl_twd) : null;
+            const px = Number(o.price || o.execPrice || 0);
+            return {
+              time: String(o.time || o.created_at || nowTwDateTime()),
+              symbol: String(o.symbol || '').toUpperCase(),
+              side: String(o.side || 'BUY').toUpperCase(),
+              proposed: px,
+              counterparty: px,
+              source: o.source || o.mode || 'HIST_ORDER',
+              quote_time: String(o.time || '').slice(11, 19),
+              tick_diff: 0,
+              ok: true,
+              fill_price: px,
+              pnl,
+              pnl_tag: pnl !== null ? `${pnl >= 0 ? '+' : ''}${fmtN(pnl)} TWD` : (o.tpSlTag || ''),
+              reasons: []
+            };
+          });
+        }
+        return guardChecks.slice().reverse();
+      }
+
+      function stepReplayOnce() {
+        if (!replayActive || replayPaused) return;
+        if (replayIdx >= replayItems.length) {
+          if ($('arenaReplayStatus')) {
+            const wr = (replayWins + replayLosses) > 0 ? Math.round((replayWins / (replayWins + replayLosses)) * 100) : 0;
+            $('arenaReplayStatus').textContent = `✅ 歷史回測重播完成 (${replayItems.length}/${replayItems.length}) · 累計損益 ${replayCumPnl >= 0 ? '+' : ''}${fmtN(replayCumPnl)} TWD · 勝率 ${wr}% (${replayWins}W/${replayLosses}L)`;
+          }
+          if ($('arenaReplayBarFill')) $('arenaReplayBarFill').style.width = '100%';
+          clearInterval(replayTimer);
+          replayTimer = null;
+          renderPipe(4);
+          return;
+        }
+        const item = replayItems[replayIdx];
+        replayIdx++;
+        if (item.pnl !== null && item.pnl !== undefined && Number.isFinite(item.pnl)) {
+          replayCumPnl += item.pnl;
+          if (item.pnl > 0) replayWins++;
+          else if (item.pnl < 0) replayLosses++;
+        }
+        replayVisibleRows.unshift(item);
+        arenaFocusSym = item.symbol || arenaFocusSym;
+        renderPipe((replayIdx - 1) % STG.length);
+        document.querySelectorAll('#arenaAgentsList .shl-arena-ag').forEach((n, i) => n.classList.toggle('lit', i === ((replayIdx - 1) % 6)));
+        renderChecksTable(replayVisibleRows);
+        renderPills();
+        renderSmcEnergy(arenaFocusSym);
+
+        const cap = Math.max(10000, Number(state.initialCapitalTwd || 1000000));
+        const eqNow = cap + replayCumPnl;
+        const pct = Math.round((replayIdx / Math.max(1, replayItems.length)) * 100);
+        if ($('arenaReplayBarFill')) $('arenaReplayBarFill').style.width = `${pct}%`;
+        if ($('arenaReplayStatus')) {
+          $('arenaReplayStatus').textContent = `🎬 重播中 [${replayIdx}/${replayItems.length}] ${item.time} · ${item.symbol} ${item.side} @${item.fill_price} · 累計損益 ${replayCumPnl >= 0 ? '+' : ''}${fmtN(replayCumPnl)} TWD`;
+        }
+        if ($('arenaEqSub')) {
+          $('arenaEqSub').textContent = `🎬 歷史回測重播 · 模擬權益 ${fmtN(eqNow)} TWD（${(eqNow / cap).toFixed(4)}× · ${replayIdx} trades · ${replayWins}W/${replayLosses}L）`;
+        }
+        if ($('arenaRunState')) $('arenaRunState').className = 'shl-arena-run on';
+        if ($('arenaRunText')) $('arenaRunText').textContent = `replay · 歷史回測重播 ${replayIdx}/${replayItems.length} · ${item.time}`;
+      }
+
+      function startReplay() {
+        replayItems = buildReplayDataset();
+        if (!replayItems.length) {
+          showToast('尚無歷史交易紀錄可重播', '請先於盤中成交或載入雲端備份訂單後，再使用盤後歷史回測重播。', 'info');
+          return false;
+        }
+        if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+        replayActive = true;
+        replayPaused = false;
+        replayIdx = 0;
+        replayVisibleRows = [];
+        replayCumPnl = 0;
+        replayWins = 0;
+        replayLosses = 0;
+        const panel = $('arenaReplayPanel');
+        if (panel) panel.style.display = '';
+        if ($('btnArenaReplayPause')) $('btnArenaReplayPause').textContent = '⏸ 暫停';
+        const spd = Math.max(120, Number($('arenaReplaySpeed')?.value || 450));
+        stepReplayOnce();
+        replayTimer = setInterval(stepReplayOnce, spd);
+        window.SHL_ACTION_LOG?.log('system', 'ARENA_REPLAY_START', `啟動盤後歷史回測重播（共 ${replayItems.length} 筆）`, 'OK', 'Arena重播');
+        return true;
+      }
+
+      function toggleReplayPause() {
+        if (!replayActive) return;
+        replayPaused = !replayPaused;
+        if ($('btnArenaReplayPause')) $('btnArenaReplayPause').textContent = replayPaused ? '▶ 繼續' : '⏸ 暫停';
+      }
+
+      function stopReplay() {
+        if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+        replayActive = false;
+        replayPaused = false;
+        const panel = $('arenaReplayPanel');
+        if (panel) panel.style.display = 'none';
+        sync();
       }
 
       function recordCheck(rec) {
         if (!rec || !rec.symbol) return;
         guardChecks.unshift(rec);
         if (guardChecks.length > 60) guardChecks = guardChecks.slice(0, 60);
-        renderChecksTable();
-        sync();
+        if (!replayActive) {
+          renderChecksTable();
+          sync();
+        }
       }
 
       function sync(evt = null) {
+        if (replayActive) return;
         const sessInfo = getSessionPhase();
         const srcInfo = getRealSourceLabel();
         const eq = computeEquityBrief();
@@ -28289,7 +28824,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (clEl) {
           if (!sessInfo.open) {
             clEl.className = 'shl-arena-closed-banner show';
-            clEl.textContent = `⏸ 動態偵測已關閉（${sessInfo.phaseZh}）。交易日 09:00 自動開啟；13:30 收盤後一律不成交。`;
+            clEl.innerHTML = `⏸ 動態偵測已關閉（${esc(sessInfo.phaseZh)}）。交易日 09:00 自動開啟；13:30 收盤後一律不成交。 <button type="button" class="shl-arena-btn" id="btnArenaReplayBanner" style="margin-left:8px;padding:2px 8px;font-size:11px;">🎬 盤後重播歷史回測 (${eq.trades}筆)</button>`;
+            $('btnArenaReplayBanner')?.addEventListener('click', () => startReplay());
           } else {
             clEl.className = 'shl-arena-closed-banner';
           }
@@ -28315,17 +28851,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
         renderAgentsAndRules(sessInfo, srcInfo);
         renderPills();
+        renderSmcEnergy();
         renderChecksTable();
 
         if ($('arenaFootStatus')) {
-          $('arenaFootStatus').textContent = `${isLive ? 'LIVE 永豐實盤' : 'PAPER ONLY · SIM'} · 台股漲紅跌綠 · 紀錄寫入 TradeDB / 雲端 · ${sessInfo.nowStr}`;
+          $('arenaFootStatus').textContent = `${isLive ? 'LIVE 永豐實盤' : 'PAPER ONLY · SIM'} · 4-Tick保底＋動量反轉優先出單 · ${sessInfo.nowStr}`;
         }
 
-        // Start/stop lightweight pipeline pulse strictly based on market open state
         const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (sessInfo.open && !rm && !animTimer) {
           animTimer = setInterval(() => {
-            if ($('shlArenaSection')?.style.display === 'none') return;
+            if (replayActive || $('shlArenaSection')?.style.display === 'none') return;
             if (!getSessionPhase().open) {
               clearInterval(animTimer); animTimer = null; renderPipe(null);
               document.querySelectorAll('#arenaAgentsList .shl-arena-ag').forEach(n => n.classList.remove('lit'));
@@ -28361,6 +28897,23 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             document.getElementById('btnRunDiagPipeline')?.click();
           }
         });
+        $('btnArenaReplayFooter')?.addEventListener('click', () => {
+          if (replayActive) stopReplay();
+          else startReplay();
+        });
+        $('btnArenaReplayPause')?.addEventListener('click', () => toggleReplayPause());
+        $('btnArenaReplayStop')?.addEventListener('click', () => stopReplay());
+        $('arenaReplaySpeed')?.addEventListener('change', () => {
+          if (replayActive && replayTimer) {
+            clearInterval(replayTimer);
+            replayTimer = setInterval(stepReplayOnce, Math.max(120, Number($('arenaReplaySpeed')?.value || 450)));
+          }
+        });
+        $('btnArenaShioajiDiag')?.addEventListener('click', async () => {
+          if (!window.SHL_SHIOAJI_SYNC) return;
+          const res = await window.SHL_SHIOAJI_SYNC.reconnectNow();
+          showToast(res.ok ? '🔌 永豐 API 重連＋同步完成' : '⚠️ 永豐重連提示', res.message || '已完成連線與最新紀錄檢查', res.ok ? 'success' : 'warn');
+        });
         $('btnArenaAuditOrders')?.addEventListener('click', () => window.SHL_ORDER_AUDIT?.open());
 
         renderPipe(null);
@@ -28368,12 +28921,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
         if (!timersStarted) {
           timersStarted = true;
-          // Refresh clock/status every 3s during intraday, or every 30s when closed
           setInterval(() => {
-            if (sec.style.display === 'none') return;
+            if (replayActive || sec.style.display === 'none') return;
             sync();
           }, 3000);
-          // Step 1 intraday 15s live dashboard auto-refresh (pauses automatically when closed)
           setInterval(() => {
             if (typeof isTwSimTradingWindow === 'function' && !isTwSimTradingWindow().open) return;
             if (window.SHL_EXT && typeof window.SHL_EXT.refreshRealtimeQuotes === 'function') {
@@ -28383,7 +28934,12 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         }
       }
 
-      return { init, sync, recordCheck, pushFeed, showMilestone, getSyncedSymbols, getChecks: () => guardChecks };
+      return {
+        init, sync, recordCheck, pushFeed, showMilestone, getSyncedSymbols,
+        getChecks: () => guardChecks,
+        startReplay, toggleReplayPause, stopReplay,
+        isReplaying: () => replayActive
+      };
     })();
 
     // =========================================================================
@@ -28757,6 +29313,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       safeBoot('DAILY_PNL', () => window.SHL_DAILY_PNL?.init());
       safeBoot('TRADE_BACKUP', () => window.SHL_TRADE_BACKUP?.init());
       safeBoot('SELF_EVOLVE', () => window.SHL_SELF_EVOLVE?.init());
+      safeBoot('SHIOAJI_SYNC', () => window.SHL_SHIOAJI_SYNC?.init());
       safeBoot('ARENA', () => window.SHL_ARENA?.init());
       safeBoot('ORDER_AUDIT', () => window.SHL_ORDER_AUDIT?.init());
       safeBoot('TOTP_AUTH', () => window.SHL_TOTP_AUTH?.init());

@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.41.0 · 版本說明
+              v3.42.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3460,15 +3460,18 @@
             </table>
           </div>
 
-          <!-- v3.25.0: GrokBot2-Style Dedicated High-Efficiency Bot Matrix × Jev System One Visual Screener Chart -->
+          <!-- v3.42.0: Jev System One Matrix (Default OFF to save free quota; toggle ON or configure API to enable) -->
           <div id="strat30Box" style="border:1px solid #c7d2fe;border-radius:10px;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);overflow:hidden;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#1e1b4b;color:#f8fafc;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong style="font-size:13px;">⚡ Jev System One 極速選股圖表 × 專責高效交易矩陣</strong>
-                <span class="badge" style="background:#14532d;color:#86efac;border:1px solid #22c55e;font-size:10.5px;">💰 免費模式 $0（嚴格零收費）</span>
-                <span id="strat30JevQuotaBadge" class="badge" style="background:#0f172a;color:#fde68a;border:1px solid #475569;font-size:10.5px;">🛡️ Jev 額度守衛：超額自動停用待更新</span>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#312e81;border:1px solid #6366f1;font-size:11px;color:#fde68a;font-weight:800;cursor:pointer;" title="免費額度較低，預設關閉以節省流量；切換開啟或設定 API Key 後即可啟用">
+                  <input type="checkbox" id="chkJevMatrixEnable" />
+                  <span id="jevMatrixEnableLabel">⏸ 預設關閉（點擊開啟）</span>
+                </label>
+                <span id="strat30JevQuotaBadge" class="badge" style="background:#0f172a;color:#94a3b8;border:1px solid #475569;font-size:10.5px;">🛡️ Jev 額度守衛：已關閉省流量</span>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div id="jevHeaderControls" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
                 <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#fde68a;font-weight:700;cursor:pointer;" title="每 15 秒自動以本機免費 Jev System One 高速重算所選標的並更新圖表（$0）">
                   <input type="checkbox" id="chkJevFastPoll" />
                   ⚡ 15 秒極速輪詢
@@ -3480,6 +3483,12 @@
               </div>
             </div>
 
+            <div id="jevDisabledNotice" style="padding:10px 14px;background:#f8fafc;color:#475569;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span>⏸ <strong>Jev System One 矩陣目前預設關閉</strong>（因免費 API 額度較低，已暫停背景查詢以節省流量；需要時請切換上方開關或於設定填入 API Key 後開啟）。</span>
+              <button type="button" id="btnJevQuickEnable" class="btn btn-sm" style="background:#4f46e5;color:#fff;border-color:#6366f1;font-size:11px;padding:3px 10px;">▶ 立即開啟 Jev 矩陣</button>
+            </div>
+
+            <div id="jevMatrixBody" style="display:none;">
             <!-- Dedicated Bot Platform Matrix (One Bot Per Role · High-Speed Shioaji Execution) -->
             <div id="grokBotPlatformMatrix" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;padding:10px 12px;background:#0f172a;border-bottom:1px solid #1e293b;color:#f8fafc;">
               <div style="background:rgba(30,41,59,0.85);border:1px solid rgba(239,68,68,0.35);border-radius:9px;padding:9px 11px;">
@@ -3551,6 +3560,7 @@
                 </tbody>
               </table>
             </div>
+            </div>
           </div>
 
           <!-- Collapsible Backend SQLite Diagnostic History & Stats -->
@@ -3584,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.41.0 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.42.0 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -22715,8 +22725,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.41.0';
+      const CURRENT_VERSION = 'v3.42.0';
       const HISTORY = [
+        {
+          ver: 'v3.42.0',
+          items: [
+            '升級「多 50 檔 ＋ 空 50 檔 ＋ 自選股」動態組合與多空雙向交易：前 50 檔範圍（#wrUniverse）與 Step 2 掃描範圍全面由 25+25 擴增為完整多 50 檔＋空 50 檔＋自選股（支援全市場／僅個股／成交值門檻／僅多50／僅空50／12大產業鏈自動調整），預設開放多空雙向交易（做多＋現沖先賣皆可做，並提供開關隨時切換）',
+            '升級多空通用獲利保護與移動出場機制：不管多單或空單，正獲利皆享「4 Tick 保底鎖利」（profitFloorTicks，預設 4T 可修改）；獲利超過「10 Tick」（trailTriggerTicks，預設 10T 可修改）自動啟動移動出場，預設「回檔 4 Tick 即出場」（trailPullbackTicks，開放於策略設定自由修改），同時保留動量反轉優先出單',
+            '⚡ Jev System One 極速選股圖表 × 專責高效交易矩陣預設關閉省流量：因免費額度較低，預設收合並停止背景輪詢與 API 請求；提供一鍵開關（#chkJevMatrixEnable）或設定 API Key 後再隨時開啟',
+            '強化 SHL TW Quant Arena「SHIOAJI」Agent 即時連線偵測與斷線重連：每 12 秒主動探測 /api/v1/shioaji/health-diagnostics 顯示即時連線燈號、延遲毫秒與重連次數，偵測到斷線自動觸發重連（30 秒防抖），點擊 SHIOAJI 卡片即可立即手動偵測並重連'
+          ]
+        },
         {
           ver: 'v3.41.0',
           items: [
@@ -23396,6 +23415,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         slMode: 'smc', atrMult: 1.2, slPct: 4, rrr: 2.0, riskPct: 4, capital: 1000000, maxLev: 1,
         ofFilter: true, volFilter: true, volMult: 1.5, imbalance: 1.5,
         be: true, fib: true, granville: true, minHold: 2, cooldown: 1,
+        allowShortExecution: true, profitFloorTicks: 4, trailTriggerTicks: 10, trailPullbackTicks: 4,
         boxLen: 20, squeezeMax: 3, fvgMinTicks: 1, fvgAge: 60,
         feePct: 0.1425, taxDayPct: 0.15, taxSwingPct: 0.3, shortFeePct: 0.08,
         chartOverlay: true, autoTrade: false, forceExit: true, scanSec: 5, earlyBePct: 0.45, stops: {}, lastAuto: {}
@@ -23752,7 +23772,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             <div class="wr-grid">
               <label>即時資料源<select id="wrDataMode"><option value="auto">自動（有 Token→永豐，否則 MIS）</option><option value="shioaji">強制永豐 Shioaji</option><option value="mis">強制 TWSE MIS 估算</option></select></label>
               <label>訊號模式<select id="wrIndMode"><option value="fvg">BOS + FVG 回測（Pine 預設）</option><option value="bos">僅 SMC BOS</option><option value="fvgOnly">僅 FVG 回測</option></select></label>
-              <label>前50檔範圍<select id="wrUniverse"><option value="all">全市場（含ETF·即時排行）</option><option value="stocks">僅台股個股（排除ETF）</option><option value="liquid">全市場 · 成交值≥門檻</option><option value="chain">12 大產業鏈＋自選股</option></select></label>
+              <label>多50＋空50＋自選股範圍<select id="wrUniverse"><option value="all">多50＋空50＋自選股（全市場含ETF）</option><option value="stocks">多50＋空50＋自選股（僅台股個股）</option><option value="liquid">多50＋空50＋自選股（成交值≥門檻）</option><option value="bull50">僅多方前50＋自選股</option><option value="bear50">僅空方前50＋自選股</option><option value="chain">12 大產業鏈＋自選股</option></select></label>
               <label>成交值門檻(百萬)<input id="wrMinVal" type="number" min="0" step="10"></label>
               <label>量化 K 線級距<select id="wrIv"><option value="240">4 小時 (4H)</option><option value="60">1 小時 (1H)</option></select></label>
               <label>止損模式<select id="wrSlMode"><option value="smc">SMC 結構邊界</option><option value="atr">ATR 動態</option><option value="pct">固定百分比</option></select></label>
@@ -23762,8 +23782,12 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label>單筆風險 %<input id="wrRisk" type="number" step="0.5" min="0.1"></label>
               <label>本金 (TWD)<input id="wrCap" type="number" step="10000" min="10000"></label>
               <label>最大槓桿<input id="wrLev" type="number" step="1" min="1" max="20"></label>
+              <label title="多空正獲利皆保底此 Tick 數">獲利保底 (Tick)<input id="wrProfitFloorTicks" type="number" step="1" min="1" max="30"></label>
+              <label title="獲利超過此 Tick 數自動啟動移動出場">移動出場觸發 (Tick)<input id="wrTrailTriggerTicks" type="number" step="1" min="5" max="50"></label>
+              <label title="啟動移動出場後，從最高/最低點回檔此 Tick 數即自動出場（預設 4 Tick，可自由修改）">移動回檔出場 (Tick)<input id="wrTrailPullbackTicks" type="number" step="1" min="1" max="20"></label>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12px">
+              <label style="flex-direction:row;align-items:center;gap:4px;color:#0f766e;font-weight:700"><input type="checkbox" id="wrAllowShort">⚡ 多空雙向交易（做多＋現沖先賣皆可做）</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrOf">大單/OF Delta 過濾</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrVol">爆量 1.5× 過濾</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrBe">1R 保本</label>
@@ -23771,7 +23795,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrGran">Granville MA50 反轉出場</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrForce">13:25 尾盤強制出場</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrOverlay">K 線圖顯示進出場／FVG</label>
-              <label style="flex-direction:row;align-items:center;gap:4px;color:#b91c1c"><input type="checkbox" id="wrAuto">🤖 自選股自動進出場（SIM／LIVE 共用止盈止損，每 60 秒）</label>
+              <label style="flex-direction:row;align-items:center;gap:4px;color:#b91c1c"><input type="checkbox" id="wrAuto">🤖 多50+空50+自選股自動進出場（SIM／LIVE 共用止盈止損，每 60 秒）</label>
             </div>
             <div style="font-size:11px;color:#64748b;margin-top:6px">費用模型：手續費 0.1425%（折讓月結）、當沖證交稅 0.15%／波段 0.3%、現股空單 +0.08%、滑點 1 tick。模擬單與正式單的掛單、下單、止盈與止損邏輯完全相同；唯一差異為正式單（LIVE）會透過永豐 API 與憑證送至真實市場交易，模擬單（SIM）僅本地撮合不進市場。</div>
           </div>
@@ -23787,11 +23811,35 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         document.body.appendChild(m);
         m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
         $('wrClose').onclick = () => m.classList.remove('open');
-        const bindSel = (id, key, num) => { const el = $(id); el.onchange = () => { if (key === 'capital' && window.SHL_AUTO_DASH && typeof window.SHL_AUTO_DASH.applyPrincipalCapital === 'function') { window.SHL_AUTO_DASH.applyPrincipalCapital(el.value); return; } const c = cfg(); c[key] = num ? Number(el.value) : el.value; save(); }; };
+        const bindSel = (id, key, num) => {
+          const el = $(id);
+          if (!el) return;
+          el.onchange = () => {
+            if (key === 'capital' && window.SHL_AUTO_DASH && typeof window.SHL_AUTO_DASH.applyPrincipalCapital === 'function') {
+              window.SHL_AUTO_DASH.applyPrincipalCapital(el.value);
+              return;
+            }
+            const c = cfg();
+            c[key] = num ? Number(el.value) : el.value;
+            save();
+            if (key === 'universe') {
+              refreshRank().catch(() => {});
+              if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.loadUniverseIfNeeded === 'function') {
+                const dm = document.getElementById('diagScopeSelect')?.value || 'shioaji_dynamic';
+                window.SHL_DIAG_NET.loadUniverseIfNeeded(dm, true).catch(() => {});
+              }
+            }
+            if (['profitFloorTicks', 'trailTriggerTicks', 'trailPullbackTicks', 'universe'].includes(key)) {
+              window.SHL_ARENA?.sync?.();
+            }
+          };
+        };
         [['wrDataMode', 'dataMode'], ['wrIndMode', 'indMode'], ['wrUniverse', 'universe'], ['wrIv', 'iv'], ['wrSlMode', 'slMode']].forEach(a => bindSel(a[0], a[1]));
-        [['wrMinVal', 'minValueM'], ['wrAtr', 'atrMult'], ['wrSlPct', 'slPct'], ['wrRrr', 'rrr'], ['wrRisk', 'riskPct'], ['wrCap', 'capital'], ['wrLev', 'maxLev']].forEach(a => bindSel(a[0], a[1], true));
-        [['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, key]) => {
-          $(id).onchange = () => { cfg()[key] = $(id).checked; save(); if (key === 'autoTrade') applyAuto(); if (key === 'chartOverlay' && typeof renderRawPriceChart === 'function') renderRawPriceChart(); };
+        [['wrMinVal', 'minValueM'], ['wrAtr', 'atrMult'], ['wrSlPct', 'slPct'], ['wrRrr', 'rrr'], ['wrRisk', 'riskPct'], ['wrCap', 'capital'], ['wrLev', 'maxLev'], ['wrProfitFloorTicks', 'profitFloorTicks'], ['wrTrailTriggerTicks', 'trailTriggerTicks'], ['wrTrailPullbackTicks', 'trailPullbackTicks']].forEach(a => bindSel(a[0], a[1], true));
+        [['wrAllowShort', 'allowShortExecution'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, key]) => {
+          const el = $(id);
+          if (!el) return;
+          el.onchange = () => { cfg()[key] = el.checked; save(); if (key === 'autoTrade') applyAuto(); if (key === 'allowShortExecution') window.SHL_ARENA?.sync?.(); if (key === 'chartOverlay' && typeof renderRawPriceChart === 'function') renderRawPriceChart(); };
         });
         $('wrBtnTrend').onclick = refreshTrend; $('wrBtnRank').onclick = refreshRank; $('wrBtnWatch').onclick = () => scanWatch(false);
         $('wrBtnOne').onclick = () => analyzeOne($('wrSym').value.trim().toUpperCase());
@@ -23803,7 +23851,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const set = (id, v) => { const el = $(id); if (el) el.value = v; };
         set('wrDataMode', c.dataMode); set('wrIndMode', c.indMode); set('wrUniverse', c.universe); set('wrIv', c.iv); set('wrSlMode', c.slMode);
         set('wrMinVal', c.minValueM); set('wrAtr', c.atrMult); set('wrSlPct', c.slPct); set('wrRrr', c.rrr); set('wrRisk', c.riskPct); set('wrCap', c.capital); set('wrLev', c.maxLev);
-        [['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, k]) => { const el = $(id); if (el) el.checked = !!c[k]; });
+        set('wrProfitFloorTicks', c.profitFloorTicks ?? 4); set('wrTrailTriggerTicks', c.trailTriggerTicks ?? 10); set('wrTrailPullbackTicks', c.trailPullbackTicks ?? 4);
+        [['wrAllowShort', 'allowShortExecution'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, k]) => { const el = $(id); if (el) el.checked = !!c[k]; });
         const ob = $('wrBtnOrder');
         if (ob) ob.textContent = state.envMode === 'LIVE' ? '依訊號下單（永豐實盤）' : '依訊號下單（模擬單）';
         const b = $('wrSrcBadge');
@@ -23852,8 +23901,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       async function loadRank() {
         const c = cfg(); const base = getApiBase();
+        const apiUni = c.universe === 'chain' ? 'custom' : (['bull50', 'bear50'].includes(c.universe) ? 'all' : c.universe);
         if (base) {
-          let url = `${base}/api/v1/market/rank?limit=50&universe=${c.universe === 'chain' ? 'custom' : c.universe}&min_value_m=${c.minValueM}`;
+          let url = `${base}/api/v1/market/rank?limit=50&universe=${apiUni}&min_value_m=${c.minValueM}`;
           if (c.universe === 'chain') {
             const set = new Set((state.watchlist || []).map(w => (typeof w === 'string' ? w : w.symbol)));
             try { (window.SHL_EXT?.FLOW_CHAINS_SYMBOLS || []).forEach(s => set.add(s)); } catch (e) {}
@@ -24367,30 +24417,41 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             if (!isShort) {
               const tk = window.SHL_TW_TICK;
               const tickSz = tk ? tk.tickSize(px, sym) : tick(px, sym);
+              const floorTicks = Math.max(1, Number(c.profitFloorTicks ?? 4));
+              const trailTrigTicks = Math.max(floorTicks + 1, Number(c.trailTriggerTicks ?? 10));
+              const trailPullTicks = Math.max(1, Number(c.trailPullbackTicks ?? 4));
               st.tickSize = tickSz;
               st.ext = Math.max(st.ext, px);
               const run = st.ext - st.entry;
               const gainTicks = (px - st.entry) / Math.max(tickSz, 0.01);
               const extTicks = run / Math.max(tickSz, 0.01);
-              const fourTickFloor = tk ? tk.snapUp(st.entry + tickSz * 4, sym) : snap(st.entry + tickSz * 4, sym, 'up');
+              const fourTickFloor = tk ? tk.snapUp(st.entry + tickSz * floorTicks, sym) : snap(st.entry + tickSz * floorTicks, sym, 'up');
               const earlyBeDist = st.entry * (Math.max(0.3, Number(c.earlyBePct || 0.45)) / 100);
 
-              // v3.41.0: 4-Tick Profit Floor Lock (達 +4 tick 即刻拉升保底鎖利，避免微利扣稅費反虧)
-              if (extTicks >= 4.0) {
+              // v3.42.0: >10 Tick Trailing Exit (default 4-Tick pullback, user-editable) + 4-Tick Profit Floor
+              if (extTicks >= trailTrigTicks) {
+                const trailStopPx = tk
+                  ? tk.snapDown(Math.max(fourTickFloor, st.ext - tickSz * trailPullTicks), sym)
+                  : snap(Math.max(fourTickFloor, st.ext - tickSz * trailPullTicks), sym, 'down');
+                if (trailStopPx > st.sl) {
+                  st.sl = trailStopPx;
+                  st.stage = `🚀 >${trailTrigTicks}T移動出場(回檔${trailPullTicks}T)`;
+                }
+              } else if (extTicks >= floorTicks) {
                 const trueBe = tk ? tk.calcNetBreakeven(st.entry, 1, sym, isIntra(c.iv)) : snap(st.entry * 1.0026, sym, 'up');
                 const floorPx = Math.max(fourTickFloor, trueBe);
-                if (floorPx > st.sl) { st.sl = floorPx; st.stage = '🛡️ 4-Tick保底鎖利'; }
+                if (floorPx > st.sl) { st.sl = floorPx; st.stage = `🛡️ ${floorTicks}-Tick保底鎖利`; }
               } else if (c.be && (run >= earlyBeDist || run >= rUnit)) {
                 const trueBe = tk ? tk.calcNetBreakeven(st.entry, 1, sym, isIntra(c.iv)) : snap(st.entry * 1.0026, sym, 'up');
                 if (trueBe > st.sl) { st.sl = trueBe; st.stage = '🛡️ 極速真保本'; }
               }
               if (run >= rUnit * 1.5) {
                 const lockPx = tk ? tk.snapUp(Math.max(fourTickFloor, st.entry + rUnit * 0.6), sym) : snap(Math.max(fourTickFloor, st.entry + rUnit * 0.6), sym, 'up');
-                if (lockPx > st.sl) { st.sl = lockPx; st.stage = '🔒 鎖利+0.6R(≥4T)'; }
+                if (lockPx > st.sl) { st.sl = lockPx; st.stage = `🔒 鎖利+0.6R(≥${floorTicks}T)`; }
               }
               if (c.fib && run >= rUnit * 2.0) {
                 const tightTrail = tk ? tk.snapDown(Math.max(fourTickFloor, st.ext - run * 0.30), sym) : snap(Math.max(fourTickFloor, st.ext - run * 0.30), sym, 'down');
-                if (tightTrail > st.sl) { st.sl = tightTrail; st.stage = '🚀 2R移動停利(≥4T)'; }
+                if (tightTrail > st.sl) { st.sl = tightTrail; st.stage = `🚀 2R移動停利(≥${floorTicks}T)`; }
               } else if (c.fib && run >= rUnit) {
                 const nsl = tk ? tk.snapDown(Math.max(fourTickFloor, st.ext - run * 0.382), sym) : snap(Math.max(fourTickFloor, st.ext - run * 0.382), sym, 'down');
                 if (nsl > st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤(≥4T)'; }
@@ -24465,31 +24526,42 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 }
               }
             } else {
-              // SHORT position 4-Tick profit floor + momentum reversal priority exit + 3-stage ratchet
+              // SHORT position: editable 4-Tick profit floor + >10-Tick trailing exit (default 4T pullback) + momentum reversal priority exit
               const tk = window.SHL_TW_TICK;
               const tickSz = tk ? tk.tickSize(px, sym) : tick(px, sym);
+              const floorTicks = Math.max(1, Number(c.profitFloorTicks ?? 4));
+              const trailTrigTicks = Math.max(floorTicks + 1, Number(c.trailTriggerTicks ?? 10));
+              const trailPullTicks = Math.max(1, Number(c.trailPullbackTicks ?? 4));
               st.tickSize = tickSz;
               st.ext = Math.min(st.ext, px);
               const run = st.entry - st.ext;
               const gainTicks = (st.entry - px) / Math.max(tickSz, 0.01);
               const extTicks = run / Math.max(tickSz, 0.01);
-              const fourTickFloor = tk ? tk.snapDown(st.entry - tickSz * 4, sym) : snap(st.entry - tickSz * 4, sym, 'down');
+              const fourTickFloor = tk ? tk.snapDown(st.entry - tickSz * floorTicks, sym) : snap(st.entry - tickSz * floorTicks, sym, 'down');
 
-              if (extTicks >= 4.0) {
+              if (extTicks >= trailTrigTicks) {
+                const trailStopPx = tk
+                  ? tk.snapUp(Math.min(fourTickFloor, st.ext + tickSz * trailPullTicks), sym)
+                  : snap(Math.min(fourTickFloor, st.ext + tickSz * trailPullTicks), sym, 'up');
+                if (trailStopPx < st.sl) {
+                  st.sl = trailStopPx;
+                  st.stage = `🚀 空單>${trailTrigTicks}T移動出場(回檔${trailPullTicks}T)`;
+                }
+              } else if (extTicks >= floorTicks) {
                 const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, true) : snap(st.entry * 0.9975, sym, 'down');
                 const floorPx = Math.min(fourTickFloor, trueBe);
-                if (floorPx < st.sl) { st.sl = floorPx; st.stage = '🛡️ 4-Tick保底鎖利'; }
+                if (floorPx < st.sl) { st.sl = floorPx; st.stage = `🛡️ ${floorTicks}-Tick保底鎖利`; }
               } else if (c.be && run >= rUnit) {
                 const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, true) : snap(st.entry * 0.9975, sym, 'down');
                 if (trueBe < st.sl) { st.sl = trueBe; st.stage = '🛡️ 真保本'; }
               }
               if (run >= rUnit * 1.5) {
                 const lockPx = tk ? tk.snapDown(Math.min(fourTickFloor, st.entry - rUnit * 0.6), sym) : snap(Math.min(fourTickFloor, st.entry - rUnit * 0.6), sym, 'down');
-                if (lockPx < st.sl) { st.sl = lockPx; st.stage = '🔒 鎖利+0.6R(≥4T)'; }
+                if (lockPx < st.sl) { st.sl = lockPx; st.stage = `🔒 鎖利+0.6R(≥${floorTicks}T)`; }
               }
               if (c.fib && run >= rUnit * 2.0) {
                 const tightTrail = tk ? tk.snapUp(Math.min(fourTickFloor, st.ext + run * 0.30), sym) : snap(Math.min(fourTickFloor, st.ext + run * 0.30), sym, 'up');
-                if (tightTrail < st.sl) { st.sl = tightTrail; st.stage = '🚀 2R移動停利(≥4T)'; }
+                if (tightTrail < st.sl) { st.sl = tightTrail; st.stage = `🚀 2R移動停利(≥${floorTicks}T)`; }
               } else if (c.fib && run >= rUnit) {
                 const nsl = tk ? tk.snapUp(Math.min(fourTickFloor, st.ext + run * 0.382), sym) : snap(Math.min(fourTickFloor, st.ext + run * 0.382), sym, 'up');
                 if (nsl < st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤(≥4T)'; }
@@ -25380,42 +25452,51 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                   }
                 }
               });
-              const bulls = bullArr.slice(0, 25).map(x => x.symbol);
-              const bears = bearArr.slice(0, 25).map(x => x.symbol);
-              if (mode === 'sectors12_watch') {
-                // 完整保留全部 12 大產業鏈 39 檔 + 全部自選股
+              const warUni = window.SHL_WAR?.cfg?.()?.universe || 'all';
+              const bulls = bullArr.slice(0, 50).map(x => x.symbol);
+              const bears = bearArr.slice(0, 50).map(x => x.symbol);
+              if (mode === 'sectors12_watch' || warUni === 'chain') {
+                // 完整保留全部 12 大產業鏈 + 多50 + 空50 + 自選股
                 picked = [...bulls, ...bears, ...chains12Syms, ...watchSyms];
-              } else if (mode === 'stocks_only') {
-                // 100% 動態 API 個股排行（不硬編碼，濾除 ETF）
-                picked = [...bulls, ...bears].filter(s => !String(s || '').startsWith('00'));
+              } else if (warUni === 'bull50') {
+                // 僅多方前 50 檔 ＋ 自選股
+                picked = [...bulls, ...watchSyms];
+              } else if (warUni === 'bear50') {
+                // 僅空方前 50 檔 ＋ 自選股
+                picked = [...bears, ...watchSyms];
+              } else if (mode === 'stocks_only' || warUni === 'stocks') {
+                // 多50檔 + 空50檔（濾除 ETF）＋ 自選股
+                picked = [...bulls, ...bears].filter(s => !String(s || '').startsWith('00')).concat(watchSyms);
               } else {
-                // shioaji_dynamic / market_all：100% 採用永豐 API／全市場動態排行回傳之真實股票代號（絕不硬編碼塞入假名單）
-                picked = [...bulls, ...bears];
+                // 預設：多 50 檔 ＋ 空 50 檔 ＋ 自選股（依選擇自動調整）
+                picked = [...bulls, ...bears, ...watchSyms];
               }
             }
           } catch (e) {}
         }
         if (!picked.length) {
           const lr = window.SHL_WAR && typeof window.SHL_WAR.getLastRank === 'function' ? window.SHL_WAR.getLastRank() : null;
+          const warUni = window.SHL_WAR?.cfg?.()?.universe || 'all';
           if (lr) {
-            const filterFn = mode === 'stocks_only' ? (x => !String(x.symbol || '').startsWith('00')) : (() => true);
+            const filterFn = (mode === 'stocks_only' || warUni === 'stocks') ? (x => !String(x.symbol || '').startsWith('00')) : (() => true);
             const bA = (lr.bulls || lr.bull || []).filter(filterFn);
             const dA = (lr.bears || lr.bear || []).filter(filterFn);
-            picked = [...bA.slice(0, 25).map(x => x.symbol), ...dA.slice(0, 25).map(x => x.symbol)];
-            if (picked.length) lastUniverseSource = lr.source || '盤中作戰室動態排行快取';
+            if (warUni === 'bull50') picked = [...bA.slice(0, 50).map(x => x.symbol), ...watchSyms];
+            else if (warUni === 'bear50') picked = [...dA.slice(0, 50).map(x => x.symbol), ...watchSyms];
+            else picked = [...bA.slice(0, 50).map(x => x.symbol), ...dA.slice(0, 50).map(x => x.symbol), ...watchSyms];
+            if (picked.length) lastUniverseSource = lr.source || '多50+空50+自選股動態快取';
           }
           if (!picked.length) {
             if (mode === 'sectors12_watch') {
               picked = [...chains12Syms, ...watchSyms];
               lastUniverseSource = '12 大產業鏈 ＋ 自選股';
             } else {
-              // 未連線後端時不硬編碼假清單，僅以使用者自選股暫代並標示等待永豐連線
               picked = mode === 'stocks_only' ? watchSyms.filter(s => !String(s || '').startsWith('00')) : watchSyms;
               lastUniverseSource = '等待永豐 API 連線（暫以自選股待命）';
             }
           }
         }
-        const unique = Array.from(new Set(picked.filter(Boolean))).slice(0, maxCount);
+        const unique = Array.from(new Set(picked.filter(Boolean))).slice(0, Math.max(maxCount || 150, 150));
         universeCache[mode] = { ts: Date.now(), syms: unique };
         renderChips();
         if (window.SHL_FLOWCHART && typeof window.SHL_FLOWCHART.render === 'function') window.SHL_FLOWCHART.render();
@@ -26081,6 +26162,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       }
 
       async function runStrategy30(prefetchedBarsMap = null, prefetchedQuotes = null) {
+        if (window.SHL_JEV_CHART && typeof window.SHL_JEV_CHART.isEnabled === 'function' && !window.SHL_JEV_CHART.isEnabled()) {
+          return;
+        }
         const apiBase = getApiBase();
         const btn = $('btnRunStrat30');
         const metaBar = $('strat30MetaBar');
@@ -26555,7 +26639,63 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         draw();
       }
 
+      function isEnabled() {
+        return Boolean(state?.ext?.jevMatrixEnabled === true);
+      }
+
+      function setEnabled(on, persist = true) {
+        const next = Boolean(on);
+        state.ext = state.ext || {};
+        state.ext.jevMatrixEnabled = next;
+        const chk = $('chkJevMatrixEnable');
+        const lbl = $('jevMatrixEnableLabel');
+        const body = $('jevMatrixBody');
+        const notice = $('jevDisabledNotice');
+        const hdrCtrls = $('jevHeaderControls');
+        const badge = $('strat30JevQuotaBadge');
+        if (chk) chk.checked = next;
+        if (lbl) lbl.textContent = next ? '✅ 已開啟（點擊關閉）' : '⏸ 預設關閉（點擊開啟）';
+        if (body) body.style.display = next ? '' : 'none';
+        if (notice) notice.style.display = next ? 'none' : 'flex';
+        if (hdrCtrls) hdrCtrls.style.display = next ? 'flex' : 'none';
+        if (badge) {
+          badge.textContent = next ? '🛡️ Jev 額度守衛：已啟用（超額自動停用）' : '🛡️ Jev 額度守衛：已關閉省流量';
+          badge.style.color = next ? '#fde68a' : '#94a3b8';
+        }
+        if (!next && fastPollTimer) {
+          clearInterval(fastPollTimer);
+          fastPollTimer = null;
+          const fp = $('chkJevFastPoll');
+          if (fp) fp.checked = false;
+        }
+        if (persist && typeof persistState === 'function') {
+          try { persistState(); } catch (_) {}
+        }
+        if (next) {
+          draw();
+          if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.runStrategy30 === 'function') {
+            window.SHL_DIAG_NET.runStrategy30().catch(() => {});
+          }
+        }
+      }
+
       function init() {
+        // v3.42.0: Default OFF to conserve free quota; user can toggle ON anytime or when API is configured
+        const initOn = Boolean(state?.ext?.jevMatrixEnabled === true);
+        setEnabled(initOn, false);
+
+        $('chkJevMatrixEnable')?.addEventListener('change', (e) => {
+          setEnabled(e.target.checked, true);
+          showToast(
+            e.target.checked ? '⚡ Jev System One 矩陣已開啟' : '⏸ Jev System One 矩陣已關閉',
+            e.target.checked ? '已啟用 30 組策略高速選股圖表與專責 Bot 矩陣。' : '已關閉並停止背景查詢以節省免費 API 額度。',
+            e.target.checked ? 'success' : 'info'
+          );
+        });
+        $('btnJevQuickEnable')?.addEventListener('click', () => {
+          setEnabled(true, true);
+          showToast('⚡ Jev System One 矩陣已開啟', '已啟用 30 組策略選股圖表，可隨時透過上方開關關閉。', 'success');
+        });
         $('btnJevChartBar')?.addEventListener('click', () => setMode('bar'));
         $('btnJevChartQuad')?.addEventListener('click', () => setMode('quad'));
         $('jevScreenerCanvas')?.addEventListener('click', (e) => {
@@ -26573,20 +26713,23 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         $('chkJevFastPoll')?.addEventListener('change', (e) => {
           if (fastPollTimer) { clearInterval(fastPollTimer); fastPollTimer = null; }
           if (e.target.checked) {
+            if (!isEnabled()) setEnabled(true, true);
             if (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.runStrategy30 === 'function') {
               window.SHL_DIAG_NET.runStrategy30();
-              fastPollTimer = setInterval(() => window.SHL_DIAG_NET.runStrategy30(), 15000);
+              fastPollTimer = setInterval(() => {
+                if (!isEnabled()) { clearInterval(fastPollTimer); fastPollTimer = null; return; }
+                window.SHL_DIAG_NET.runStrategy30();
+              }, 15000);
             }
             showToast('⚡ Jev 15 秒極速輪詢已啟動', '每 15 秒自動免費重算 30 組策略並更新選股圖表與專責 Bot（$0）。', 'success');
           } else {
             showToast('已停止 15 秒極速輪詢', '可隨時手動點擊「⚡ 執行 30 組策略高速統計」。', 'info');
           }
         });
-        window.addEventListener('resize', draw);
-        draw();
+        window.addEventListener('resize', () => { if (isEnabled()) draw(); });
       }
 
-      return { init, update, draw, setMode };
+      return { init, update, draw, setMode, isEnabled, setEnabled };
     })();
 
     // =========================================================================
@@ -28254,7 +28397,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     })();
 
     // =========================================================================
-    // v3.41.0: INTRADAY SHIOAJI CONNECTION & LATEST TRADE RECORD SYNC GUARD
+    // v3.42.0: REAL-TIME SHIOAJI HEALTH PROBE, AUTO-RECONNECT & TRADE SYNC GUARD
     // =========================================================================
     window.SHL_SHIOAJI_SYNC = (function createShioajiSyncGuard() {
       let lastSync = {
@@ -28266,10 +28409,65 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         broker_trades_count: 0,
         warning: '',
         cors_max_age: 86400,
-        poll_coalesce_pct: 0
+        poll_coalesce_pct: 0,
+        probe_ms: 0,
+        last_probe_at: '',
+        total_reconnects: 0,
+        reconnect_attempts: 0,
+        auto_reconnecting: false
       };
       let syncTimer = null;
+      let probeTimer = null;
       let syncing = false;
+      let probing = false;
+      let lastAutoReconnectTs = 0;
+
+      async function probeHealth(allowAutoReconnect = true) {
+        if (probing) return lastSync;
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!apiBase) return lastSync;
+        probing = true;
+        const t0 = performance.now();
+        try {
+          const r = await fetch(`${apiBase}/api/v1/shioaji/health-diagnostics`, { cache: 'no-store' });
+          if (r.ok) {
+            const j = await r.json();
+            const sj = j.shioaji || {};
+            const dg = j.diagnostics || {};
+            const hasCreds = Boolean(sj.token_configured || sj.sim_token_configured || sj.live_token_configured || sj.http_server_online);
+            const isConnected = Boolean(sj.http_server_online || sj.sdk_connected || dg.sdk_connected);
+            lastSync.has_credentials = hasCreds;
+            lastSync.shioaji_connected = isConnected;
+            lastSync.conn_state = isConnected ? (sj.http_server_online ? 'http_connected' : 'connected') : (sj.conn_state || dg.conn_state || 'disconnected');
+            lastSync.probe_ms = Math.max(1, Math.round(performance.now() - t0));
+            lastSync.last_probe_at = nowTwDateTime();
+            lastSync.total_reconnects = Number(dg.total_reconnects || sj.total_reconnects || 0);
+            lastSync.reconnect_attempts = Number(dg.reconnect_attempts || sj.reconnect_attempts || 0);
+            lastSync.warning = dg.last_error || sj.last_error || '';
+            lastSync.cors_max_age = j?.cors?.preflight_max_age_sec || 86400;
+            lastSync.poll_coalesce_pct = dg?.poll_guard?.coalesce_hit_rate_pct || 0;
+
+            // Auto-reconnect watchdog: if credentials exist but connection dropped, auto-reconnect (30s cooldown)
+            if (allowAutoReconnect && hasCreds && !isConnected && (Date.now() - lastAutoReconnectTs) > 30000) {
+              lastAutoReconnectTs = Date.now();
+              lastSync.auto_reconnecting = true;
+              if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
+              try {
+                await reconnectNow(true);
+              } finally {
+                lastSync.auto_reconnecting = false;
+              }
+            }
+            if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
+          }
+        } catch (_) {
+          lastSync.conn_state = 'backend_offline';
+          lastSync.shioaji_connected = false;
+        } finally {
+          probing = false;
+        }
+        return lastSync;
+      }
 
       async function syncLatestTrades(forceReconnect = false) {
         if (syncing) return lastSync;
@@ -28280,18 +28478,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const resp = await fetch(`${apiBase}/api/v1/shioaji/trades?force_reconnect=${forceReconnect ? 'true' : 'false'}`, { cache: 'no-store' });
           if (resp.ok) {
             const j = await resp.json();
-            lastSync = {
+            lastSync = Object.assign({}, lastSync, {
               shioaji_connected: Boolean(j.shioaji_connected),
               has_credentials: Boolean(j.has_credentials),
               conn_state: j.conn_state || (j.shioaji_connected ? 'connected' : 'disconnected'),
               synced_at: j.synced_at || nowTwDateTime(),
               source_engine: j.source_engine || 'local_sqlite',
               broker_trades_count: Array.isArray(j.broker_trades) ? j.broker_trades.length : 0,
-              warning: j.warning || '',
-              cors_max_age: lastSync.cors_max_age,
-              poll_coalesce_pct: lastSync.poll_coalesce_pct
-            };
-            // Merge any newly synced broker fills into state.orders without duplicating
+              warning: j.warning || ''
+            });
             if (Array.isArray(j.broker_trades) && j.broker_trades.length) {
               const existingIds = new Set((state.orders || []).map(o => String(o.id || o.order_id || '')));
               let added = 0;
@@ -28331,20 +28526,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         return lastSync;
       }
 
-      async function reconnectNow() {
+      async function reconnectNow(isAuto = false) {
         const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
         if (!apiBase) return { ok: false, message: '未連線至後端伺服器' };
         try {
           const r = await fetch(`${apiBase}/api/v1/shioaji/reconnect`, { method: 'POST', cache: 'no-store' });
           const j = await r.json();
           await syncLatestTrades(false);
-          const diagR = await fetch(`${apiBase}/api/v1/shioaji/health-diagnostics`, { cache: 'no-store' });
-          if (diagR.ok) {
-            const dj = await diagR.json();
-            lastSync.cors_max_age = dj?.cors?.preflight_max_age_sec || 86400;
-            lastSync.poll_coalesce_pct = dj?.diagnostics?.poll_guard?.coalesce_hit_rate_pct || 0;
-          }
-          window.SHL_ACTION_LOG?.log('system', 'SHIOAJI_RECONNECT', j.message || '永豐重連檢查完成', j.ok ? 'OK' : 'WARN', '永豐連線');
+          await probeHealth(false);
+          window.SHL_ACTION_LOG?.log('system', isAuto ? 'SHIOAJI_AUTO_RECONNECT' : 'SHIOAJI_RECONNECT', j.message || '永豐重連檢查完成', j.ok ? 'OK' : 'WARN', '永豐連線');
           if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
           return j;
         } catch (err) {
@@ -28357,7 +28547,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!isOpen) return { ok: true };
         const st = await syncLatestTrades(false);
         if (st.has_credentials && !st.shioaji_connected) {
-          const rc = await reconnectNow();
+          const rc = await reconnectNow(true);
           if (!rc.ok && isLiveMode) {
             return { ok: false, reason: rc.message || '盤中永豐 API Key 未連線，實盤下單已攔截' };
           }
@@ -28367,7 +28557,13 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       function init() {
         if (syncTimer) return;
+        probeHealth(true).catch(() => {});
         syncLatestTrades(false).catch(() => {});
+        // Real-time Shioaji connection watchdog every 12s (auto-reconnects if dropped)
+        probeTimer = setInterval(() => {
+          probeHealth(true).catch(() => {});
+        }, 12000);
+        // Intraday latest trade records sync every 15s
         syncTimer = setInterval(() => {
           const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
           if (!isOpen) return;
@@ -28377,6 +28573,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       return {
         init,
+        probeHealth,
         syncLatestTrades,
         reconnectNow,
         ensureConnectedForOrder,
@@ -28385,7 +28582,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     })();
 
     // =========================================================================
-    // v3.41.0: SHL TW QUANT ARENA GUARD PANEL + AFTER-HOURS REPLAY ENGINE
+    // v3.42.0: SHL TW QUANT ARENA GUARD PANEL + AFTER-HOURS REPLAY ENGINE
     // =========================================================================
     window.SHL_ARENA = (function createGuardPanelArenaEngine() {
       const STG = ['QUOTE', 'TICK', 'LIMIT', 'RULES', 'FILL'];
@@ -28460,12 +28657,24 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const withSrc = quotes.find(q => q && q.realtimeSource);
         const sjSync = window.SHL_SHIOAJI_SYNC ? window.SHL_SHIOAJI_SYNC.getStatus() : {};
         const hasSj = Boolean(sjSync.has_credentials || state.backendHealth?.shioaji_configured || (typeof hasValidShioajiToken === 'function' && hasValidShioajiToken()));
-        let sjLabel = '待設定 Token';
-        if (sjSync.shioaji_connected) sjLabel = `持久連線中 · 同步 ${String(sjSync.synced_at || '').slice(11, 19)}`;
-        else if (hasSj) sjLabel = `自動重連就緒 (${sjSync.conn_state || 'standby'})`;
+        const msTag = sjSync.probe_ms ? ` ${sjSync.probe_ms}ms` : '';
+        let sjLabel = '⚪ 待設定永豐 Key（點此重連/設定）';
+        let sjColor = '#64748B';
+        if (sjSync.shioaji_connected) {
+          sjLabel = `🟢 連線正常${msTag} · 重連${sjSync.total_reconnects || 0}次 · 同步 ${String(sjSync.synced_at || sjSync.last_probe_at || '').slice(11, 19)}`;
+          sjColor = '#16A34A';
+        } else if (sjSync.auto_reconnecting || sjSync.conn_state === 'reconnecting' || sjSync.conn_state === 'cooldown') {
+          sjLabel = `🟡 斷線自動重連中… (第${sjSync.reconnect_attempts || 1}次)`;
+          sjColor = '#D97706';
+        } else if (hasSj) {
+          sjLabel = `🟠 已設定 Key · 偵測中${msTag}（點此立即重連）`;
+          sjColor = '#D9822B';
+        }
         return {
           lastSource: withSrc?.realtimeSource || (hasSj ? '永豐 Shioaji 持久實盤' : 'TWSE/TPEx MIS 官方快照'),
-          shioajiStatus: sjLabel
+          shioajiStatus: sjLabel,
+          shioajiColor: sjColor,
+          shioajiConnected: Boolean(sjSync.shioaji_connected)
         };
       }
 
@@ -28546,6 +28755,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const disc = Math.max(0.1, Number(state.feeDiscount || 2.5));
         const stopsCount = Object.keys(wc.stops || {}).length;
         const isLive = state.envMode === 'LIVE';
+        const flT = Math.max(1, Number(wc.profitFloorTicks ?? 4));
+        const trT = Math.max(flT + 1, Number(wc.trailTriggerTicks ?? 10));
+        const pbT = Math.max(1, Number(wc.trailPullbackTicks ?? 4));
 
         const rTitle = $('arenaRulesTitle');
         if (rTitle) rTitle.textContent = `台股規則（${isLive ? 'LIVE 實盤' : 'SIM'}）`;
@@ -28554,18 +28766,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (rulesEl) {
           const rules = [
             ['本金', `${fmtN(cap)} TWD`],
-            ['單位', '整張 1000 股（每次 1 張 · 上限 3 張）'],
-            ['盈利保底', '≥ 4 tick 保底鎖利'],
+            ['選股組合', '多50＋空50＋自選股（自動調整）'],
+            ['交易方向', wc.allowShortExecution ? '多空雙向（做多＋現沖先賣）' : '僅做多'],
+            ['盈利保底', `多空正獲利皆 ≥ ${flT} tick 保底`],
+            ['移動出場', `>${trT} tick 啟動（回檔 ${pbT} tick · 可改）`],
             ['動量反轉', '優先出單（5m/1m SMC+OF）'],
             ['擬價 vs 對手價', '≤ 2 tick'],
-            ['買進後最短持有', '60 秒（動量反轉優先例外）'],
-            ['不新建倉', '13:00 後'],
-            ['收盤出場', '13:20 判斷 / 13:25 強平'],
-            ['偵測關閉', '13:30 收盤（盤後可重播）'],
-            ['永豐連線 / CORS', '持久重連 · 預檢 24h · 2.5s 合併'],
+            ['單位 / 上限', '整張 1000 股（每次 1 張 · 上限 3 張）'],
+            ['不新建倉 / 強平', '13:00 禁新建倉 · 13:25 尾盤強平'],
+            ['永豐連線 / CORS', '實時偵測自動重連 · 預檢 24h'],
             ['手續費', `0.1425% × ${disc}折`],
             ['證交稅', '股票 0.3% / ETF 0.1%'],
-            ['放空', wc.allowShortExecution ? '開' : '關（已寫好未執行）'],
             ['回測滑價', '買賣各 1 tick']
           ];
           rulesEl.innerHTML = rules.map(r => `<div class="shl-arena-rule"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
@@ -28574,19 +28785,27 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const agEl = $('arenaAgentsList');
         if (agEl) {
           const A = [
-            ['QUOTE', '#2F6FEB', 'Q', '最新最佳一檔', srcInfo.lastSource],
-            ['SHIOAJI', '#D9822B', 'S', '永豐 API + 紀錄同步', srcInfo.shioajiStatus],
-            ['SMC + OF', '#0EA5E9', 'F', '5m/1m 多空能量', 'BOS + Order Flow'],
-            ['4T FLOOR', '#16A34A', '4', '4-Tick 保底 + 反轉優先', stopsCount ? `監控 ${stopsCount} 檔持倉` : '動量反轉優先出單'],
-            ['TICK GUARD', '#E5484D', '!', '擬價 vs 對手價 ≤ 2 tick', `${guardChecks.length} 次檢查`],
-            ['REPLAY', '#5B4BDB', 'R', '盤後歷史回測重播', replayActive ? `重播中 ${replayIdx}/${replayItems.length}` : `${(state.orders || []).length} 筆歷史單`]
+            ['QUOTE', '#2F6FEB', 'Q', '最新最佳一檔', srcInfo.lastSource, ''],
+            ['SHIOAJI', srcInfo.shioajiColor || '#D9822B', 'S', '永豐 API 實時偵測＋斷線重連', srcInfo.shioajiStatus, 'shioaji_card'],
+            ['SMC + OF', '#0EA5E9', 'F', '5m/1m 多空能量', 'BOS + Order Flow', ''],
+            ['4T / 10T', '#16A34A', '4', `${flT}T保底 · >${trT}T移動(${pbT}T回檔)`, stopsCount ? `監控 ${stopsCount} 檔持倉` : '多空通用＋反轉優先', ''],
+            ['TICK GUARD', '#E5484D', '!', '擬價 vs 對手價 ≤ 2 tick', `${guardChecks.length} 次檢查`, ''],
+            ['REPLAY', '#5B4BDB', 'R', '盤後歷史回測重播', replayActive ? `重播中 ${replayIdx}/${replayItems.length}` : `${(state.orders || []).length} 筆歷史單`, '']
           ];
           agEl.innerHTML = A.map((a, i) => `
-            <div class="shl-arena-ag" data-ag-idx="${i}">
+            <div class="shl-arena-ag${a[5] === 'shioaji_card' && srcInfo.shioajiConnected ? ' lit' : ''}" data-ag-idx="${i}" data-ag-action="${a[5]}" style="${a[5] === 'shioaji_card' ? 'cursor:pointer;' : ''}" title="${a[5] === 'shioaji_card' ? '點擊立即偵測永豐 API 連線並觸發重連' : ''}">
               <span class="ic" style="background:${a[1]}">${a[2]}</span>
               <span style="min-width:0"><div class="n" style="color:${a[1]}">${a[0]}</div><div class="s">${esc(a[3])} · ${esc(a[4])}</div></span>
             </div>
           `).join('');
+          const sjCard = agEl.querySelector('[data-ag-action="shioaji_card"]');
+          if (sjCard) {
+            sjCard.addEventListener('click', async () => {
+              if (!window.SHL_SHIOAJI_SYNC) return;
+              const res = await window.SHL_SHIOAJI_SYNC.reconnectNow(false);
+              showToast(res.ok ? '🔌 永豐 API 即時重連正常' : '⚠️ 永豐連線偵測', res.message || '已完成即時探測與重連', res.ok ? 'success' : 'warn');
+            });
+          }
         }
       }
 

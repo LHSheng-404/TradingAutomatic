@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.44.1 · 版本說明
+              v3.44.2 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.44.1 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.44.2 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -22795,8 +22795,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.44.1';
+      const CURRENT_VERSION = 'v3.44.2';
       const HISTORY = [
+        {
+          ver: 'v3.44.2',
+          items: [
+            '徹底根治 SHL TW Quant Arena K 線在後端慢／逾時或離線時仍卡在「抓取中…」問題：修復舊版 Tier 2 SHL_WAR.fetchBars 無逾時且對同一失敗後端重複呼叫 3 次導致 arenaKlineInflight 永久卡死的根因',
+            '重構為 4 層獨立不重複備援鏈 ＋ 12 秒硬截止防卡死：① 後端 /api/v1/shioaji/kbars（6s 逾時）→ ② 瀏覽器／App 代理 Yahoo Finance（支援 .TW/.TWO 1m~D）→ ③ 瀏覽器直連 FinMind CORS API（完全不依賴後端）→ ④ 記憶體 K 線快照；並於切換個股／週期時攔截過期非同步回呼與清除舊訊號摘要'
+          ]
+        },
         {
           ver: 'v3.44.1',
           items: [
@@ -23692,16 +23699,36 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       async function fetchBars(sym, iv) {
         const base = getApiBase();
         if (base) {
-          const r = await fetch(`${base}/api/v1/shioaji/kbars/${encodeURIComponent(sym)}?interval=${encodeURIComponent(iv)}`, { cache: 'no-store' });
-          if (!r.ok) throw new Error('K 線 HTTP ' + r.status);
-          const j = await r.json();
-          if (!Array.isArray(j.candles) || !j.candles.length) throw new Error('無 K 線資料');
-          return { candles: j.candles, source: j.source || '', engine: j.source_engine || '' };
+          try {
+            const ctrl = new AbortController();
+            const tmr = setTimeout(() => ctrl.abort(), 6000);
+            const r = await fetch(`${base}/api/v1/shioaji/kbars/${encodeURIComponent(sym)}?interval=${encodeURIComponent(iv)}`, { cache: 'no-store', signal: ctrl.signal });
+            clearTimeout(tmr);
+            if (r.ok) {
+              const j = await r.json();
+              if (Array.isArray(j.candles) && j.candles.length) {
+                return { candles: j.candles, source: j.source || '', engine: j.source_engine || '' };
+              }
+            }
+          } catch (_) {}
         }
-        // Static / mobile PWA fallback: use existing synced candles or fetchQuoteForSymbol
+        // Fallback 1: existing synced candles snapshot
         const existing = getQuote(sym);
-        if (existing && Array.isArray(existing.candles) && existing.candles.length >= 30) {
+        if (existing && Array.isArray(existing.candles) && existing.candles.length >= 10) {
           return { candles: existing.candles, source: existing.source || '已同步 K 線快照', engine: 'synced_snapshot' };
+        }
+        // Fallback 2: browser-direct FinMind CORS API (no backend required)
+        if (typeof fetchFinmindDirect === 'function' && typeof getStockMeta === 'function') {
+          try {
+            const meta = getStockMeta(sym);
+            const fm = await Promise.race([
+              fetchFinmindDirect(meta, iv),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('FinMind timeout')), 6000))
+            ]);
+            if (fm && Array.isArray(fm.candles) && fm.candles.length >= 2) {
+              return { candles: fm.candles, source: fm.source || 'FinMind 盤後直連 K 線', engine: 'after_hours_tri_source' };
+            }
+          } catch (_) {}
         }
         if (typeof fetchQuoteForSymbol === 'function') {
           const meta = getStockMeta(sym);
@@ -29060,11 +29087,92 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         });
       }
 
-      // ---------------- v3.44.1: Session-Aware Shioaji (09:00~13:30) + After-Hours TWSE/Yahoo/FinMind K-Line ----------------
+      // ---------------- v3.44.2: Unbreakable 4-Tier K-Line Engine (Intraday Shioaji + After-Hours TWSE/Yahoo/FinMind) ----------------
       let arenaKlineIv = '5';
       const arenaKlineCache = {};
       const arenaKlineInflight = {};
       const arenaKlineFail = {};
+
+      async function fetchArenaYahooDirectFallback(s, iv, isOpen) {
+        const meta = typeof getStockMeta === 'function' ? getStockMeta(s) : { symbol: s, yahooSymbol: `${s}.TW` };
+        const ivMap = { '1': ['1m', '5d'], '5': ['5m', '5d'], '15': ['15m', '5d'], '60': ['60m', '1mo'], 'D': ['1d', '6mo'] };
+        const [yIv, yRg] = ivMap[String(iv)] || ['5m', '5d'];
+        // 2a: Mobile native proxy (Android/iOS WebView)
+        if (typeof isAndroidProxyAvailable === 'function' && isAndroidProxyAvailable() && typeof fetchYahooViaMobileProxy === 'function') {
+          try {
+            const spec = { tv: iv, label: iv === 'D' ? '日K' : `${iv}分K`, yahooInterval: yIv, yahooRange: yRg, isIntraday: iv !== 'D' };
+            const r = await Promise.race([
+              fetchYahooViaMobileProxy(meta, spec),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('mobile proxy timeout')), 5000))
+            ]);
+            if (r && Array.isArray(r.candles) && r.candles.length >= 2) {
+              return {
+                symbol: s, interval: iv, candles: r.candles.slice(-80),
+                source: isOpen ? `Yahoo App 備援 (${iv})` : `盤後輔助：Yahoo App 完整 K 線 (${iv})`,
+                source_engine: 'after_hours_tri_source',
+                price: Number(r.price || 0), prev_close: Number(r.prevClose || 0), ts: Date.now()
+              };
+            }
+          } catch (_) {}
+        }
+        // 2b: Public CORS proxy to Yahoo Finance (.TW & .TWO)
+        const baseSym = meta.yahooSymbol ? String(meta.yahooSymbol) : `${s}.TW`;
+        const symsToTry = [baseSym];
+        if (baseSym.endsWith('.TW')) symsToTry.push(baseSym.slice(0, -3) + '.TWO');
+        else if (baseSym.endsWith('.TWO')) symsToTry.push(baseSym.slice(0, -4) + '.TW');
+        const proxies = [
+          u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+          u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`
+        ];
+        for (const ySym of symsToTry) {
+          const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=${encodeURIComponent(yIv)}&range=${encodeURIComponent(yRg)}`;
+          for (const makeProxy of proxies) {
+            try {
+              const ctrl = new AbortController();
+              const tmr = setTimeout(() => ctrl.abort(), 3800);
+              const resp = await fetch(makeProxy(targetUrl), { cache: 'no-store', signal: ctrl.signal });
+              clearTimeout(tmr);
+              if (!resp.ok) continue;
+              const j = await resp.json();
+              const res0 = j?.chart?.result?.[0];
+              const tsArr = res0?.timestamp || [];
+              const q0 = res0?.indicators?.quote?.[0] || {};
+              if (!tsArr.length || !Array.isArray(q0.close)) continue;
+              const fmtDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
+              const fmtTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false });
+              const bars = [];
+              for (let i = 0; i < tsArr.length; i++) {
+                const c = q0.close[i];
+                if (c == null || Number.isNaN(Number(c))) continue;
+                const dt = new Date(tsArr[i] * 1000);
+                const dStr = fmtDate.format(dt);
+                const hm = fmtTime.format(dt);
+                bars.push({
+                  time: iv === 'D' ? dStr : `${dStr} ${hm}`,
+                  date: dStr,
+                  open: Number(Number(q0.open?.[i] ?? c).toFixed(2)),
+                  high: Number(Number(q0.high?.[i] ?? c).toFixed(2)),
+                  low: Number(Number(q0.low?.[i] ?? c).toFixed(2)),
+                  close: Number(Number(c).toFixed(2)),
+                  volume: Number(q0.volume?.[i] || 0)
+                });
+              }
+              if (bars.length >= 2) {
+                const lastB = bars[bars.length - 1];
+                return {
+                  symbol: s, interval: iv, candles: bars.slice(-80),
+                  source: isOpen ? `Yahoo 直連備援 (${iv})` : `盤後輔助：Yahoo 完整 K 線 (${iv})`,
+                  source_engine: 'after_hours_tri_source',
+                  price: Number(res0?.meta?.regularMarketPrice || lastB.close || 0),
+                  prev_close: Number(res0?.meta?.chartPreviousClose || res0?.meta?.previousClose || 0),
+                  ts: Date.now()
+                };
+              }
+            } catch (_) {}
+          }
+        }
+        return null;
+      }
 
       async function fetchArenaShioajiKbars(sym, iv = arenaKlineIv, force = false) {
         const s = String(sym || '').trim().toUpperCase();
@@ -29076,14 +29184,14 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!force && cached && (Date.now() - cached.ts) < ttl) return cached;
         if (arenaKlineInflight[key]) return arenaKlineInflight[key];
 
-        arenaKlineInflight[key] = (async () => {
+        const runPipeline = async () => {
           delete arenaKlineFail[key];
           const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
-          // Tier 1: Backend unified /api/v1/shioaji/kbars (intraday Shioaji primary; after-hours fast TWSE+Yahoo+FinMind)
+          // Tier 1: Backend unified /api/v1/shioaji/kbars (6s strict timeout — never retried redundantly)
           if (apiBase) {
             try {
               const ctrl = new AbortController();
-              const tmr = setTimeout(() => ctrl.abort(), 8000);
+              const tmr = setTimeout(() => ctrl.abort(), 6000);
               const r = await fetch(`${apiBase}/api/v1/shioaji/kbars/${encodeURIComponent(s)}?interval=${encodeURIComponent(iv)}`, { cache: 'no-store', signal: ctrl.signal });
               clearTimeout(tmr);
               if (r.ok) {
@@ -29106,33 +29214,67 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             } catch (_) {}
           }
 
-          // Tier 2: SHL_WAR.fetchBars (supports native bridge + Yahoo/FinMind even on static GitHub Pages)
-          if (window.SHL_WAR && typeof window.SHL_WAR.fetchBars === 'function') {
-            for (const tryIv of Array.from(new Set([iv, '5', 'D']))) {
-              try {
-                const fb = await window.SHL_WAR.fetchBars(s, tryIv);
-                if (fb && Array.isArray(fb.candles) && fb.candles.length >= 2) {
-                  const lastC = fb.candles[fb.candles.length - 1];
-                  const entry = {
-                    symbol: s,
-                    interval: tryIv,
-                    candles: fb.candles.slice(-80),
-                    source: isOpen ? `永豐備援：Yahoo/FinMind (${tryIv})` : `盤後輔助：TWSE + Yahoo/FinMind (${tryIv})`,
-                    source_engine: 'after_hours_tri_source',
-                    price: Number(state.quotes?.[s]?.price || lastC?.close || 0),
-                    prev_close: Number(state.quotes?.[s]?.prevClose || state.quotes?.[s]?.prev_close || 0),
-                    ts: Date.now()
-                  };
-                  arenaKlineCache[key] = entry;
-                  return entry;
-                }
-              } catch (_) {}
+          // Tier 2: Browser-direct Yahoo Finance (App proxy / CORS proxy, supports .TW & .TWO intraday 1m/5m/15m/60m/D)
+          try {
+            const yh = await fetchArenaYahooDirectFallback(s, iv, isOpen);
+            if (yh && yh.candles?.length >= 2) {
+              arenaKlineCache[key] = yh;
+              return yh;
             }
+          } catch (_) {}
+
+          // Tier 3: Browser-direct FinMind CORS API (100% independent of backend & CORS proxies)
+          if (typeof fetchFinmindDirect === 'function' && typeof getStockMeta === 'function') {
+            try {
+              const meta = getStockMeta(s);
+              const fm = await Promise.race([
+                fetchFinmindDirect(meta, iv),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('FinMind timeout')), 5000))
+              ]);
+              if (fm && Array.isArray(fm.candles) && fm.candles.length >= 2) {
+                const entry = {
+                  symbol: s,
+                  interval: 'D',
+                  candles: fm.candles.slice(-80),
+                  source: isOpen ? 'FinMind 直連日K備援' : '盤後輔助：FinMind 直連完整日K',
+                  source_engine: 'after_hours_tri_source',
+                  price: Number(state.quotes?.[s]?.price || fm.price || 0),
+                  prev_close: Number(state.quotes?.[s]?.prevClose || fm.prevClose || 0),
+                  ts: Date.now()
+                };
+                arenaKlineCache[key] = entry;
+                return entry;
+              }
+            } catch (_) {}
           }
 
-          arenaKlineFail[key] = { ts: Date.now(), msg: `暫無法取得 ${s} K 線，請點右上「↻ Shioaji」重試` };
+          // Tier 4: In-memory synced candles snapshot
+          const memCandles = state.quotes?.[s]?.candles;
+          if (Array.isArray(memCandles) && memCandles.length >= 2) {
+            const entry = {
+              symbol: s, interval: iv, candles: memCandles.slice(-80),
+              source: '已同步 K 線快照', source_engine: 'after_hours_tri_source',
+              price: Number(state.quotes?.[s]?.price || memCandles[memCandles.length - 1]?.close || 0),
+              prev_close: Number(state.quotes?.[s]?.prevClose || 0), ts: Date.now()
+            };
+            arenaKlineCache[key] = entry;
+            return entry;
+          }
+
+          arenaKlineFail[key] = { ts: Date.now(), msg: `暫無法取得 ${s} K 線，請點右上「↻ Shioaji」重試或切換日K` };
           return cached || null;
-        })();
+        };
+
+        // Hard 12-second total deadline so inflight promise can MATHEMATICALLY never hang
+        arenaKlineInflight[key] = Promise.race([
+          runPipeline(),
+          new Promise(resolve => setTimeout(() => {
+            if (!arenaKlineCache[key]) {
+              arenaKlineFail[key] = { ts: Date.now(), msg: `抓取 ${s} K 線逾時，請點右上「↻ Shioaji」重試或切換日K` };
+            }
+            resolve(arenaKlineCache[key] || null);
+          }, 12000))
+        ]);
         try {
           return await arenaKlineInflight[key];
         } finally {
@@ -29182,15 +29324,19 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!canvas) return;
         const syms = getSyncedSymbols();
         const sym = String(symOverride || arenaFocusSym || syms[0] || '2330').trim().toUpperCase();
-        const key = `${sym}:${arenaKlineIv}`;
+        if (symOverride) arenaFocusSym = sym;
+        const reqIv = arenaKlineIv;
+        const key = `${sym}:${reqIv}`;
         let dataObj = arenaKlineCache[key] || null;
         const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
-        const ttl = isOpen ? ((arenaKlineIv === '1' || arenaKlineIv === '5') ? 8000 : 20000) : 60000;
+        const ttl = isOpen ? ((reqIv === '1' || reqIv === '5') ? 8000 : 20000) : 60000;
         const failInfo = arenaKlineFail[key];
         const canRetry = forceFetch || !failInfo || (Date.now() - failInfo.ts) > 15000;
 
         if (!customCandles && canRetry && (!dataObj || forceFetch || (Date.now() - dataObj.ts) > ttl)) {
-          fetchArenaShioajiKbars(sym, arenaKlineIv, forceFetch).then(fetched => {
+          fetchArenaShioajiKbars(sym, reqIv, forceFetch).then(fetched => {
+            const curSym = String(arenaFocusSym || getSyncedSymbols()[0] || '2330').trim().toUpperCase();
+            if (sym !== curSym || reqIv !== arenaKlineIv) return;
             if (fetched && fetched.candles?.length) renderArenaKlineChart(sym, false, fetched);
             else renderArenaKlineChart(sym, false, { candles: [], failed: true });
           }).catch(() => {});
@@ -29207,7 +29353,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const ttlEl = $('arenaKlineTitle');
         if (ttlEl) {
           const cCol = chgPct > 0 ? '#E5484D' : (chgPct < 0 ? '#16A34A' : '#475569');
-          const shownIv = dataObj?.interval || arenaKlineIv;
+          const shownIv = dataObj?.interval || reqIv;
           ttlEl.innerHTML = `📈 ${esc(sym)} ${esc(meta.name || '')} <span style="color:${cCol};">${lastPx > 0 ? lastPx.toFixed(2) : '--'} (${chgPct > 0 ? '+' : ''}${Number(chgPct || 0).toFixed(2)}%)</span> · ${esc(shownIv === 'D' ? '日K' : shownIv + '分K')}`;
         }
         const srcEl = $('arenaKlineSource');
@@ -29249,6 +29395,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         ctx.fillRect(0, 0, W, H);
 
         if (!candles.length) {
+          const sumEl0 = $('arenaKlineSignalSummary');
+          if (sumEl0) sumEl0.textContent = (failInfo || customCandles?.failed) ? '暫無 K 線資料' : `抓取 ${sym} K 線中…`;
           ctx.fillStyle = (failInfo || customCandles?.failed) ? '#FCA5A5' : '#94A3B8';
           ctx.font = '600 12px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';

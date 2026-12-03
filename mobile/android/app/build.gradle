@@ -10,8 +10,8 @@ android {
         applicationId "com.synapsetw.app"
         minSdk 24
         targetSdk 34
-        versionCode 3440
-        versionName "3.44.0"
+        versionCode 3441
+        versionName "3.44.1"
     }
 
     buildTypes {

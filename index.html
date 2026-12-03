@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.44.0 · 版本說明
+              v3.44.1 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.44.0 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.44.1 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -22795,8 +22795,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.44.0';
+      const CURRENT_VERSION = 'v3.44.1';
       const HISTORY = [
+        {
+          ver: 'v3.44.1',
+          items: [
+            '修復 SHL TW Quant Arena K 線圖表卡在「⏳ 透過永豐 Shioaji 抓取中…」與上櫃股（如 4979）1分K 盤後無回應問題：後端 _fetch_shioaji_sdk_kbars 加上 8 秒逾時保護，前端 Shioaji 健康探測加上 4 秒 AbortController 逾時，徹底消除 42 秒阻塞',
+            '實作盤中／盤後分流抓取策略：盤中（09:00~13:30）優先使用永豐 Shioaji API 並新增每 10 秒自動動態刷新 K 線；盤後未連線 Shioaji 時立即改用 TWSE／TPEx MIS ＋ Yahoo Finance（同步嘗試 .TW 與 .TWO、1m 改用 range=5d 並自動降階 1m→5m→1d）＋ FinMind 三源輔助，回補最新完整 K 線',
+            '前端新增 3 層容錯（/api/v1/shioaji/kbars → SHL_WAR.fetchBars）與明確失敗提示狀態，確保任何網路或盤別環境下都不會永久卡住「抓取中」'
+          ]
+        },
         {
           ver: 'v3.44.0',
           items: [
@@ -28519,7 +28527,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         probing = true;
         const t0 = performance.now();
         try {
-          const r = await fetch(`${apiBase}/api/v1/shioaji/health-diagnostics`, { cache: 'no-store' });
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 4000);
+          const r = await fetch(`${apiBase}/api/v1/shioaji/health-diagnostics`, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(tmr);
           if (r.ok) {
             const j = await r.json();
             const sj = j.shioaji || {};
@@ -29049,49 +29060,84 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         });
       }
 
-      // ---------------- v3.44.0: Shioaji K-Line + Buy/Sell Signal Marker Renderer ----------------
+      // ---------------- v3.44.1: Session-Aware Shioaji (09:00~13:30) + After-Hours TWSE/Yahoo/FinMind K-Line ----------------
       let arenaKlineIv = '5';
       const arenaKlineCache = {};
       const arenaKlineInflight = {};
+      const arenaKlineFail = {};
 
       async function fetchArenaShioajiKbars(sym, iv = arenaKlineIv, force = false) {
         const s = String(sym || '').trim().toUpperCase();
         if (!s) return null;
         const key = `${s}:${iv}`;
-        const ttl = (iv === '1' || iv === '5') ? 8000 : 20000;
+        const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
+        const ttl = isOpen ? ((iv === '1' || iv === '5') ? 8000 : 20000) : 60000;
         const cached = arenaKlineCache[key];
         if (!force && cached && (Date.now() - cached.ts) < ttl) return cached;
         if (arenaKlineInflight[key]) return arenaKlineInflight[key];
-        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
-        if (!apiBase) return cached || null;
 
         arenaKlineInflight[key] = (async () => {
-          try {
-            const r = await fetch(`${apiBase}/api/v1/shioaji/kbars/${encodeURIComponent(s)}?interval=${encodeURIComponent(iv)}`, { cache: 'no-store' });
-            if (r.ok) {
-              const j = await r.json();
-              if (j && Array.isArray(j.candles) && j.candles.length) {
-                const entry = {
-                  symbol: s,
-                  interval: iv,
-                  candles: j.candles.slice(-80),
-                  source: j.source || '永豐金 Shioaji 即時 K 線',
-                  source_engine: j.source_engine || 'shioaji_fallback',
-                  price: Number(j.price || j.candles[j.candles.length - 1]?.close || 0),
-                  prev_close: Number(j.prev_close || 0),
-                  ts: Date.now()
-                };
-                arenaKlineCache[key] = entry;
-                return entry;
+          delete arenaKlineFail[key];
+          const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+          // Tier 1: Backend unified /api/v1/shioaji/kbars (intraday Shioaji primary; after-hours fast TWSE+Yahoo+FinMind)
+          if (apiBase) {
+            try {
+              const ctrl = new AbortController();
+              const tmr = setTimeout(() => ctrl.abort(), 8000);
+              const r = await fetch(`${apiBase}/api/v1/shioaji/kbars/${encodeURIComponent(s)}?interval=${encodeURIComponent(iv)}`, { cache: 'no-store', signal: ctrl.signal });
+              clearTimeout(tmr);
+              if (r.ok) {
+                const j = await r.json();
+                if (j && Array.isArray(j.candles) && j.candles.length >= 2) {
+                  const entry = {
+                    symbol: s,
+                    interval: j.interval || iv,
+                    candles: j.candles.slice(-80),
+                    source: j.source || (isOpen ? '永豐金 Shioaji 即時 K 線' : '盤後輔助：TWSE + Yahoo/FinMind K 線'),
+                    source_engine: j.source_engine || (isOpen ? 'shioaji_fallback' : 'after_hours_tri_source'),
+                    price: Number(j.price || j.candles[j.candles.length - 1]?.close || 0),
+                    prev_close: Number(j.prev_close || 0),
+                    ts: Date.now()
+                  };
+                  arenaKlineCache[key] = entry;
+                  return entry;
+                }
               }
-            }
-          } catch (_) {
-          } finally {
-            delete arenaKlineInflight[key];
+            } catch (_) {}
           }
+
+          // Tier 2: SHL_WAR.fetchBars (supports native bridge + Yahoo/FinMind even on static GitHub Pages)
+          if (window.SHL_WAR && typeof window.SHL_WAR.fetchBars === 'function') {
+            for (const tryIv of Array.from(new Set([iv, '5', 'D']))) {
+              try {
+                const fb = await window.SHL_WAR.fetchBars(s, tryIv);
+                if (fb && Array.isArray(fb.candles) && fb.candles.length >= 2) {
+                  const lastC = fb.candles[fb.candles.length - 1];
+                  const entry = {
+                    symbol: s,
+                    interval: tryIv,
+                    candles: fb.candles.slice(-80),
+                    source: isOpen ? `永豐備援：Yahoo/FinMind (${tryIv})` : `盤後輔助：TWSE + Yahoo/FinMind (${tryIv})`,
+                    source_engine: 'after_hours_tri_source',
+                    price: Number(state.quotes?.[s]?.price || lastC?.close || 0),
+                    prev_close: Number(state.quotes?.[s]?.prevClose || state.quotes?.[s]?.prev_close || 0),
+                    ts: Date.now()
+                  };
+                  arenaKlineCache[key] = entry;
+                  return entry;
+                }
+              } catch (_) {}
+            }
+          }
+
+          arenaKlineFail[key] = { ts: Date.now(), msg: `暫無法取得 ${s} K 線，請點右上「↻ Shioaji」重試` };
           return cached || null;
         })();
-        return arenaKlineInflight[key];
+        try {
+          return await arenaKlineInflight[key];
+        } finally {
+          delete arenaKlineInflight[key];
+        }
       }
 
       function detectKlineSignals(candles) {
@@ -29138,13 +29184,18 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const sym = String(symOverride || arenaFocusSym || syms[0] || '2330').trim().toUpperCase();
         const key = `${sym}:${arenaKlineIv}`;
         let dataObj = arenaKlineCache[key] || null;
+        const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
+        const ttl = isOpen ? ((arenaKlineIv === '1' || arenaKlineIv === '5') ? 8000 : 20000) : 60000;
+        const failInfo = arenaKlineFail[key];
+        const canRetry = forceFetch || !failInfo || (Date.now() - failInfo.ts) > 15000;
 
-        if (!customCandles && (!dataObj || forceFetch || (Date.now() - dataObj.ts) > ((arenaKlineIv === '1' || arenaKlineIv === '5') ? 8000 : 20000))) {
+        if (!customCandles && canRetry && (!dataObj || forceFetch || (Date.now() - dataObj.ts) > ttl)) {
           fetchArenaShioajiKbars(sym, arenaKlineIv, forceFetch).then(fetched => {
             if (fetched && fetched.candles?.length) renderArenaKlineChart(sym, false, fetched);
+            else renderArenaKlineChart(sym, false, { candles: [], failed: true });
           }).catch(() => {});
         }
-        if (customCandles && Array.isArray(customCandles.candles)) dataObj = customCandles;
+        if (customCandles && Array.isArray(customCandles.candles) && customCandles.candles.length) dataObj = customCandles;
 
         const candles = (dataObj?.candles?.length ? dataObj.candles : (state.quotes?.[sym]?.candles || [])).slice(-60);
         const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
@@ -29156,16 +29207,30 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const ttlEl = $('arenaKlineTitle');
         if (ttlEl) {
           const cCol = chgPct > 0 ? '#E5484D' : (chgPct < 0 ? '#16A34A' : '#475569');
-          ttlEl.innerHTML = `📈 ${esc(sym)} ${esc(meta.name || '')} <span style="color:${cCol};">${lastPx > 0 ? lastPx.toFixed(2) : '--'} (${chgPct > 0 ? '+' : ''}${Number(chgPct || 0).toFixed(2)}%)</span> · ${esc(arenaKlineIv === 'D' ? '日K' : arenaKlineIv + '分K')}`;
+          const shownIv = dataObj?.interval || arenaKlineIv;
+          ttlEl.innerHTML = `📈 ${esc(sym)} ${esc(meta.name || '')} <span style="color:${cCol};">${lastPx > 0 ? lastPx.toFixed(2) : '--'} (${chgPct > 0 ? '+' : ''}${Number(chgPct || 0).toFixed(2)}%)</span> · ${esc(shownIv === 'D' ? '日K' : shownIv + '分K')}`;
         }
         const srcEl = $('arenaKlineSource');
         if (srcEl) {
           const eng = dataObj?.source_engine || '';
           const isSj = eng === 'shioaji_http' || eng === 'shioaji_sdk';
-          srcEl.textContent = isSj ? `🟢 ${dataObj.source}` : (dataObj?.source ? `🟡 ${dataObj.source}` : '⏳ 透過永豐 Shioaji 抓取中…');
-          srcEl.style.background = isSj ? '#ECFDF5' : '#EFF6FF';
-          srcEl.style.color = isSj ? '#15803D' : '#1D4ED8';
-          srcEl.style.borderColor = isSj ? '#86EFAC' : '#BFDBFE';
+          const isAfter = eng === 'after_hours_tri_source';
+          if (isSj) {
+            srcEl.textContent = `🟢 ${dataObj.source}`;
+            srcEl.style.background = '#ECFDF5'; srcEl.style.color = '#15803D'; srcEl.style.borderColor = '#86EFAC';
+          } else if (isAfter) {
+            srcEl.textContent = `🌙 ${dataObj.source}`;
+            srcEl.style.background = '#F0F9FF'; srcEl.style.color = '#0369A1'; srcEl.style.borderColor = '#BAE6FD';
+          } else if (dataObj?.source) {
+            srcEl.textContent = `🟡 ${dataObj.source}`;
+            srcEl.style.background = '#FFFBEB'; srcEl.style.color = '#B45309'; srcEl.style.borderColor = '#FDE68A';
+          } else if (failInfo || customCandles?.failed) {
+            srcEl.textContent = '⚠️ 暫無資料（請點 ↻ 重試）';
+            srcEl.style.background = '#FEF2F2'; srcEl.style.color = '#B91C1C'; srcEl.style.borderColor = '#FECACA';
+          } else {
+            srcEl.textContent = isOpen ? '⏳ 盤中透過永豐 Shioaji 抓取中…' : '⏳ 盤後透過 TWSE/Yahoo/FinMind 抓取中…';
+            srcEl.style.background = '#EFF6FF'; srcEl.style.color = '#1D4ED8'; srcEl.style.borderColor = '#BFDBFE';
+          }
         }
 
         const dpr = window.devicePixelRatio || 1;
@@ -29184,10 +29249,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         ctx.fillRect(0, 0, W, H);
 
         if (!candles.length) {
-          ctx.fillStyle = '#94A3B8';
+          ctx.fillStyle = (failInfo || customCandles?.failed) ? '#FCA5A5' : '#94A3B8';
           ctx.font = '600 12px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`正在透過永豐 Shioaji 抓取 ${sym} 真實 K 線資料…`, W / 2, H / 2);
+          ctx.fillText(
+            (failInfo || customCandles?.failed)
+              ? (failInfo?.msg || `暫無 ${sym} K 線資料，請點右上「↻ Shioaji」重試或切換 5分/日K`)
+              : (isOpen ? `正在透過永豐 Shioaji 抓取 ${sym} 盤中即時 K 線…` : `正在透過 TWSE / Yahoo / FinMind 抓取 ${sym} 盤後完整 K 線…`),
+            W / 2, H / 2
+          );
           ctx.restore();
           return;
         }
@@ -29709,6 +29779,12 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               window.SHL_EXT.refreshRealtimeQuotes(true).catch(() => {});
             }
           }, 15000);
+          setInterval(() => {
+            if (replayActive || sec.style.display === 'none') return;
+            if (typeof isTwSimTradingWindow === 'function' && isTwSimTradingWindow().open) {
+              renderArenaKlineChart(arenaFocusSym, true);
+            }
+          }, 10000);
         }
       }
 

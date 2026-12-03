@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.45.0",
+    version="3.46.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -688,7 +688,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.45.0",
+        "version": "3.46.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -6135,20 +6135,284 @@ async def market_smc_orderflow(symbol: str):
     return JSONResponse(res, headers={"Cache-Control": "no-store"})
 
 
-@app.get("/api/v1/shioaji/kbars/{symbol}")
-async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "", source: str = "auto"):
+# ---------------------------------------------------------------------------
+# v3.46.0 — Taiwan Futures Near-Month Live Day/Night Session Engine
+# Reference: Sinotrade/shioaji-pro-app (src/lib/intraday-session.ts)
+#   Day session:   08:45 ~ 13:45 Taipei (Mon-Fri)
+#   Night session: 15:00 ~ next-day 05:00 Taipei (Mon 15:00 ~ Sat 05:00)
+# Priority 1: Shioaji Pro HTTP / Persistent SDK (Contracts.Futures.{CID}.{CID}R1)
+# Priority 2: TAIFEX Official Live MIS (mis.taifex.com.tw getQuoteList + getChartData1M)
+# ---------------------------------------------------------------------------
+_TAIFEX_FUTURES_META = {
+    "TXF": {"name": "臺指期近月", "shioaji": "TXFR1"},
+    "MXF": {"name": "小臺指近月", "shioaji": "MXFR1"},
+    "TMF": {"name": "微臺指近月", "shioaji": "TMFR1"},
+}
+_FUTURES_QUOTE_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _get_tw_futures_session_info() -> dict[str, Any]:
+    now_tw = datetime.now(TW_TZ)
+    wd = now_tw.weekday()  # 0=Mon .. 5=Sat, 6=Sun
+    hhmm = now_tw.hour * 100 + now_tw.minute
+    if wd <= 4 and 845 <= hhmm <= 1345:
+        return {"session": "day", "open": True, "market_type": "0", "label": "☀️ 期貨日盤 (08:45~13:45)", "now": now_tw.strftime("%Y-%m-%d %H:%M:%S")}
+    if (wd <= 4 and hhmm >= 1500) or (1 <= wd <= 5 and hhmm <= 500):
+        return {"session": "night", "open": True, "market_type": "1", "label": "🌙 期貨夜盤 (15:00~05:00)", "now": now_tw.strftime("%Y-%m-%d %H:%M:%S")}
+    # Between 13:46 and 14:59 on weekdays show day close; weekend/early morning show last night close
+    default_mt = "0" if (wd <= 4 and 500 < hhmm < 1500) else "1"
+    return {"session": "closed", "open": False, "market_type": default_mt, "label": "⏸ 期貨休市（顯示最新收盤）", "now": now_tw.strftime("%Y-%m-%d %H:%M:%S")}
+
+
+def _normalize_futures_cid(symbol: str) -> str:
+    s = str(symbol or "").strip().upper()
+    if s in ("TXF", "TXFR1", "TX"):
+        return "TXF"
+    if s in ("MXF", "MXFR1", "MTX"):
+        return "MXF"
+    if s in ("TMF", "TMFR1"):
+        return "TMF"
+    return ""
+
+
+async def _fetch_taifex_nearmonth_quote(cid: str, session_mode: str = "auto") -> Optional[dict[str, Any]]:
+    sess = _get_tw_futures_session_info()
+    if session_mode == "day":
+        mt_order = ["0", "1"]
+    elif session_mode == "night":
+        mt_order = ["1", "0"]
+    else:
+        mt_order = [sess["market_type"], "0" if sess["market_type"] == "1" else "1"]
+
+    cache_key = f"{cid}:{mt_order[0]}"
+    cached = _FUTURES_QUOTE_CACHE.get(cache_key)
+    if cached and (time.time() - cached[0]) < 3.0:
+        return cached[1]
+
+    def _query(mt: str) -> Optional[dict[str, Any]]:
+        payload = json.dumps({
+            "MarketType": mt,
+            "SymbolType": "F",
+            "KindID": "1",
+            "CID": cid,
+            "ExpireMonth": "",
+            "RowSize": "全部",
+            "PageNo": "",
+            "SortColumn": "",
+            "AscDesc": "A",
+        }).encode("utf-8")
+        referer = (
+            "https://mis.taifex.com.tw/futures/AfterHoursSession/EquityIndices/FuturesDomestic/"
+            if mt == "1"
+            else "https://mis.taifex.com.tw/futures/RegularSession/EquityIndices/FuturesDomestic/"
+        )
+        req = urllib.request.Request(
+            "https://mis.taifex.com.tw/futures/api/getQuoteList",
+            data=payload,
+            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Referer": referer},
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        qlist = (data.get("RtData") or {}).get("QuoteList") or []
+        # Strictly pick monthly near-month contract (e.g. TXFL6-M, MXFL6-M, TMFL6-M), excluding weekly MX2...
+        monthly_pat = re.compile(rf"^{re.escape(cid)}[A-Z]\d-[FM]$")
+        chosen = None
+        for row in qlist:
+            sid = str(row.get("SymbolID") or "")
+            if monthly_pat.match(sid) and str(row.get("CLastPrice") or "").strip():
+                chosen = row
+                break
+        if not chosen:
+            for row in qlist:
+                sid = str(row.get("SymbolID") or "")
+                if sid.startswith(cid) and (sid.endswith("-M") or sid.endswith("-F")) and str(row.get("CLastPrice") or "").strip():
+                    chosen = row
+                    break
+        if not chosen:
+            return None
+        def _f(val: Any) -> float:
+            try:
+                return float(str(val or "").replace(",", "").strip())
+            except Exception:
+                return 0.0
+        last_p = _f(chosen.get("CLastPrice"))
+        ref_p = _f(chosen.get("CRefPrice"))
+        diff = _f(chosen.get("CDiff"))
+        diff_pct = _f(chosen.get("CDiffRate"))
+        if ref_p > 0 and diff == 0 and last_p > 0:
+            diff = round(last_p - ref_p, 2)
+            diff_pct = round((diff / ref_p) * 100.0, 2)
+        raw_t = str(chosen.get("CTime") or "").zfill(6)
+        fmt_t = f"{raw_t[:2]}:{raw_t[2:4]}:{raw_t[4:6]}" if len(raw_t) == 6 and raw_t.isdigit() else raw_t
+        return {
+            "cid": cid,
+            "symbol": cid,
+            "contract_code": str(chosen.get("SymbolID") or ""),
+            "name": str(chosen.get("DispCName") or _TAIFEX_FUTURES_META.get(cid, {}).get("name", cid)),
+            "session": "night" if mt == "1" else "day",
+            "session_label": "🌙 夜盤" if mt == "1" else "☀️ 日盤",
+            "market_type": mt,
+            "price": round(last_p, 2),
+            "ref_price": round(ref_p, 2),
+            "open": round(_f(chosen.get("COpenPrice")) or last_p, 2),
+            "high": round(_f(chosen.get("CHighPrice")) or last_p, 2),
+            "low": round(_f(chosen.get("CLowPrice")) or last_p, 2),
+            "diff": round(diff, 2),
+            "diff_pct": round(diff_pct, 2),
+            "bid": round(_f(chosen.get("CBestBidPrice")), 2),
+            "ask": round(_f(chosen.get("CBestAskPrice")), 2),
+            "volume": int(round(_f(chosen.get("CTotalVolume")))),
+            "time": fmt_t,
+            "source": "TAIFEX 期交所官方即時",
+            "source_engine": "taifex_mis_live",
+        }
+
+    for mt in mt_order:
+        try:
+            row = await asyncio.to_thread(_query, mt)
+            if row and row.get("price", 0) > 0:
+                _FUTURES_QUOTE_CACHE[cache_key] = (time.time(), row)
+                return row
+        except Exception:
+            continue
+    return None
+
+
+async def _fetch_taifex_nearmonth_kbars(cid: str, interval: str = "5", session_mode: str = "auto") -> Optional[dict[str, Any]]:
+    quote = await _fetch_taifex_nearmonth_quote(cid, session_mode=session_mode)
+    if not quote or not quote.get("contract_code"):
+        return None
+    sym_id = quote["contract_code"]
+    mt = quote["market_type"]
+    referer = (
+        "https://mis.taifex.com.tw/futures/AfterHoursSession/EquityIndices/FuturesDomestic/"
+        if mt == "1"
+        else "https://mis.taifex.com.tw/futures/RegularSession/EquityIndices/FuturesDomestic/"
+    )
+
+    def _query_1m() -> dict[str, Any]:
+        req = urllib.request.Request(
+            "https://mis.taifex.com.tw/futures/api/getChartData1M",
+            data=json.dumps({"SymbolID": sym_id}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Referer": referer},
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="ignore"))
+
+    try:
+        raw = await asyncio.to_thread(_query_1m)
+    except Exception:
+        return None
+    ticks = ((raw.get("RtData") or {}).get("Ticks")) or []
+    if not ticks:
+        return None
+
+    iv = str(interval or "5").upper()
+    step_min = {"1": 1, "5": 5, "15": 15, "30": 30, "60": 60}.get(iv, 5)
+    now_tw = datetime.now(TW_TZ)
+    today_str = now_tw.strftime("%Y-%m-%d")
+    candles: list[dict[str, Any]] = []
+    bucket_key = None
+    cur: Optional[dict[str, Any]] = None
+
+    for row in ticks:
+        if not isinstance(row, list) or len(row) < 6:
+            continue
+        t_raw = str(row[0] or "").zfill(6)
+        if len(t_raw) < 4 or not t_raw[:4].isdigit():
+            continue
+        hh = int(t_raw[:2])
+        mm = int(t_raw[2:4])
+        if mm >= 60:
+            hh = (hh + 1) % 24
+            mm = 0
+        try:
+            op = float(row[1]); hi = float(row[2]); lo = float(row[3]); cl = float(row[4]); vl = int(float(row[5] or 0))
+        except Exception:
+            continue
+        if cl <= 0:
+            continue
+        b_mm = (mm // step_min) * step_min
+        lbl = f"{hh:02d}:{b_mm:02d}"
+        bkey = f"{hh:02d}:{b_mm:02d}"
+        if bucket_key != bkey:
+            if cur:
+                candles.append(cur)
+            bucket_key = bkey
+            cur = {
+                "time": f"{today_str} {lbl}",
+                "date": today_str,
+                "label": lbl,
+                "open": round(op, 2),
+                "high": round(hi, 2),
+                "low": round(lo, 2),
+                "close": round(cl, 2),
+                "volume": max(0, vl),
+            }
+        else:
+            assert cur is not None
+            cur["high"] = round(max(cur["high"], hi), 2)
+            cur["low"] = round(min(cur["low"], lo), 2)
+            cur["close"] = round(cl, 2)
+            cur["volume"] += max(0, vl)
+    if cur:
+        candles.append(cur)
+    if not candles:
+        return None
+    return {
+        "quote": quote,
+        "candles": candles[-120:],
+        "interval": str(step_min),
+    }
+
+
+@app.get("/api/v1/futures/nearmonth")
+async def futures_nearmonth_quotes(symbols: str = "TXF,MXF,TMF", session: str = "auto"):
     """
-    v3.45.0: Session-aware Sinotrade Shioaji Pro + Yahoo + FinMind + TWSE K-line endpoint.
-    - source="auto": Intraday (09:00~13:30) Shioaji Pro first -> TWSE/Yahoo/FinMind; After-Hours TWSE/Yahoo/FinMind (or Shioaji if connected).
-    - source="shioaji": Explicitly prioritize Shioaji Pro HTTP -> SDK (8s timeout), with clear fallback if disconnected.
-    - source="yahoo": Directly fetch Yahoo Finance (.TW/.TWO) + TWSE/TPEx MIS merge.
-    - source="finmind": Directly fetch FinMind daily K-bars + TWSE/TPEx MIS merge.
+    v3.46.0: Live Taiwan Futures Near-Month Quotes (Day 08:45~13:45 & Night 15:00~05:00).
+    Uses Shioaji Pro Contracts.Futures.{CID}.{CID}R1 when connected, with instant TAIFEX MIS live fallback.
+    """
+    sess_info = _get_tw_futures_session_info()
+    req_sess = str(session or "auto").strip().lower()
+    if req_sess not in ("auto", "day", "night"):
+        req_sess = "auto"
+    cids = []
+    for raw_s in str(symbols or "TXF,MXF,TMF").split(","):
+        cid = _normalize_futures_cid(raw_s)
+        if cid and cid not in cids:
+            cids.append(cid)
+    if not cids:
+        cids = ["TXF", "MXF", "TMF"]
+
+    results = await asyncio.gather(*[_fetch_taifex_nearmonth_quote(c, session_mode=req_sess) for c in cids], return_exceptions=True)
+    quotes: dict[str, Any] = {}
+    for cid, res in zip(cids, results):
+        if isinstance(res, dict) and res.get("price", 0) > 0:
+            quotes[cid] = res
+    return JSONResponse(
+        {
+            "ok": bool(quotes),
+            "session_info": sess_info,
+            "requested_session": req_sess,
+            "shioaji_state": _SHIOAJI_MGR.state,
+            "quotes": quotes,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/v1/shioaji/kbars/{symbol}")
+async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "", source: str = "auto", session: str = "auto"):
+    """
+    v3.46.0: Session-aware Sinotrade Shioaji Pro + TAIFEX Near-Month Futures (Day/Night) + Yahoo + FinMind + TWSE K-line endpoint.
     """
     sym = symbol.strip().upper()
     iv = str(interval or "15").upper()
     src_mode = str(source or "auto").strip().lower()
     if src_mode not in ("auto", "shioaji", "yahoo", "finmind"):
         src_mode = "auto"
+    fut_cid = _normalize_futures_cid(sym)
+    sess_req = str(session or "auto").strip().lower()
 
     def _normalize_candles(raw_list: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], float]:
         out: list[dict[str, Any]] = []
@@ -6184,7 +6448,7 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
                 vol_ratio = round(last_v / avg5, 2)
         return out, vol_ratio
 
-    kcache_key = f"{sym}:{iv}:{src_mode}"
+    kcache_key = f"{sym}:{iv}:{src_mode}:{sess_req}"
     cached_kb = _SHIOAJI_MGR.get_cached_kbar(kcache_key, iv)
     if cached_kb:
         return JSONResponse(
@@ -6193,10 +6457,12 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
         )
 
     is_intraday = _is_tw_intraday_market_hours()
+    fut_sess = _get_tw_futures_session_info() if fut_cid else None
 
-    # 1. Shioaji Pro HTTP & SDK (when source is auto or shioaji)
+    # 1. Shioaji Pro HTTP & SDK (for stocks intraday or futures day/night session)
     if src_mode in ("auto", "shioaji"):
-        res = await _fetch_shioaji_http_kbars(sym, iv)
+        shioaji_sym = _TAIFEX_FUTURES_META[fut_cid]["shioaji"] if fut_cid else sym
+        res = await _fetch_shioaji_http_kbars(shioaji_sym, iv)
         if res:
             norm_c, vr = _normalize_candles(res.get("candles") or [])
             res["candles"] = norm_c
@@ -6204,14 +6470,42 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
             _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
             return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_http"})
 
-        if src_mode == "shioaji" or is_intraday or _SHIOAJI_MGR.state == "connected":
-            res = await _fetch_shioaji_sdk_kbars(sym, iv)
+        if src_mode == "shioaji" or is_intraday or (fut_sess and fut_sess["open"]) or _SHIOAJI_MGR.state == "connected":
+            res = await _fetch_shioaji_sdk_kbars(shioaji_sym, iv)
             if res:
                 norm_c, vr = _normalize_candles(res.get("candles") or [])
                 res["candles"] = norm_c
                 res["vol_ratio"] = vr
                 _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
                 return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_sdk"})
+
+    # 1.5 Taiwan Futures Near-Month Live Day/Night Session via TAIFEX Official MIS (600 live 1m bars resampled)
+    if fut_cid and iv != "D" and src_mode != "yahoo":
+        tfx = await _fetch_taifex_nearmonth_kbars(fut_cid, interval=iv, session_mode=sess_req)
+        if tfx and tfx.get("candles"):
+            q = tfx["quote"]
+            norm_c, vr = _normalize_candles(tfx["candles"])
+            payload = {
+                "ok": True,
+                "symbol": fut_cid,
+                "contract_code": q["contract_code"],
+                "interval": tfx["interval"],
+                "session": q["session"],
+                "source_engine": "shioaji_sdk" if q["session"] in ("day", "night") else "after_hours_tri_source",
+                "source": f"{q['session_label']} {q['name']} ({q['contract_code']} · TAIFEX 即時)",
+                "price": q["price"],
+                "prev_close": q["ref_price"] or q["open"],
+                "open": q["open"],
+                "high": q["high"],
+                "low": q["low"],
+                "volume": q["volume"],
+                "day_volume_lots": q["volume"],
+                "vol_ratio": vr,
+                "last_date": f"{tw_now_str()[:10]} {q['time']}",
+                "candles": norm_c,
+            }
+            _SHIOAJI_MGR.set_cached_kbar(kcache_key, payload)
+            return JSONResponse(payload, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "taifex_mis_live"})
 
     # 2. Fast Yahoo (.TW + .TWO, 1m/5m/15m use range=5d) + FinMind + TWSE/TPEx MIS
     iv_map = {"1": ("1m", "5d"), "5": ("5m", "5d"), "15": ("15m", "5d"), "30": ("30m", "5d"), "60": ("60m", "1mo"), "240": ("60m", "3mo"), "D": ("1d", "6mo"), "W": ("1wk", "2y"), "M": ("1mo", "5y")}

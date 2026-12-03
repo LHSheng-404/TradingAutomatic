@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.42.0 · 版本說明
+              v3.43.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.42.0 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.43.0 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -3687,6 +3687,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="shl-arena-btn" id="btnArenaStartAuto" type="button">▶ 啟動高頻交易 (Step2+3 連動)</button>
             <button class="shl-arena-btn" id="btnArenaScan4h1h" type="button">⚡ 立即 4H+1H/5m+1m 掃描</button>
+            <button class="shl-arena-btn" id="btnArenaGrokWf" type="button">🏆 Grok Walk-Forward 優化</button>
             <button class="shl-arena-btn" id="btnArenaReplayFooter" type="button">🎬 盤後重播歷史回測</button>
             <button class="shl-arena-btn" id="btnArenaShioajiDiag" type="button">🔄 永豐重連 / 同步紀錄</button>
             <button class="shl-arena-btn" id="btnArenaAuditOrders" type="button">🔍 複盤異常稽核</button>
@@ -12845,6 +12846,50 @@
         showToast('⏰ 13:00 後禁止新建倉', `${meta.symbol} ${meta.name} 於 ${exactTime.slice(11, 19)} 禁止新建倉（13:20 判斷收盤出場）。`, 'warn');
         window.SHL_ACTION_LOG?.log('system', 'TIME_GATE_1300', `${meta.symbol} 13:00 後禁止新建倉已攔截`, 'WARN', '時段風控');
         return;
+      }
+
+      // v3.43.0: Grok Anti-Chasing Gap Filter (gapMaxPct=4%) & Daily Loss Circuit Breaker (dailyLossLimitPct=3%)
+      if (!isClosingExisting) {
+        const wcGrok = window.SHL_WAR?.cfg?.() || {};
+        const gapMax = Math.max(1, Number(wcGrok.gapMaxPct ?? 4));
+        const dailyLossMax = Math.max(1, Number(wcGrok.dailyLossLimitPct ?? 3));
+        const qGap = state.quotes?.[meta.symbol] || {};
+        const qOpen = Number(qGap.open || 0);
+        const qPrev = Number(qGap.prevClose || qGap.prev_close || 0);
+        if (qOpen > 0 && qPrev > 0) {
+          const gapPct = ((qOpen / qPrev) - 1) * 100;
+          if (side === 'BUY' && gapPct > gapMax) {
+            const msg = `${meta.symbol} 開盤跳空 +${gapPct.toFixed(2)}% 超過防追高門檻 ${gapMax}%（Grok 風控略過不追高）`;
+            showToast('🛑 跳空開高防追高攔截', msg, 'warn');
+            window.SHL_ACTION_LOG?.log('system', 'GROK_GAP_GUARD', msg, 'WARN', 'Grok風控');
+            return;
+          }
+          if (side === 'SELL' && allowShort && gapPct < -gapMax) {
+            const msg = `${meta.symbol} 開盤跳空 ${gapPct.toFixed(2)}% 跌破防追殺門檻 -${gapMax}%（Grok 風控略過）`;
+            showToast('🛑 跳空開低防追殺攔截', msg, 'warn');
+            window.SHL_ACTION_LOG?.log('system', 'GROK_GAP_GUARD', msg, 'WARN', 'Grok風控');
+            return;
+          }
+        }
+        // Daily Loss Limit Circuit Breaker (-3% of capital)
+        const capBase = Math.max(10000, Number(state.initialCapitalTwd || 1000000));
+        const todayReal = (state.orders || []).reduce((acc, o) => {
+          if (String(o.time || '').startsWith(todayStr) && o.realized_pnl_twd != null) return acc + Number(o.realized_pnl_twd || 0);
+          return acc;
+        }, 0);
+        const curUnreal = (state.positions || []).reduce((acc, p) => {
+          const sh = Number(p.shares || 0);
+          const avg = Number(p.avgPrice || p.avgCost || 0);
+          const lp = Number(state.quotes?.[p.symbol]?.price || avg);
+          return (sh && avg && lp) ? (acc + (lp - avg) * sh) : acc;
+        }, 0);
+        const dayLossPct = ((todayReal + curUnreal) / capBase) * 100;
+        if (dayLossPct <= -dailyLossMax) {
+          const msg = `今日累計損益 ${dayLossPct.toFixed(2)}% 觸及單日虧損熔斷 (-${dailyLossMax}%)，已暫停新建倉保護本金！`;
+          showToast('🛑 單日虧損熔斷啟動', msg, 'error');
+          window.SHL_ACTION_LOG?.log('system', 'GROK_DAILY_LOSS_HALT', msg, 'ERR', 'Grok風控');
+          return;
+        }
       }
 
       // v3.38.0: Max 3 lots (3,000 shares) per stock rule (初倉 1 張，順勢加倉每次 1 張，最多 3 張)
@@ -22725,8 +22770,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.42.0';
+      const CURRENT_VERSION = 'v3.43.0';
       const HISTORY = [
+        {
+          ver: 'v3.43.0',
+          items: [
+            '全面整合 Grok 獲利交易系統（T-20261201-01-system）三大 OOS 實測獲利策略家族（grok_strategy_engine.py）：ma_cross 均線交叉（OOS +34.66% · PF 1.65）、breakout 20日量價突破（OOS +21.64% · PF 1.52）、pullback 趨勢拉回 RSI（OOS +5.11% · 勝率 53.5%），並擴充支援多空雙向、排除虧損之 bollinger 家族',
+            '新增「🏆 Grok Walk-Forward 樣本外自動優化」引擎（POST /api/v1/grok-strategy/walk-forward 與 /evaluate ＋ window.SHL_GROK_STRAT ＋ Arena 一鍵優化按鈕）：以滾動樣本外 OOS（score = ret_pct - 0.5×mdd_pct）自動挑選勝出家族與參數；若所有家族 OOS 皆不為正則自動切回 cash 空手觀望模式保護本金',
+            '導入 Grok 關鍵防虧損風控防線：executeOrder() 新增「跳空防追高／防追殺濾網」（gapMaxPct 預設 4%，開盤跳空過大不追價）與「單日虧損熔斷」（dailyLossLimitPct 預設 -3%，觸及即停止新建倉），搭配 2.0×ATR(14) 停損、既有 4-Tick 保底與 >10-Tick 移動出場（4T 回檔可改）'
+          ]
+        },
         {
           ver: 'v3.42.0',
           items: [
@@ -23416,6 +23469,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         ofFilter: true, volFilter: true, volMult: 1.5, imbalance: 1.5,
         be: true, fib: true, granville: true, minHold: 2, cooldown: 1,
         allowShortExecution: true, profitFloorTicks: 4, trailTriggerTicks: 10, trailPullbackTicks: 4,
+        grokFamily: 'auto', gapMaxPct: 4, dailyLossLimitPct: 3,
         boxLen: 20, squeezeMax: 3, fvgMinTicks: 1, fvgAge: 60,
         feePct: 0.1425, taxDayPct: 0.15, taxSwingPct: 0.3, shortFeePct: 0.08,
         chartOverlay: true, autoTrade: false, forceExit: true, scanSec: 5, earlyBePct: 0.45, stops: {}, lastAuto: {}
@@ -23785,6 +23839,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label title="多空正獲利皆保底此 Tick 數">獲利保底 (Tick)<input id="wrProfitFloorTicks" type="number" step="1" min="1" max="30"></label>
               <label title="獲利超過此 Tick 數自動啟動移動出場">移動出場觸發 (Tick)<input id="wrTrailTriggerTicks" type="number" step="1" min="5" max="50"></label>
               <label title="啟動移動出場後，從最高/最低點回檔此 Tick 數即自動出場（預設 4 Tick，可自由修改）">移動回檔出場 (Tick)<input id="wrTrailPullbackTicks" type="number" step="1" min="1" max="20"></label>
+              <label title="移植自 Grok 獲利系統：Walk-Forward OOS 勝出家族（ma_cross +34.7% / breakout +21.6% / pullback +5.1%）">Grok 獲利策略家族<select id="wrGrokFamily"><option value="auto">自動 Walk-Forward 最佳</option><option value="ma_cross">ma_cross 均線交叉 (+34.7% OOS)</option><option value="breakout">breakout 20日爆量突破 (+21.6% OOS)</option><option value="pullback">pullback 趨勢拉回 RSI (+5.1% OOS)</option></select></label>
+              <label title="開盤跳空超過此 % 自動不追高/不追殺（Grok v4 預設 4%）">跳空防追高 (%)<input id="wrGapMaxPct" type="number" step="0.5" min="1" max="9"></label>
+              <label title="單日權益回落達此 % 自動暫停新建倉（Grok 預設 3%）">日虧損熔斷 (%)<input id="wrDailyLossPct" type="number" step="0.5" min="1" max="10"></label>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12px">
               <label style="flex-direction:row;align-items:center;gap:4px;color:#0f766e;font-weight:700"><input type="checkbox" id="wrAllowShort">⚡ 多空雙向交易（做多＋現沖先賣皆可做）</label>
@@ -23829,13 +23886,13 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 window.SHL_DIAG_NET.loadUniverseIfNeeded(dm, true).catch(() => {});
               }
             }
-            if (['profitFloorTicks', 'trailTriggerTicks', 'trailPullbackTicks', 'universe'].includes(key)) {
+            if (['profitFloorTicks', 'trailTriggerTicks', 'trailPullbackTicks', 'universe', 'grokFamily', 'gapMaxPct', 'dailyLossLimitPct'].includes(key)) {
               window.SHL_ARENA?.sync?.();
             }
           };
         };
-        [['wrDataMode', 'dataMode'], ['wrIndMode', 'indMode'], ['wrUniverse', 'universe'], ['wrIv', 'iv'], ['wrSlMode', 'slMode']].forEach(a => bindSel(a[0], a[1]));
-        [['wrMinVal', 'minValueM'], ['wrAtr', 'atrMult'], ['wrSlPct', 'slPct'], ['wrRrr', 'rrr'], ['wrRisk', 'riskPct'], ['wrCap', 'capital'], ['wrLev', 'maxLev'], ['wrProfitFloorTicks', 'profitFloorTicks'], ['wrTrailTriggerTicks', 'trailTriggerTicks'], ['wrTrailPullbackTicks', 'trailPullbackTicks']].forEach(a => bindSel(a[0], a[1], true));
+        [['wrDataMode', 'dataMode'], ['wrIndMode', 'indMode'], ['wrUniverse', 'universe'], ['wrIv', 'iv'], ['wrSlMode', 'slMode'], ['wrGrokFamily', 'grokFamily']].forEach(a => bindSel(a[0], a[1]));
+        [['wrMinVal', 'minValueM'], ['wrAtr', 'atrMult'], ['wrSlPct', 'slPct'], ['wrRrr', 'rrr'], ['wrRisk', 'riskPct'], ['wrCap', 'capital'], ['wrLev', 'maxLev'], ['wrProfitFloorTicks', 'profitFloorTicks'], ['wrTrailTriggerTicks', 'trailTriggerTicks'], ['wrTrailPullbackTicks', 'trailPullbackTicks'], ['wrGapMaxPct', 'gapMaxPct'], ['wrDailyLossPct', 'dailyLossLimitPct']].forEach(a => bindSel(a[0], a[1], true));
         [['wrAllowShort', 'allowShortExecution'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, key]) => {
           const el = $(id);
           if (!el) return;
@@ -23849,9 +23906,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       function syncUi() {
         const c = cfg();
         const set = (id, v) => { const el = $(id); if (el) el.value = v; };
-        set('wrDataMode', c.dataMode); set('wrIndMode', c.indMode); set('wrUniverse', c.universe); set('wrIv', c.iv); set('wrSlMode', c.slMode);
+        set('wrDataMode', c.dataMode); set('wrIndMode', c.indMode); set('wrUniverse', c.universe); set('wrIv', c.iv); set('wrSlMode', c.slMode); set('wrGrokFamily', c.grokFamily || 'auto');
         set('wrMinVal', c.minValueM); set('wrAtr', c.atrMult); set('wrSlPct', c.slPct); set('wrRrr', c.rrr); set('wrRisk', c.riskPct); set('wrCap', c.capital); set('wrLev', c.maxLev);
         set('wrProfitFloorTicks', c.profitFloorTicks ?? 4); set('wrTrailTriggerTicks', c.trailTriggerTicks ?? 10); set('wrTrailPullbackTicks', c.trailPullbackTicks ?? 4);
+        set('wrGapMaxPct', c.gapMaxPct ?? 4); set('wrDailyLossPct', c.dailyLossLimitPct ?? 3);
         [['wrAllowShort', 'allowShortExecution'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, k]) => { const el = $(id); if (el) el.checked = !!c[k]; });
         const ob = $('wrBtnOrder');
         if (ob) ob.textContent = state.envMode === 'LIVE' ? '依訊號下單（永豐實盤）' : '依訊號下單（模擬單）';
@@ -28582,7 +28640,97 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     })();
 
     // =========================================================================
-    // v3.42.0: SHL TW QUANT ARENA GUARD PANEL + AFTER-HOURS REPLAY ENGINE
+    // v3.43.0: GROK PROFITABLE STRATEGY & WALK-FORWARD OOS ENGINE (window.SHL_GROK_STRAT)
+    // Ported from T-20261201-01-system (ma_cross +34.66% / breakout +21.64% / pullback +5.11%)
+    // =========================================================================
+    window.SHL_GROK_STRAT = (function createGrokStrategyClient() {
+      let lastWf = null;
+      let lastEvalMap = {};
+
+      async function runWalkForward(symbols = null, customSeries = null) {
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!apiBase) return { ok: false, reason: '未連線後端伺服器' };
+        const syms = Array.isArray(symbols) && symbols.length
+          ? symbols.slice(0, 20)
+          : (window.SHL_ARENA?.getSyncedSymbols?.() || (state.watchlist || []).map(w => w.symbol)).slice(0, 20);
+        try {
+          const r = await fetch(`${apiBase}/api/v1/grok-strategy/walk-forward`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              symbols: syms,
+              families: ['ma_cross', 'breakout', 'pullback'],
+              capital: Number(state.initialCapitalTwd || 1000000),
+              series: customSeries || {}
+            })
+          });
+          const j = await r.json();
+          lastWf = j;
+          if (j && j.ok && j.chosen_family && window.SHL_WAR?.cfg) {
+            const wc = window.SHL_WAR.cfg();
+            wc.grokLastWf = {
+              mode: j.mode,
+              chosen_family: j.chosen_family,
+              summary: j.summary,
+              families: j.families,
+              ts: Date.now()
+            };
+            if (wc.grokFamily === 'auto' && j.mode === 'trade') {
+              wc.grokActiveFamily = j.chosen_family;
+            }
+            if (typeof persistState === 'function') { try { persistState(); } catch (_) {} }
+            window.SHL_ACTION_LOG?.log('system', 'GROK_WALK_FORWARD', j.summary || 'Grok Walk-Forward OOS 完成', j.mode === 'trade' ? 'OK' : 'WARN', 'Grok優化');
+            window.SHL_ARENA?.sync?.();
+          }
+          return j;
+        } catch (err) {
+          return { ok: false, reason: String(err?.message || err) };
+        }
+      }
+
+      async function evaluateBatch(symbols = null) {
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!apiBase) return { ok: false, signals: [] };
+        const wc = window.SHL_WAR?.cfg?.() || {};
+        const fam = (wc.grokFamily && wc.grokFamily !== 'auto') ? wc.grokFamily : (wc.grokActiveFamily || 'breakout');
+        const syms = (Array.isArray(symbols) && symbols.length ? symbols : (window.SHL_ARENA?.getSyncedSymbols?.() || [])).slice(0, 30);
+        const quotesPayload = {};
+        syms.forEach(s => {
+          const q = state.quotes?.[s];
+          if (q) quotesPayload[s] = { price: q.price, open: q.open, prev_close: q.prevClose || q.prev_close };
+        });
+        try {
+          const r = await fetch(`${apiBase}/api/v1/grok-strategy/evaluate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              symbols: syms,
+              family: fam,
+              gap_max_pct: Number(wc.gapMaxPct ?? 4),
+              allow_short: Boolean(wc.allowShortExecution !== false),
+              quotes: quotesPayload
+            })
+          });
+          const j = await r.json();
+          if (j && j.ok && Array.isArray(j.signals)) {
+            j.signals.forEach(s => { if (s && s.symbol) lastEvalMap[s.symbol] = s; });
+          }
+          return j;
+        } catch (err) {
+          return { ok: false, signals: [], reason: String(err?.message || err) };
+        }
+      }
+
+      return {
+        runWalkForward,
+        evaluateBatch,
+        getLastWalkForward: () => lastWf || window.SHL_WAR?.cfg?.()?.grokLastWf || null,
+        getSignal: (sym) => lastEvalMap[String(sym || '').trim().toUpperCase()] || null
+      };
+    })();
+
+    // =========================================================================
+    // v3.43.0: SHL TW QUANT ARENA GUARD PANEL + AFTER-HOURS REPLAY ENGINE
     // =========================================================================
     window.SHL_ARENA = (function createGuardPanelArenaEngine() {
       const STG = ['QUOTE', 'TICK', 'LIMIT', 'RULES', 'FILL'];
@@ -28758,6 +28906,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const flT = Math.max(1, Number(wc.profitFloorTicks ?? 4));
         const trT = Math.max(flT + 1, Number(wc.trailTriggerTicks ?? 10));
         const pbT = Math.max(1, Number(wc.trailPullbackTicks ?? 4));
+        const gapMax = Math.max(1, Number(wc.gapMaxPct ?? 4));
+        const dayLossMax = Math.max(1, Number(wc.dailyLossLimitPct ?? 3));
+        const grokFam = (wc.grokFamily && wc.grokFamily !== 'auto') ? wc.grokFamily : (wc.grokActiveFamily || 'breakout (WF)');
 
         const rTitle = $('arenaRulesTitle');
         if (rTitle) rTitle.textContent = `台股規則（${isLive ? 'LIVE 實盤' : 'SIM'}）`;
@@ -28767,17 +28918,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const rules = [
             ['本金', `${fmtN(cap)} TWD`],
             ['選股組合', '多50＋空50＋自選股（自動調整）'],
+            ['Grok 獲利策略', `${grokFam} · 2×ATR停損`],
             ['交易方向', wc.allowShortExecution ? '多空雙向（做多＋現沖先賣）' : '僅做多'],
             ['盈利保底', `多空正獲利皆 ≥ ${flT} tick 保底`],
             ['移動出場', `>${trT} tick 啟動（回檔 ${pbT} tick · 可改）`],
             ['動量反轉', '優先出單（5m/1m SMC+OF）'],
+            ['跳空防追高 / 熔斷', `跳空 ≤ ${gapMax}% · 日虧 -${dayLossMax}% 停機`],
             ['擬價 vs 對手價', '≤ 2 tick'],
             ['單位 / 上限', '整張 1000 股（每次 1 張 · 上限 3 張）'],
             ['不新建倉 / 強平', '13:00 禁新建倉 · 13:25 尾盤強平'],
             ['永豐連線 / CORS', '實時偵測自動重連 · 預檢 24h'],
-            ['手續費', `0.1425% × ${disc}折`],
-            ['證交稅', '股票 0.3% / ETF 0.1%'],
-            ['回測滑價', '買賣各 1 tick']
+            ['手續費 / 證交稅', `0.1425%×${disc}折 · 股0.3%/ETF0.1%`]
           ];
           rulesEl.innerHTML = rules.map(r => `<div class="shl-arena-rule"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
         }
@@ -29114,6 +29265,20 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             window.SHL_DIAG_NET.runPipeline(false);
           } else {
             document.getElementById('btnRunDiagPipeline')?.click();
+          }
+        });
+        $('btnArenaGrokWf')?.addEventListener('click', async () => {
+          const btn = $('btnArenaGrokWf');
+          if (btn) { btn.disabled = true; btn.textContent = '⏳ Walk-Forward OOS 運算中…'; }
+          try {
+            const res = await window.SHL_GROK_STRAT?.runWalkForward();
+            if (res && res.ok) {
+              showToast('🏆 Grok Walk-Forward OOS 完成', res.summary || `勝出家族：${res.chosen_family}`, res.mode === 'trade' ? 'success' : 'warn');
+            } else {
+              showToast('⚠️ Grok Walk-Forward 提示', res?.reason || '請確認後端連線與日 K 資料', 'warn');
+            }
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '🏆 Grok Walk-Forward 優化'; }
           }
         });
         $('btnArenaReplayFooter')?.addEventListener('click', () => {

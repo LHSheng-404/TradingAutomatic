@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.42.0",
+    version="3.43.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -688,7 +688,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.42.0",
+        "version": "3.43.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -8972,6 +8972,107 @@ async def _tw_auto_wakeup_scheduler_loop():
         except Exception:
             pass
         await asyncio.sleep(30)
+
+
+# ---------------------------------------------------------------------------
+# v3.43.0: Grok Profitable Strategy (ma_cross / breakout / pullback) & Walk-Forward OOS
+# ---------------------------------------------------------------------------
+from grok_strategy_engine import (
+    FAMILIES as GROK_FAMILIES,
+    evaluate_grok_signal as _grok_eval_signal,
+    run_walk_forward as _grok_walk_forward,
+)
+
+
+class GrokEvalRequest(BaseModel):
+    symbols: list[str] = Field(default_factory=lambda: ["2330", "2317", "2454", "2313", "0050"])
+    family: str = "breakout"
+    gap_max_pct: float = 4.0
+    allow_short: bool = True
+    quotes: dict[str, Any] = Field(default_factory=dict)
+
+
+class GrokWalkForwardRequest(BaseModel):
+    symbols: list[str] = Field(default_factory=lambda: ["2330", "2317", "2454", "2313", "2345", "2603", "2881", "2882", "0050", "0056"])
+    families: list[str] = Field(default_factory=lambda: ["ma_cross", "breakout", "pullback"])
+    capital: float = 1_000_000.0
+    series: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
+
+
+async def _fetch_daily_bars_for_grok(sym: str, range_str: str = "1y") -> list[dict[str, Any]]:
+    s = sym.strip().upper()
+    for suffix in (".TW", ".TWO"):
+        try:
+            y = await get_yahoo_market_data(f"{s}{suffix}", interval="1d", range_str=range_str)
+            candles = list((y or {}).get("candles") or [])
+            if len(candles) >= 25:
+                return candles
+        except Exception:
+            pass
+    try:
+        fm = await get_finmind_market_data(s, dataset="TaiwanStockPrice", days=365, interval="D")
+        candles = list((fm or {}).get("candles") or [])
+        if len(candles) >= 25:
+            return candles
+    except Exception:
+        pass
+    return []
+
+
+@app.post("/api/v1/grok-strategy/evaluate")
+async def grok_strategy_evaluate(req: GrokEvalRequest):
+    """v3.43.0: Evaluate Grok winning strategy families (ma_cross / breakout / pullback) with 4% gap filter & 2xATR stop."""
+    syms = [str(s).strip().upper() for s in (req.symbols or []) if re.fullmatch(r"[0-9A-Z]{4,6}", str(s).strip().upper())][:40]
+    fam = req.family if req.family in GROK_FAMILIES else "breakout"
+
+    async def _one(sym: str) -> dict[str, Any]:
+        bars = await _fetch_daily_bars_for_grok(sym, range_str="6mo")
+        q = (req.quotes or {}).get(sym) or {}
+        return _grok_eval_signal(
+            sym, bars, quote=q, family=fam,
+            gap_max_pct=float(req.gap_max_pct or 4.0),
+            allow_short=bool(req.allow_short),
+        )
+
+    results = await asyncio.gather(*[_one(s) for s in syms])
+    results.sort(key=lambda r: (0 if r.get("action") in ("BUY", "SHORT_SELL") else 1, -abs(float(r.get("score") or 0))))
+    return JSONResponse(
+        {
+            "ok": True,
+            "family": fam,
+            "gap_max_pct": req.gap_max_pct,
+            "count": len(results),
+            "signals": results,
+            "server_time": tw_now_str(),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/v1/grok-strategy/walk-forward")
+async def grok_strategy_walk_forward(req: GrokWalkForwardRequest):
+    """v3.43.0: Run Grok rolling Walk-Forward OOS optimization across ma_cross / breakout / pullback."""
+    series: dict[str, list[dict[str, Any]]] = dict(req.series or {})
+    if not series:
+        syms = [str(s).strip().upper() for s in (req.symbols or []) if re.fullmatch(r"[0-9A-Z]{4,6}", str(s).strip().upper())][:20]
+        fetched = await asyncio.gather(*[_fetch_daily_bars_for_grok(s, range_str="1y") for s in syms])
+        for sym, bars in zip(syms, fetched):
+            if len(bars) >= 60:
+                series[sym] = bars
+
+    out = await asyncio.to_thread(
+        _grok_walk_forward,
+        series,
+        req.families or ["ma_cross", "breakout", "pullback"],
+        90,
+        30,
+        60,
+        float(req.capital or 1_000_000.0),
+    )
+    out["server_time"] = tw_now_str()
+    if out.get("ok"):
+        _log_auth_sched_event("GROK_WALK_FORWARD", "OK", str(out.get("summary", ""))[:180])
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 
 @app.on_event("startup")

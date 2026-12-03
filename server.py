@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.44.2",
+    version="3.45.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -688,7 +688,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.44.2",
+        "version": "3.45.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -6136,15 +6136,55 @@ async def market_smc_orderflow(symbol: str):
 
 
 @app.get("/api/v1/shioaji/kbars/{symbol}")
-async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = ""):
+async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "", source: str = "auto"):
     """
-    v3.44.1: Session-aware Sinotrade Shioaji + After-Hours TWSE/Yahoo/FinMind K-line endpoint.
-    - Intraday (09:00~13:30): Priority 1 Shioaji Pro HTTP -> Priority 2 Persistent Shioaji SDK -> Priority 3 TWSE/Yahoo/FinMind.
-    - After-Hours: Use Shioaji only if already connected; otherwise immediately use TWSE + Yahoo (.TW/.TWO, 1m range=5d) + FinMind.
+    v3.45.0: Session-aware Sinotrade Shioaji Pro + Yahoo + FinMind + TWSE K-line endpoint.
+    - source="auto": Intraday (09:00~13:30) Shioaji Pro first -> TWSE/Yahoo/FinMind; After-Hours TWSE/Yahoo/FinMind (or Shioaji if connected).
+    - source="shioaji": Explicitly prioritize Shioaji Pro HTTP -> SDK (8s timeout), with clear fallback if disconnected.
+    - source="yahoo": Directly fetch Yahoo Finance (.TW/.TWO) + TWSE/TPEx MIS merge.
+    - source="finmind": Directly fetch FinMind daily K-bars + TWSE/TPEx MIS merge.
     """
     sym = symbol.strip().upper()
     iv = str(interval or "15").upper()
-    kcache_key = f"{sym}:{iv}"
+    src_mode = str(source or "auto").strip().lower()
+    if src_mode not in ("auto", "shioaji", "yahoo", "finmind"):
+        src_mode = "auto"
+
+    def _normalize_candles(raw_list: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], float]:
+        out: list[dict[str, Any]] = []
+        non_zero_vols: list[float] = []
+        for c in (raw_list or [])[-120:]:
+            cl = float(c.get("close") or c.get("c") or 0)
+            if cl <= 0:
+                continue
+            op = float(c.get("open") or c.get("o") or cl)
+            hi = float(c.get("high") or c.get("h") or max(op, cl))
+            lo = float(c.get("low") or c.get("l") or min(op, cl))
+            vl = float(c.get("volume") or c.get("v") or 0)
+            lbl = str(c.get("label") or c.get("time") or c.get("date") or "").strip()
+            t_str = str(c.get("time") or lbl or c.get("date") or "").strip()
+            d_str = str(c.get("date") or (t_str[:10] if len(t_str) >= 10 else lbl)).strip()
+            out.append({
+                "time": t_str,
+                "date": d_str,
+                "label": lbl or t_str,
+                "open": round(op, 2),
+                "high": round(max(hi, op, cl), 2),
+                "low": round(min(lo, op, cl), 2),
+                "close": round(cl, 2),
+                "volume": int(round(max(0.0, vl))),
+            })
+            if vl > 0:
+                non_zero_vols.append(vl)
+        vol_ratio = 0.0
+        if len(non_zero_vols) >= 2:
+            last_v = non_zero_vols[-1]
+            avg5 = sum(non_zero_vols[-6:-1]) / max(1, len(non_zero_vols[-6:-1]))
+            if avg5 > 0:
+                vol_ratio = round(last_v / avg5, 2)
+        return out, vol_ratio
+
+    kcache_key = f"{sym}:{iv}:{src_mode}"
     cached_kb = _SHIOAJI_MGR.get_cached_kbar(kcache_key, iv)
     if cached_kb:
         return JSONResponse(
@@ -6154,20 +6194,26 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
 
     is_intraday = _is_tw_intraday_market_hours()
 
-    # 1. Shioaji Pro HTTP Server (intraday always; after-hours fast probe)
-    res = await _fetch_shioaji_http_kbars(sym, iv)
-    if res:
-        _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
-        return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_http"})
-
-    # 2. Persistent Shioaji Python SDK (intraday always; after-hours ONLY if already connected so we never hang 40s!)
-    if is_intraday or _SHIOAJI_MGR.state == "connected":
-        res = await _fetch_shioaji_sdk_kbars(sym, iv)
+    # 1. Shioaji Pro HTTP & SDK (when source is auto or shioaji)
+    if src_mode in ("auto", "shioaji"):
+        res = await _fetch_shioaji_http_kbars(sym, iv)
         if res:
+            norm_c, vr = _normalize_candles(res.get("candles") or [])
+            res["candles"] = norm_c
+            res["vol_ratio"] = vr
             _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
-            return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_sdk"})
+            return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_http"})
 
-    # 3. Fast After-Hours / Intraday Backup: Yahoo (.TW + .TWO, 1m uses range=5d) + FinMind + TWSE/TPEx MIS
+        if src_mode == "shioaji" or is_intraday or _SHIOAJI_MGR.state == "connected":
+            res = await _fetch_shioaji_sdk_kbars(sym, iv)
+            if res:
+                norm_c, vr = _normalize_candles(res.get("candles") or [])
+                res["candles"] = norm_c
+                res["vol_ratio"] = vr
+                _SHIOAJI_MGR.set_cached_kbar(kcache_key, res)
+                return JSONResponse(res, headers={"Cache-Control": "no-store", "X-Poll-Coalesced": "miss", "X-Shioaji-Source": "shioaji_sdk"})
+
+    # 2. Fast Yahoo (.TW + .TWO, 1m/5m/15m use range=5d) + FinMind + TWSE/TPEx MIS
     iv_map = {"1": ("1m", "5d"), "5": ("5m", "5d"), "15": ("15m", "5d"), "30": ("30m", "5d"), "60": ("60m", "1mo"), "240": ("60m", "3mo"), "D": ("1d", "6mo"), "W": ("1wk", "2y"), "M": ("1mo", "5y")}
     y_iv, y_rng = iv_map.get(iv, ("5m", "5d"))
     yh_sym = yahoo_symbol.strip() or ("^TWII" if sym in ("TXF", "T00") else ("^TWOII" if sym == "O00" else f"{sym}.TW"))
@@ -6185,27 +6231,28 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
                 continue
         return None
 
-    kline_data: Optional[dict[str, Any]] = await _try_yahoo(y_iv, y_rng)
+    kline_data: Optional[dict[str, Any]] = None
     resolved_iv = iv
-    # If 1m has no candles (e.g. thin OTC stock after hours), auto-step to 5m then 1d so chart never hangs
-    if not kline_data and iv == "1":
-        kline_data = await _try_yahoo("5m", "5d")
-        if kline_data:
-            resolved_iv = "5"
-    if not kline_data and iv in ("1", "5", "15", "30", "60"):
-        kline_data = await _try_yahoo("1d", "6mo")
-        if kline_data:
-            resolved_iv = "D"
+    data_provider = "Yahoo"
+    if src_mode != "finmind":
+        kline_data = await _try_yahoo(y_iv, y_rng)
+        if not kline_data and iv == "1":
+            kline_data = await _try_yahoo("5m", "5d")
+            if kline_data:
+                resolved_iv = "5"
+        if not kline_data and iv in ("1", "5", "15", "30", "60"):
+            kline_data = await _try_yahoo("1d", "6mo")
+            if kline_data:
+                resolved_iv = "D"
 
     if kline_data and iv == "240" and isinstance(kline_data.get("candles"), list):
         agg_raw = [
-            {"ts": c.get("time"), "Open": c.get("open"), "High": c.get("high"), "Low": c.get("low"), "Close": c.get("close"), "Volume": c.get("volume", 0)}
-            for c in kline_data["candles"] if c.get("time")
+            {"ts": c.get("time") or c.get("label"), "Open": c.get("open"), "High": c.get("high"), "Low": c.get("low"), "Close": c.get("close"), "Volume": c.get("volume", 0)}
+            for c in kline_data["candles"] if (c.get("time") or c.get("label"))
         ]
         if agg_raw:
             kline_data["candles"] = _resample_shioaji_kbars(agg_raw, "240")
 
-    data_provider = "Yahoo"
     if not kline_data or not kline_data.get("candles"):
         try:
             kline_data = await get_finmind_market_data(
@@ -6229,7 +6276,7 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
         except Exception:
             mis_row = None
 
-    candles = list(kline_data.get("candles") or [])
+    candles, vol_ratio = _normalize_candles(list(kline_data.get("candles") or []))
     price = float(mis_row["price"]) if (mis_row and mis_row.get("price")) else float(kline_data.get("price") or (candles[-1]["close"] if candles else 0))
     prev_close = float(mis_row["prev_close"]) if (mis_row and mis_row.get("prev_close")) else float(kline_data.get("prev_close") or price)
     if candles and mis_row and mis_row.get("price"):
@@ -6239,23 +6286,35 @@ async def shioaji_kbars(symbol: str, interval: str = "15", yahoo_symbol: str = "
         last_bar["low"] = round(min(float(last_bar.get("low") or price), price), 2)
         candles[-1] = last_bar
 
-    src_label = (
-        f"盤後輔助：TWSE + {data_provider} 完整 K 線 ({resolved_iv})"
-        if not is_intraday
-        else f"永豐待連線（TWSE + {data_provider} 備援 · {resolved_iv}）"
-    )
+    if src_mode == "yahoo":
+        src_label = f"Yahoo Finance K 線 ({resolved_iv})"
+        src_eng = "yahoo_direct"
+    elif src_mode == "shioaji":
+        src_label = f"Shioaji 未連線 → {data_provider} 備援 ({resolved_iv})"
+        src_eng = "after_hours_tri_source"
+    elif not is_intraday:
+        src_label = f"盤後輔助：TWSE + {data_provider} 完整 K 線 ({resolved_iv})"
+        src_eng = "after_hours_tri_source"
+    else:
+        src_label = f"永豐待連線（TWSE + {data_provider} 備援 · {resolved_iv}）"
+        src_eng = "twse_mis_fallback"
+
+    day_vol_lots = int(mis_row.get("volume_lots") or 0) if mis_row else 0
     payload = {
         "ok": True,
         "symbol": sym,
         "interval": resolved_iv,
-        "source_engine": "after_hours_tri_source" if not is_intraday else "twse_mis_fallback",
+        "requested_source": src_mode,
+        "source_engine": src_eng,
         "source": src_label,
         "price": round(price, 2),
         "prev_close": round(prev_close, 2),
         "open": round(float(mis_row["open"]) if (mis_row and mis_row.get("open")) else float(kline_data.get("open") or price), 2),
         "high": round(float(mis_row["high"]) if (mis_row and mis_row.get("high")) else float(kline_data.get("high") or price), 2),
         "low": round(float(mis_row["low"]) if (mis_row and mis_row.get("low")) else float(kline_data.get("low") or price), 2),
-        "volume": int((mis_row.get("volume_lots") or 0) * 1000) if (mis_row and mis_row.get("volume_lots")) else int(kline_data.get("volume") or 0),
+        "volume": int(day_vol_lots * 1000) if day_vol_lots else int(kline_data.get("volume") or 0),
+        "day_volume_lots": day_vol_lots,
+        "vol_ratio": vol_ratio,
         "last_date": tw_now_str()[:16],
         "candles": candles,
     }

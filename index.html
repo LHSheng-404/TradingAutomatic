@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.44.2 · 版本說明
+              v3.45.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.44.2 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.45.0 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -3661,28 +3661,79 @@
               </div>
               <div class="shl-arena-pills" id="arenaPills"></div>
 
-              <!-- v3.44.0: SHL TW Quant Arena Real-Time Shioaji K-Line Chart with Buy/Sell Signal Markers -->
-              <div id="arenaKlineWrap" style="margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#FFFFFF;border:1px solid #E2E8F0;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <!-- v3.45.0: SHL TW Quant Arena Shioaji Pro Trading Board & K-Line Chart (Shioaji Pro / Yahoo / TradingView Quick Switch + Indicators + Volume Energy) -->
+              <div id="arenaKlineWrap" style="margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:#0F172A;border:1px solid #1E293B;color:#E2E8F0;">
+                <!-- Shioaji Pro Top Quote Ticker Strip (Price / Limit Pill / -10%~+10% Bar / Day Vol & Vol Ratio) -->
+                <div id="arenaProTickerBar" class="mono" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:7px;border-bottom:1px solid #1E293B;">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong id="arenaKlineTitle" class="mono" style="font-size:12.5px;color:#0F172A;">📈 載入 Shioaji K 線中…</strong>
-                    <span id="arenaKlineSource" class="mono" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-weight:700;">Shioaji 優先抓取</span>
+                    <strong id="arenaKlineTitle" style="font-size:13.5px;color:#F8FAFC;">📈 載入 Shioaji K 線中…</strong>
+                    <span id="arenaProPriceBig" style="font-size:20px;font-weight:900;color:#EF4444;letter-spacing:-0.5px;">--</span>
+                    <span id="arenaProChgBadge" style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:rgba(239,68,68,0.16);color:#FCA5A5;border:1px solid rgba(239,68,68,0.35);">-- (--%)</span>
+                    <span id="arenaKlineSource" style="font-size:10px;padding:2px 8px;border-radius:999px;background:#1E293B;color:#93C5FD;border:1px solid #334155;font-weight:700;">Shioaji 優先抓取</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10.5px;color:#94A3B8;">
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:175px;">
+                      <div style="display:flex;align-items:center;gap:5px;">
+                        <span style="font-size:9.5px;color:#10B981;">-10%</span>
+                        <div style="position:relative;flex:1;height:6px;border-radius:3px;background:#1E293B;overflow:hidden;">
+                          <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:#64748B;"></div>
+                          <div id="arenaProRangeFill" style="position:absolute;top:0;bottom:0;left:50%;width:0%;background:#EF4444;border-radius:2px;"></div>
+                        </div>
+                        <span style="font-size:9.5px;color:#EF4444;">+10%</span>
+                      </div>
+                      <div id="arenaProLimits" style="font-size:9.5px;color:#94A3B8;text-align:center;">跌停 -- · 低 -- · 開 -- · 高 -- · 漲停 --</div>
+                    </div>
+                    <div id="arenaProVolBox" style="text-align:right;line-height:1.35;">
+                      <div>量 <b id="arenaProDayVol" style="color:#F8FAFC;">--</b></div>
+                      <div>量比 <b id="arenaProVolRatio" style="color:#FBBF24;">--</b></div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Shioaji Pro Toolbar Row: Timeframes | Quick Trade (點價買/點價賣/張數) | Source Switcher | Indicators -->
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                  <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <button type="button" class="shl-arena-btn" data-arena-iv="1" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;">1m</button>
+                    <button type="button" class="shl-arena-btn active" data-arena-iv="5" style="padding:2px 7px;font-size:10.5px;background:#334155;color:#fff;border-color:#64748B;">5m</button>
+                    <button type="button" class="shl-arena-btn" data-arena-iv="15" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;">15m</button>
+                    <button type="button" class="shl-arena-btn" data-arena-iv="60" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;">60m</button>
+                    <button type="button" class="shl-arena-btn" data-arena-iv="D" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;">1D</button>
+                    <span style="color:#334155;margin:0 2px;">|</span>
+                    <button type="button" class="shl-arena-btn" id="btnArenaQuickBuy" style="padding:2px 8px;font-size:10.5px;background:#991B1B;color:#FEE2E2;border-color:#EF4444;font-weight:800;" title="依目前焦點標的市價／現價快速買進（跟隨 SIM/LIVE 模式與風控）">點價買</button>
+                    <button type="button" class="shl-arena-btn" id="btnArenaQuickSell" style="padding:2px 8px;font-size:10.5px;background:#065F46;color:#D1FAE5;border-color:#10B981;font-weight:800;" title="依目前焦點標的市價／現價快速賣出或現沖放空">點價賣</button>
+                    <select id="arenaQuickLots" class="mono" style="background:#1E293B;color:#F8FAFC;border:1px solid #334155;border-radius:6px;padding:1px 5px;font-size:10.5px;height:22px;" title="快速下單張數">
+                      <option value="1" selected>1 張</option>
+                      <option value="2">2 張</option>
+                      <option value="3">3 張</option>
+                      <option value="5">5 張</option>
+                    </select>
+                    <button type="button" class="shl-arena-btn" id="btnArenaKlineRefresh" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#93C5FD;border-color:#334155;" title="立即重新抓取最新 K 線與買賣點位">↻</button>
                   </div>
                   <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-                    <button type="button" class="shl-arena-btn" data-arena-iv="1" style="padding:2px 7px;font-size:10.5px;">1分</button>
-                    <button type="button" class="shl-arena-btn active" data-arena-iv="5" style="padding:2px 7px;font-size:10.5px;background:#0F172A;color:#fff;border-color:#0F172A;">5分</button>
-                    <button type="button" class="shl-arena-btn" data-arena-iv="15" style="padding:2px 7px;font-size:10.5px;">15分</button>
-                    <button type="button" class="shl-arena-btn" data-arena-iv="60" style="padding:2px 7px;font-size:10.5px;">1H</button>
-                    <button type="button" class="shl-arena-btn" data-arena-iv="D" style="padding:2px 7px;font-size:10.5px;">日K</button>
-                    <button type="button" class="shl-arena-btn" id="btnArenaKlineRefresh" style="padding:2px 8px;font-size:10.5px;" title="強制重新透過永豐 Shioaji 抓取最新 K 線與訊號">↻ Shioaji</button>
+                    <button type="button" class="shl-arena-btn" data-arena-src="auto" style="padding:2px 7px;font-size:10.5px;background:#2563EB;color:#fff;border-color:#3B82F6;" title="盤中自動永豐 Shioaji Pro，盤後自動 TWSE+Yahoo+FinMind">⚡ 自動</button>
+                    <button type="button" class="shl-arena-btn" data-arena-src="shioaji" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;" title="快速切換永豐 Shioaji Pro K 線來源">🔴 Shioaji Pro</button>
+                    <button type="button" class="shl-arena-btn" data-arena-src="yahoo" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;" title="快速切換 Yahoo Finance K 線與量能">🟣 Yahoo</button>
+                    <button type="button" class="shl-arena-btn" data-arena-src="tv" style="padding:2px 7px;font-size:10.5px;background:#1E293B;color:#CBD5E1;border-color:#334155;" title="一鍵切換 TradingView 專業深色 K 線圖表">🔵 TradingView</button>
                   </div>
                 </div>
-                <div style="position:relative;width:100%;height:245px;border-radius:8px;background:#0B1220;border:1px solid #1E293B;overflow:hidden;">
-                  <canvas id="arenaKlineCanvas" style="width:100%;height:100%;display:block;" aria-label="SHL TW Quant Arena 永豐 Shioaji K線與買賣點位訊號圖表"></canvas>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #1E293B;">
+                  <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span style="font-size:10px;color:#64748B;">指標＋量能：</span>
+                    <button type="button" class="shl-arena-btn" data-arena-ind="ma" style="padding:1px 6px;font-size:10px;background:#1E3A5F;color:#7DD3FC;border-color:#0284C7;">MA5/20/60</button>
+                    <button type="button" class="shl-arena-btn" data-arena-ind="vwap" style="padding:1px 6px;font-size:10px;background:#451A03;color:#FCD34D;border-color:#D97706;">VWAP</button>
+                    <button type="button" class="shl-arena-btn" data-arena-ind="bb" style="padding:1px 6px;font-size:10px;background:#1E293B;color:#94A3B8;border-color:#334155;">布林BB</button>
+                    <button type="button" class="shl-arena-btn" data-arena-ind="vol" style="padding:1px 6px;font-size:10px;background:#14532D;color:#86EFAC;border-color:#16A34A;">量能+VolMA5</button>
+                    <button type="button" class="shl-arena-btn" data-arena-ind="sig" style="padding:1px 6px;font-size:10px;background:#4C1D95;color:#DDD6FE;border-color:#7C3AED;">買賣點位</button>
+                  </div>
+                  <span id="arenaKlineSignalSummary" class="mono" style="font-size:10.5px;font-weight:700;color:#F8FAFC;">訊號計算中…</span>
                 </div>
-                <div id="arenaKlineLegend" class="mono" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:10.5px;color:#475569;">
-                  <span><b style="color:#EF4444;">▲ 買點成交</b> · <b style="color:#10B981;">▼ 賣點成交</b> · <b style="color:#F59E0B;">★ 多/空策略訊號</b> · <b style="color:#38BDF8;">MA5</b> / <b style="color:#A78BFA;">MA20</b></span>
-                  <span id="arenaKlineSignalSummary" style="font-weight:700;color:#0F172A;">訊號計算中…</span>
+                <div style="position:relative;width:100%;height:310px;border-radius:8px;background:#0B1220;border:1px solid #1E293B;overflow:hidden;">
+                  <div id="arenaKlineOhlcv" class="mono" style="position:absolute;top:6px;left:10px;z-index:4;pointer-events:none;font-size:11px;color:#CBD5E1;background:rgba(11,18,32,0.82);padding:2px 8px;border-radius:6px;border:1px solid rgba(51,65,85,0.7);max-width:calc(100% - 80px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">開 --  高 --  低 --  收 --  量 --  量比 --</div>
+                  <canvas id="arenaKlineCanvas" style="width:100%;height:100%;display:block;cursor:crosshair;" aria-label="SHL TW Quant Arena 永豐 Shioaji Pro / Yahoo K線指標與量能圖表"></canvas>
+                  <div id="arenaTvContainer" style="display:none;position:absolute;inset:0;width:100%;height:100%;background:#0B1220;z-index:5;"></div>
+                </div>
+                <div id="arenaKlineLegend" class="mono" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:10px;color:#94A3B8;">
+                  <span><b style="color:#EF4444;">▲買點</b> · <b style="color:#10B981;">▼賣點</b> · <b style="color:#F59E0B;">★策略訊號</b> · <b style="color:#38BDF8;">MA5</b>/<b style="color:#A78BFA;">20</b>/<b style="color:#F59E0B;">60</b> · <b style="color:#FBBF24;">VWAP</b> · <b style="color:#FB923C;">VolMA5</b> · <b style="color:#FACC15;">●爆量</b></span>
+                  <span style="color:#64748B;">滑鼠移至 K 棒檢視十字線與詳細 OHLCV</span>
                 </div>
               </div>
 
@@ -22795,8 +22846,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.44.2';
+      const CURRENT_VERSION = 'v3.45.0';
       const HISTORY = [
+        {
+          ver: 'v3.45.0',
+          items: [
+            '修復 K 線時間軸空白與量能異常：後端 /api/v1/shioaji/kbars 正規化補齊每根 K 棒 time/date/label（上限提升至 120 根）並新增量比 vol_ratio 與日量回傳，同時支援 ?source=auto|shioaji|yahoo|finmind 快速切換參數',
+            '參考 Shioaji Pro 交易盤全面升級 SHL TW Quant Arena K 線面板：新增頂部大字報價列（漲跌停徽章、-10%~+10% 區間條、跌停/低/開/高/漲停、日量/量比）與工具列「點價買／點價賣／張數」快速下單控制',
+            '新增「⚡ 自動｜🔴 Shioaji Pro｜🟣 Yahoo｜🔵 TradingView」一鍵快速切換來源（支援內嵌官方 TradingView 深色專業圖表），並升級深色 K 線圖加入互動十字線即時 OHLCV 浮動列、波段最高／最低標註、MA5/20/60、VWAP、布林通道 BB(20,2) 與成交量＋VolMA5＋爆量金點副圖'
+          ]
+        },
         {
           ver: 'v3.44.2',
           items: [
@@ -29087,17 +29146,108 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         });
       }
 
-      // ---------------- v3.44.2: Unbreakable 4-Tier K-Line Engine (Intraday Shioaji + After-Hours TWSE/Yahoo/FinMind) ----------------
+      // ---------------- v3.45.0: Shioaji Pro Trading Board + Multi-Source K-Line (Shioaji Pro / Yahoo / TradingView) + Indicators & Volume Energy ----------------
       let arenaKlineIv = '5';
+      let arenaKlineSrc = 'auto'; // 'auto' | 'shioaji' | 'yahoo' | 'tv'
+      const arenaKlineInd = { ma: true, vwap: true, bb: false, vol: true, sig: true };
+      let arenaKlineHoverIdx = -1;
+      let arenaKlineLastGeom = null; // { candles, padL, plotW, stepX, xOf, yOf, sym, dataObj }
+      let arenaTvRenderedKey = '';
       const arenaKlineCache = {};
       const arenaKlineInflight = {};
       const arenaKlineFail = {};
+
+      function renderArenaTradingView(sym, iv) {
+        const tvBox = $('arenaTvContainer');
+        const canvas = $('arenaKlineCanvas');
+        const ohlcvEl = $('arenaKlineOhlcv');
+        if (!tvBox) return;
+        const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { yahooSymbol: `${sym}.TW` };
+        const isOtc = String(meta?.yahooSymbol || '').toUpperCase().endsWith('.TWO');
+        const tvSym = sym === 'TXF' || sym === 'T00' ? 'TWSE:TAIEX' : `${isOtc ? 'TPEX' : 'TWSE'}:${sym}`;
+        const tvIvMap = { '1': '1', '5': '5', '15': '15', '60': '60', 'D': 'D' };
+        const tvIv = tvIvMap[String(iv)] || '15';
+        const tvKey = `${tvSym}:${tvIv}`;
+        if (canvas) canvas.style.display = 'none';
+        if (ohlcvEl) ohlcvEl.style.display = 'none';
+        tvBox.style.display = '';
+        const srcEl = $('arenaKlineSource');
+        if (srcEl) {
+          srcEl.textContent = `🔵 TradingView 專業圖表 (${tvSym} · ${tvIv === 'D' ? '1D' : tvIv + 'm'})`;
+          srcEl.style.background = '#172554'; srcEl.style.color = '#93C5FD'; srcEl.style.borderColor = '#3B82F6';
+        }
+        if (arenaTvRenderedKey === tvKey && tvBox.querySelector('iframe')) return;
+        arenaTvRenderedKey = tvKey;
+        const iframeUrl = `https://s.tradingview.com/widgetembed/?frameElementId=arena_tv_iframe&symbol=${encodeURIComponent(tvSym)}&interval=${encodeURIComponent(tvIv)}&hidesidetoolbar=0&symboledit=1&saveimage=0&toolbarbg=0b1220&studies=Volume%40tv-basicstudies%1FMASimple%40tv-basicstudies&theme=dark&style=1&timezone=Asia%2FTaipei&withdateranges=1&locale=zh_TW`;
+        tvBox.innerHTML = `<iframe src="${iframeUrl}" style="width:100%;height:100%;border:0;display:block;background:#0B1220;" allowtransparency="true" scrolling="no" allowfullscreen title="TradingView ${esc(tvSym)}"></iframe>`;
+      }
+
+      function renderArenaProTicker(sym, dataObj, candles, lastPx, prevC, chgPct, meta) {
+        const q = state.quotes?.[sym] || {};
+        const openPx = Number(dataObj?.open || q.open || (candles.length ? candles[0].open : lastPx) || 0);
+        const highPx = Number(dataObj?.high || q.high || (candles.length ? Math.max(...candles.map(c => Number(c.high || c.close || 0))) : lastPx) || 0);
+        const lowPx = Number(dataObj?.low || q.low || (candles.length ? Math.min(...candles.map(c => Number(c.low || c.close || Infinity))) : lastPx) || 0);
+        const diff = prevC > 0 && lastPx > 0 ? (lastPx - prevC) : 0;
+        const up = diff > 0 || chgPct > 0;
+        const dn = diff < 0 || chgPct < 0;
+        const col = up ? '#EF4444' : (dn ? '#10B981' : '#E2E8F0');
+        const limUp = prevC > 0 ? Number((prevC * 1.10).toFixed(2)) : 0;
+        const limDn = prevC > 0 ? Number((prevC * 0.90).toFixed(2)) : 0;
+        const isLimUp = limUp > 0 && lastPx >= limUp * 0.996;
+        const isLimDn = limDn > 0 && lastPx > 0 && lastPx <= limDn * 1.004;
+
+        const ttlEl = $('arenaKlineTitle');
+        if (ttlEl) ttlEl.textContent = `${sym} ${meta?.name || ''}`.trim();
+        const bigEl = $('arenaProPriceBig');
+        if (bigEl) {
+          bigEl.textContent = lastPx > 0 ? (lastPx >= 100 ? lastPx.toFixed(1) : lastPx.toFixed(2)) : '--';
+          bigEl.style.color = col;
+        }
+        const chgEl = $('arenaProChgBadge');
+        if (chgEl) {
+          const limTag = isLimUp ? '漲停 ' : (isLimDn ? '跌停 ' : '');
+          chgEl.textContent = `${limTag}${diff > 0 ? '+' : ''}${diff.toFixed(2)} (${chgPct > 0 ? '+' : ''}${Number(chgPct || 0).toFixed(2)}%)`;
+          chgEl.style.background = isLimUp ? '#DC2626' : (isLimDn ? '#059669' : (up ? 'rgba(239,68,68,0.16)' : (dn ? 'rgba(16,185,129,0.16)' : '#1E293B')));
+          chgEl.style.color = (isLimUp || isLimDn) ? '#FFFFFF' : (up ? '#FCA5A5' : (dn ? '#6EE7B7' : '#CBD5E1'));
+          chgEl.style.borderColor = up ? 'rgba(239,68,68,0.45)' : (dn ? 'rgba(16,185,129,0.45)' : '#334155');
+        }
+        const fillEl = $('arenaProRangeFill');
+        if (fillEl) {
+          const clamped = Math.max(-10, Math.min(10, Number(chgPct || 0)));
+          const pctW = Math.abs(clamped) / 10 * 50;
+          fillEl.style.left = clamped >= 0 ? '50%' : `${50 - pctW}%`;
+          fillEl.style.width = `${pctW.toFixed(1)}%`;
+          fillEl.style.background = clamped >= 0 ? '#EF4444' : '#10B981';
+        }
+        const limEl = $('arenaProLimits');
+        if (limEl) {
+          const fP = v => v > 0 ? (v >= 100 ? v.toFixed(1) : v.toFixed(2)) : '--';
+          limEl.innerHTML = `跌停 <span style="color:#10B981;">${fP(limDn)}</span> · 低 <span style="color:#6EE7B7;">${fP(lowPx)}</span> · 開 <span style="color:#F8FAFC;">${fP(openPx)}</span> · 高 <span style="color:#FCA5A5;">${fP(highPx)}</span> · 漲停 <span style="color:#EF4444;">${fP(limUp)}</span>`;
+        }
+        const dayVolEl = $('arenaProDayVol');
+        if (dayVolEl) {
+          const lots = Number(dataObj?.day_volume_lots || q.volume || 0) || Math.round(Number(dataObj?.volume || 0) / 1000);
+          dayVolEl.textContent = lots > 0 ? lots.toLocaleString() : '--';
+        }
+        const vrEl = $('arenaProVolRatio');
+        if (vrEl) {
+          let vr = Number(dataObj?.vol_ratio || 0);
+          if (!vr && candles.length >= 3) {
+            const nzv = candles.map(c => Number(c.volume || 0)).filter(v => v > 0);
+            if (nzv.length >= 2) {
+              const avg5 = nzv.slice(-6, -1).reduce((a, b) => a + b, 0) / Math.max(1, nzv.slice(-6, -1).length);
+              if (avg5 > 0) vr = Number((nzv[nzv.length - 1] / avg5).toFixed(2));
+            }
+          }
+          vrEl.textContent = vr > 0 ? vr.toFixed(2) : '--';
+          vrEl.style.color = vr >= 1.5 ? '#EF4444' : (vr >= 1.0 ? '#FBBF24' : '#94A3B8');
+        }
+      }
 
       async function fetchArenaYahooDirectFallback(s, iv, isOpen) {
         const meta = typeof getStockMeta === 'function' ? getStockMeta(s) : { symbol: s, yahooSymbol: `${s}.TW` };
         const ivMap = { '1': ['1m', '5d'], '5': ['5m', '5d'], '15': ['15m', '5d'], '60': ['60m', '1mo'], 'D': ['1d', '6mo'] };
         const [yIv, yRg] = ivMap[String(iv)] || ['5m', '5d'];
-        // 2a: Mobile native proxy (Android/iOS WebView)
         if (typeof isAndroidProxyAvailable === 'function' && isAndroidProxyAvailable() && typeof fetchYahooViaMobileProxy === 'function') {
           try {
             const spec = { tv: iv, label: iv === 'D' ? '日K' : `${iv}分K`, yahooInterval: yIv, yahooRange: yRg, isIntraday: iv !== 'D' };
@@ -29107,15 +29257,14 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             ]);
             if (r && Array.isArray(r.candles) && r.candles.length >= 2) {
               return {
-                symbol: s, interval: iv, candles: r.candles.slice(-80),
+                symbol: s, interval: iv, candles: r.candles.slice(-110),
                 source: isOpen ? `Yahoo App 備援 (${iv})` : `盤後輔助：Yahoo App 完整 K 線 (${iv})`,
-                source_engine: 'after_hours_tri_source',
+                source_engine: 'yahoo_direct',
                 price: Number(r.price || 0), prev_close: Number(r.prevClose || 0), ts: Date.now()
               };
             }
           } catch (_) {}
         }
-        // 2b: Public CORS proxy to Yahoo Finance (.TW & .TWO)
         const baseSym = meta.yahooSymbol ? String(meta.yahooSymbol) : `${s}.TW`;
         const symsToTry = [baseSym];
         if (baseSym.endsWith('.TW')) symsToTry.push(baseSym.slice(0, -3) + '.TWO');
@@ -29147,9 +29296,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 const dt = new Date(tsArr[i] * 1000);
                 const dStr = fmtDate.format(dt);
                 const hm = fmtTime.format(dt);
+                const lbl = iv === 'D' ? dStr : `${dStr.slice(5)} ${hm}`;
                 bars.push({
-                  time: iv === 'D' ? dStr : `${dStr} ${hm}`,
-                  date: dStr,
+                  time: lbl, label: lbl, date: dStr,
                   open: Number(Number(q0.open?.[i] ?? c).toFixed(2)),
                   high: Number(Number(q0.high?.[i] ?? c).toFixed(2)),
                   low: Number(Number(q0.low?.[i] ?? c).toFixed(2)),
@@ -29160,9 +29309,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               if (bars.length >= 2) {
                 const lastB = bars[bars.length - 1];
                 return {
-                  symbol: s, interval: iv, candles: bars.slice(-80),
-                  source: isOpen ? `Yahoo 直連備援 (${iv})` : `盤後輔助：Yahoo 完整 K 線 (${iv})`,
-                  source_engine: 'after_hours_tri_source',
+                  symbol: s, interval: iv, candles: bars.slice(-110),
+                  source: isOpen ? `Yahoo 直連 (${iv})` : `Yahoo 完整 K 線 (${iv})`,
+                  source_engine: 'yahoo_direct',
                   price: Number(res0?.meta?.regularMarketPrice || lastB.close || 0),
                   prev_close: Number(res0?.meta?.chartPreviousClose || res0?.meta?.previousClose || 0),
                   ts: Date.now()
@@ -29174,10 +29323,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         return null;
       }
 
-      async function fetchArenaShioajiKbars(sym, iv = arenaKlineIv, force = false) {
+      async function fetchArenaShioajiKbars(sym, iv = arenaKlineIv, force = false, srcMode = arenaKlineSrc) {
         const s = String(sym || '').trim().toUpperCase();
-        if (!s) return null;
-        const key = `${s}:${iv}`;
+        if (!s || srcMode === 'tv') return null;
+        const key = `${s}:${iv}:${srcMode}`;
         const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
         const ttl = isOpen ? ((iv === '1' || iv === '5') ? 8000 : 20000) : 60000;
         const cached = arenaKlineCache[key];
@@ -29187,12 +29336,12 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const runPipeline = async () => {
           delete arenaKlineFail[key];
           const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
-          // Tier 1: Backend unified /api/v1/shioaji/kbars (6s strict timeout — never retried redundantly)
+          // Tier 1: Backend unified /api/v1/shioaji/kbars?source=auto|shioaji|yahoo (6s strict timeout)
           if (apiBase) {
             try {
               const ctrl = new AbortController();
               const tmr = setTimeout(() => ctrl.abort(), 6000);
-              const r = await fetch(`${apiBase}/api/v1/shioaji/kbars/${encodeURIComponent(s)}?interval=${encodeURIComponent(iv)}`, { cache: 'no-store', signal: ctrl.signal });
+              const r = await fetch(`${apiBase}/api/v1/shioaji/kbars/${encodeURIComponent(s)}?interval=${encodeURIComponent(iv)}&source=${encodeURIComponent(srcMode)}`, { cache: 'no-store', signal: ctrl.signal });
               clearTimeout(tmr);
               if (r.ok) {
                 const j = await r.json();
@@ -29200,11 +29349,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                   const entry = {
                     symbol: s,
                     interval: j.interval || iv,
-                    candles: j.candles.slice(-80),
-                    source: j.source || (isOpen ? '永豐金 Shioaji 即時 K 線' : '盤後輔助：TWSE + Yahoo/FinMind K 線'),
+                    candles: j.candles.slice(-110),
+                    source: j.source || (isOpen ? '永豐金 Shioaji Pro 即時 K 線' : '盤後輔助：TWSE + Yahoo/FinMind K 線'),
                     source_engine: j.source_engine || (isOpen ? 'shioaji_fallback' : 'after_hours_tri_source'),
                     price: Number(j.price || j.candles[j.candles.length - 1]?.close || 0),
                     prev_close: Number(j.prev_close || 0),
+                    open: Number(j.open || 0),
+                    high: Number(j.high || 0),
+                    low: Number(j.low || 0),
+                    volume: Number(j.volume || 0),
+                    day_volume_lots: Number(j.day_volume_lots || 0),
+                    vol_ratio: Number(j.vol_ratio || 0),
                     ts: Date.now()
                   };
                   arenaKlineCache[key] = entry;
@@ -29214,7 +29369,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             } catch (_) {}
           }
 
-          // Tier 2: Browser-direct Yahoo Finance (App proxy / CORS proxy, supports .TW & .TWO intraday 1m/5m/15m/60m/D)
+          // Tier 2: Browser-direct Yahoo Finance (App proxy / CORS proxy)
           try {
             const yh = await fetchArenaYahooDirectFallback(s, iv, isOpen);
             if (yh && yh.candles?.length >= 2) {
@@ -29223,7 +29378,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             }
           } catch (_) {}
 
-          // Tier 3: Browser-direct FinMind CORS API (100% independent of backend & CORS proxies)
+          // Tier 3: Browser-direct FinMind CORS API
           if (typeof fetchFinmindDirect === 'function' && typeof getStockMeta === 'function') {
             try {
               const meta = getStockMeta(s);
@@ -29233,9 +29388,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               ]);
               if (fm && Array.isArray(fm.candles) && fm.candles.length >= 2) {
                 const entry = {
-                  symbol: s,
-                  interval: 'D',
-                  candles: fm.candles.slice(-80),
+                  symbol: s, interval: 'D', candles: fm.candles.slice(-110),
                   source: isOpen ? 'FinMind 直連日K備援' : '盤後輔助：FinMind 直連完整日K',
                   source_engine: 'after_hours_tri_source',
                   price: Number(state.quotes?.[s]?.price || fm.price || 0),
@@ -29252,7 +29405,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const memCandles = state.quotes?.[s]?.candles;
           if (Array.isArray(memCandles) && memCandles.length >= 2) {
             const entry = {
-              symbol: s, interval: iv, candles: memCandles.slice(-80),
+              symbol: s, interval: iv, candles: memCandles.slice(-110),
               source: '已同步 K 線快照', source_engine: 'after_hours_tri_source',
               price: Number(state.quotes?.[s]?.price || memCandles[memCandles.length - 1]?.close || 0),
               prev_close: Number(state.quotes?.[s]?.prevClose || 0), ts: Date.now()
@@ -29261,16 +29414,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             return entry;
           }
 
-          arenaKlineFail[key] = { ts: Date.now(), msg: `暫無法取得 ${s} K 線，請點右上「↻ Shioaji」重試或切換日K` };
+          arenaKlineFail[key] = { ts: Date.now(), msg: `暫無法取得 ${s} K 線，請點「↻」重試或切換 TradingView / Yahoo` };
           return cached || null;
         };
 
-        // Hard 12-second total deadline so inflight promise can MATHEMATICALLY never hang
         arenaKlineInflight[key] = Promise.race([
           runPipeline(),
           new Promise(resolve => setTimeout(() => {
             if (!arenaKlineCache[key]) {
-              arenaKlineFail[key] = { ts: Date.now(), msg: `抓取 ${s} K 線逾時，請點右上「↻ Shioaji」重試或切換日K` };
+              arenaKlineFail[key] = { ts: Date.now(), msg: `抓取 ${s} K 線逾時，請點「↻」重試或切換 TradingView / Yahoo` };
             }
             resolve(arenaKlineCache[key] || null);
           }, 12000))
@@ -29282,21 +29434,43 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         }
       }
 
-      function detectKlineSignals(candles) {
-        if (!Array.isArray(candles) || candles.length < 10) return { ma5: [], ma20: [], signals: [] };
-        const n = candles.length;
+      function computeArenaIndicators(candles) {
+        const n = Array.isArray(candles) ? candles.length : 0;
+        const ma5 = new Array(n).fill(null);
+        const ma20 = new Array(n).fill(null);
+        const ma60 = new Array(n).fill(null);
+        const bbUp = new Array(n).fill(null);
+        const bbDn = new Array(n).fill(null);
+        const vwap = new Array(n).fill(null);
+        const volMa5 = new Array(n).fill(null);
+        const signals = [];
+        if (n < 2) return { ma5, ma20, ma60, bbUp, bbDn, vwap, volMa5, signals };
+
         const cl = candles.map(b => Number(b.close || 0));
         const hi = candles.map(b => Number(b.high || b.close || 0));
         const lo = candles.map(b => Number(b.low || b.close || 0));
         const vl = candles.map(b => Number(b.volume || 0));
-        const ma5 = new Array(n).fill(null);
-        const ma20 = new Array(n).fill(null);
-        let s5 = 0, s20 = 0;
+        let s5 = 0, s20 = 0, s60 = 0, v5 = 0, cumPV = 0, cumV = 0;
         for (let i = 0; i < n; i++) {
           s5 += cl[i]; if (i >= 5) s5 -= cl[i - 5]; if (i >= 4) ma5[i] = s5 / 5;
-          s20 += cl[i]; if (i >= 20) s20 -= cl[i - 20]; if (i >= 19) ma20[i] = s20 / 20;
+          s20 += cl[i]; if (i >= 20) s20 -= cl[i - 20];
+          if (i >= 19) {
+            const m20 = s20 / 20;
+            ma20[i] = m20;
+            let sq = 0;
+            for (let k = i - 19; k <= i; k++) sq += (cl[k] - m20) ** 2;
+            const sd = Math.sqrt(sq / 20);
+            bbUp[i] = m20 + 2 * sd;
+            bbDn[i] = m20 - 2 * sd;
+          }
+          s60 += cl[i]; if (i >= 60) s60 -= cl[i - 60]; if (i >= 59) ma60[i] = s60 / 60;
+          v5 += vl[i]; if (i >= 5) v5 -= vl[i - 5]; if (i >= 4) volMa5[i] = v5 / 5;
+          const tp = (hi[i] + lo[i] + cl[i]) / 3;
+          const effV = vl[i] > 0 ? vl[i] : 1;
+          cumPV += tp * effV;
+          cumV += effV;
+          vwap[i] = cumV > 0 ? cumPV / cumV : cl[i];
         }
-        const signals = [];
         let lastSigIdx = -5;
         for (let i = 6; i < n; i++) {
           if (i - lastSigIdx < 4) continue;
@@ -29316,17 +29490,56 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             lastSigIdx = i;
           }
         }
-        return { ma5, ma20, signals };
+        return { ma5, ma20, ma60, bbUp, bbDn, vwap, volMa5, signals };
+      }
+
+      function updateArenaOhlcvHud(candles, idx, volMa5) {
+        const hud = $('arenaKlineOhlcv');
+        if (!hud || !candles.length) return;
+        const i = (idx >= 0 && idx < candles.length) ? idx : (candles.length - 1);
+        const b = candles[i];
+        const prev = i > 0 ? candles[i - 1] : b;
+        const o = Number(b.open || b.close || 0);
+        const h = Number(b.high || o);
+        const l = Number(b.low || o);
+        const c = Number(b.close || o);
+        const v = Number(b.volume || 0);
+        const ref = Number(prev.close || o || 1);
+        const chg = c - ref;
+        const chgP = ref > 0 ? (chg / ref * 100) : 0;
+        const col = chg >= 0 ? '#EF4444' : '#10B981';
+        const vRatio = (volMa5 && volMa5[i] > 0 && v > 0) ? (v / volMa5[i]).toFixed(2) : '--';
+        const tLbl = String(b.label || b.time || b.date || '').trim();
+        hud.innerHTML = `${tLbl ? `<span style="color:#94A3B8;margin-right:6px;">${esc(tLbl)}</span>` : ''}開 <b style="color:#F8FAFC;">${o.toFixed(1)}</b> 高 <b style="color:#FCA5A5;">${h.toFixed(1)}</b> 低 <b style="color:#6EE7B7;">${l.toFixed(1)}</b> 收 <b style="color:${col};">${c.toFixed(1)} ${chg >= 0 ? '+' : ''}${chg.toFixed(1)} (${chgP >= 0 ? '+' : ''}${chgP.toFixed(2)}%)</b> 量 <b style="color:#FBBF24;">${Math.round(v).toLocaleString()}</b> 量比 <b style="color:#38BDF8;">${vRatio}</b>`;
       }
 
       function renderArenaKlineChart(symOverride = '', forceFetch = false, customCandles = null) {
         const canvas = $('arenaKlineCanvas');
+        const tvBox = $('arenaTvContainer');
+        const ohlcvEl = $('arenaKlineOhlcv');
         if (!canvas) return;
         const syms = getSyncedSymbols();
         const sym = String(symOverride || arenaFocusSym || syms[0] || '2330').trim().toUpperCase();
         if (symOverride) arenaFocusSym = sym;
         const reqIv = arenaKlineIv;
-        const key = `${sym}:${reqIv}`;
+        const reqSrc = arenaKlineSrc;
+        const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
+
+        // TradingView Mode: instant swap to embedded TradingView dark chart
+        if (reqSrc === 'tv') {
+          const q = state.quotes?.[sym] || {};
+          const lpx = Number(q.price || 0);
+          const pc = Number(q.prevClose || q.prev_close || 0);
+          const cp = pc > 0 && lpx > 0 ? ((lpx - pc) / pc * 100) : Number(q.changePct ?? q.change_pct ?? 0);
+          renderArenaProTicker(sym, null, [], lpx, pc, cp, meta);
+          renderArenaTradingView(sym, reqIv);
+          return;
+        }
+        if (tvBox) tvBox.style.display = 'none';
+        canvas.style.display = 'block';
+        if (ohlcvEl) ohlcvEl.style.display = '';
+
+        const key = `${sym}:${reqIv}:${reqSrc}`;
         let dataObj = arenaKlineCache[key] || null;
         const isOpen = typeof isTwSimTradingWindow === 'function' ? isTwSimTradingWindow().open : false;
         const ttl = isOpen ? ((reqIv === '1' || reqIv === '5') ? 8000 : 20000) : 60000;
@@ -29334,55 +29547,54 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const canRetry = forceFetch || !failInfo || (Date.now() - failInfo.ts) > 15000;
 
         if (!customCandles && canRetry && (!dataObj || forceFetch || (Date.now() - dataObj.ts) > ttl)) {
-          fetchArenaShioajiKbars(sym, reqIv, forceFetch).then(fetched => {
+          fetchArenaShioajiKbars(sym, reqIv, forceFetch, reqSrc).then(fetched => {
             const curSym = String(arenaFocusSym || getSyncedSymbols()[0] || '2330').trim().toUpperCase();
-            if (sym !== curSym || reqIv !== arenaKlineIv) return;
+            if (sym !== curSym || reqIv !== arenaKlineIv || reqSrc !== arenaKlineSrc) return;
             if (fetched && fetched.candles?.length) renderArenaKlineChart(sym, false, fetched);
             else renderArenaKlineChart(sym, false, { candles: [], failed: true });
           }).catch(() => {});
         }
         if (customCandles && Array.isArray(customCandles.candles) && customCandles.candles.length) dataObj = customCandles;
 
-        const candles = (dataObj?.candles?.length ? dataObj.candles : (state.quotes?.[sym]?.candles || [])).slice(-60);
-        const meta = typeof getStockMeta === 'function' ? getStockMeta(sym) : { name: sym };
+        const candles = (dataObj?.candles?.length ? dataObj.candles : (state.quotes?.[sym]?.candles || [])).slice(-90);
         const q = state.quotes?.[sym] || {};
         const lastPx = Number(dataObj?.price || q.price || (candles.length ? candles[candles.length - 1].close : 0) || 0);
         const prevC = Number(dataObj?.prev_close || q.prevClose || q.prev_close || 0);
         const chgPct = prevC > 0 && lastPx > 0 ? ((lastPx - prevC) / prevC * 100) : Number(q.changePct ?? q.change_pct ?? 0);
 
-        const ttlEl = $('arenaKlineTitle');
-        if (ttlEl) {
-          const cCol = chgPct > 0 ? '#E5484D' : (chgPct < 0 ? '#16A34A' : '#475569');
-          const shownIv = dataObj?.interval || reqIv;
-          ttlEl.innerHTML = `📈 ${esc(sym)} ${esc(meta.name || '')} <span style="color:${cCol};">${lastPx > 0 ? lastPx.toFixed(2) : '--'} (${chgPct > 0 ? '+' : ''}${Number(chgPct || 0).toFixed(2)}%)</span> · ${esc(shownIv === 'D' ? '日K' : shownIv + '分K')}`;
-        }
+        renderArenaProTicker(sym, dataObj, candles, lastPx, prevC, chgPct, meta);
+
         const srcEl = $('arenaKlineSource');
         if (srcEl) {
           const eng = dataObj?.source_engine || '';
           const isSj = eng === 'shioaji_http' || eng === 'shioaji_sdk';
+          const isYh = eng === 'yahoo_direct';
           const isAfter = eng === 'after_hours_tri_source';
           if (isSj) {
             srcEl.textContent = `🟢 ${dataObj.source}`;
-            srcEl.style.background = '#ECFDF5'; srcEl.style.color = '#15803D'; srcEl.style.borderColor = '#86EFAC';
+            srcEl.style.background = '#052E16'; srcEl.style.color = '#86EFAC'; srcEl.style.borderColor = '#16A34A';
+          } else if (isYh) {
+            srcEl.textContent = `🟣 ${dataObj.source}`;
+            srcEl.style.background = '#2E1065'; srcEl.style.color = '#DDD6FE'; srcEl.style.borderColor = '#7C3AED';
           } else if (isAfter) {
             srcEl.textContent = `🌙 ${dataObj.source}`;
-            srcEl.style.background = '#F0F9FF'; srcEl.style.color = '#0369A1'; srcEl.style.borderColor = '#BAE6FD';
+            srcEl.style.background = '#0C4A6E'; srcEl.style.color = '#BAE6FD'; srcEl.style.borderColor = '#0284C7';
           } else if (dataObj?.source) {
             srcEl.textContent = `🟡 ${dataObj.source}`;
-            srcEl.style.background = '#FFFBEB'; srcEl.style.color = '#B45309'; srcEl.style.borderColor = '#FDE68A';
+            srcEl.style.background = '#451A03'; srcEl.style.color = '#FDE68A'; srcEl.style.borderColor = '#D97706';
           } else if (failInfo || customCandles?.failed) {
-            srcEl.textContent = '⚠️ 暫無資料（請點 ↻ 重試）';
-            srcEl.style.background = '#FEF2F2'; srcEl.style.color = '#B91C1C'; srcEl.style.borderColor = '#FECACA';
+            srcEl.textContent = '⚠️ 暫無資料（可點 ↻ 或切換 TradingView）';
+            srcEl.style.background = '#450A0A'; srcEl.style.color = '#FCA5A5'; srcEl.style.borderColor = '#DC2626';
           } else {
-            srcEl.textContent = isOpen ? '⏳ 盤中透過永豐 Shioaji 抓取中…' : '⏳ 盤後透過 TWSE/Yahoo/FinMind 抓取中…';
-            srcEl.style.background = '#EFF6FF'; srcEl.style.color = '#1D4ED8'; srcEl.style.borderColor = '#BFDBFE';
+            srcEl.textContent = reqSrc === 'yahoo' ? '⏳ 透過 Yahoo Finance 抓取中…' : (isOpen || reqSrc === 'shioaji' ? '⏳ 透過永豐 Shioaji Pro 抓取中…' : '⏳ 盤後透過 TWSE/Yahoo/FinMind 抓取中…');
+            srcEl.style.background = '#1E293B'; srcEl.style.color = '#93C5FD'; srcEl.style.borderColor = '#334155';
           }
         }
 
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
-        const W = Math.max(320, Math.round(rect.width || 620));
-        const H = Math.max(200, Math.round(rect.height || 245));
+        const W = Math.max(320, Math.round(rect.width || 660));
+        const H = Math.max(240, Math.round(rect.height || 310));
         if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
           canvas.width = Math.round(W * dpr);
           canvas.height = Math.round(H * dpr);
@@ -29395,6 +29607,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         ctx.fillRect(0, 0, W, H);
 
         if (!candles.length) {
+          arenaKlineLastGeom = null;
           const sumEl0 = $('arenaKlineSignalSummary');
           if (sumEl0) sumEl0.textContent = (failInfo || customCandles?.failed) ? '暫無 K 線資料' : `抓取 ${sym} K 線中…`;
           ctx.fillStyle = (failInfo || customCandles?.failed) ? '#FCA5A5' : '#94A3B8';
@@ -29402,29 +29615,34 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           ctx.textAlign = 'center';
           ctx.fillText(
             (failInfo || customCandles?.failed)
-              ? (failInfo?.msg || `暫無 ${sym} K 線資料，請點右上「↻ Shioaji」重試或切換 5分/日K`)
-              : (isOpen ? `正在透過永豐 Shioaji 抓取 ${sym} 盤中即時 K 線…` : `正在透過 TWSE / Yahoo / FinMind 抓取 ${sym} 盤後完整 K 線…`),
+              ? (failInfo?.msg || `暫無 ${sym} K 線資料，請點「↻」重試或切換 TradingView / Yahoo`)
+              : (isOpen ? `正在透過永豐 Shioaji Pro 抓取 ${sym} 盤中即時 K 線…` : `正在透過 TWSE / Yahoo / FinMind 抓取 ${sym} 盤後完整 K 線…`),
             W / 2, H / 2
           );
           ctx.restore();
           return;
         }
 
-        const padL = 10, padR = 58, padT = 18, padB = 22;
-        const volH = 34;
+        const ind = computeArenaIndicators(candles);
+        const padL = 10, padR = 64, padT = 30, padB = 22;
+        const volH = arenaKlineInd.vol ? 56 : 0;
         const plotW = Math.max(100, W - padL - padR);
-        const plotH = Math.max(90, H - padT - padB - volH);
-        const volTop = padT + plotH + 4;
+        const plotH = Math.max(100, H - padT - padB - volH - (volH ? 6 : 0));
+        const volTop = padT + plotH + 6;
 
-        let minP = Infinity, maxP = -Infinity, maxV = 1;
-        candles.forEach(b => {
+        let minP = Infinity, maxP = -Infinity, maxV = 1, hiIdx = 0, loIdx = 0;
+        candles.forEach((b, i) => {
           const h = Number(b.high || b.close || 0);
           const l = Number(b.low || b.close || 0);
           const v = Number(b.volume || 0);
-          if (h > maxP) maxP = h;
-          if (l > 0 && l < minP) minP = l;
+          if (h > maxP) { maxP = h; hiIdx = i; }
+          if (l > 0 && l < minP) { minP = l; loIdx = i; }
           if (v > maxV) maxV = v;
         });
+        if (arenaKlineInd.bb) {
+          ind.bbUp.forEach(v => { if (v != null && v > maxP) maxP = v; });
+          ind.bbDn.forEach(v => { if (v != null && v < minP) minP = v; });
+        }
         if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) {
           minP = (lastPx || 100) * 0.99;
           maxP = (lastPx || 100) * 1.01;
@@ -29435,12 +29653,13 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
         const n = candles.length;
         const stepX = plotW / Math.max(1, n);
-        const barW = Math.max(2, Math.min(11, stepX * 0.65));
+        const barW = Math.max(2, Math.min(11, stepX * 0.66));
         const xOf = (i) => padL + i * stepX + stepX / 2;
         const yOf = (p) => padT + ((maxP - p) / Math.max(0.0001, maxP - minP)) * plotH;
+        arenaKlineLastGeom = { candles, padL, plotW, stepX, xOf, yOf, sym, dataObj, volMa5: ind.volMa5 };
 
         // Grid + Right Price Axis
-        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
         ctx.lineWidth = 1;
         ctx.font = '600 10px monospace';
         ctx.fillStyle = '#94A3B8';
@@ -29449,38 +29668,38 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const gy = padT + (plotH * g) / 4;
           const gp = maxP - ((maxP - minP) * g) / 4;
           ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
-          ctx.fillText(gp.toFixed(gp >= 100 ? 1 : 2), padL + plotW + 5, gy + 3);
+          ctx.fillText(gp.toFixed(gp >= 100 ? 1 : 2), padL + plotW + 6, gy + 3);
+        }
+        // Vertical subtle divider between price and volume
+        if (volH > 0) {
+          ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+          ctx.beginPath(); ctx.moveTo(padL, volTop - 2); ctx.lineTo(padL + plotW, volTop - 2); ctx.stroke();
         }
 
-        // Candles & Volume (Taiwan Red=Up, Green=Down)
-        for (let i = 0; i < n; i++) {
-          const b = candles[i];
-          const o = Number(b.open || b.close || 0);
-          const c = Number(b.close || o);
-          const h = Number(b.high || Math.max(o, c));
-          const l = Number(b.low || Math.min(o, c));
-          const v = Number(b.volume || 0);
-          const up = c >= o;
-          const col = up ? '#EF4444' : '#10B981';
-          const cx = xOf(i);
-          // Wick
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(cx, yOf(h)); ctx.lineTo(cx, yOf(l)); ctx.stroke();
-          // Body
-          const y1 = yOf(Math.max(o, c)), y2 = yOf(Math.min(o, c));
-          ctx.fillStyle = col;
-          ctx.fillRect(cx - barW / 2, y1, barW, Math.max(1.5, y2 - y1));
-          // Volume
-          const vh = Math.max(1, (v / maxV) * (volH - 4));
-          ctx.fillStyle = up ? 'rgba(239,68,68,0.35)' : 'rgba(16,185,129,0.35)';
-          ctx.fillRect(cx - barW / 2, volTop + (volH - vh), barW, vh);
+        // Bollinger Bands (20, 2) Shaded Channel
+        if (arenaKlineInd.bb) {
+          ctx.save();
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < n; i++) {
+            if (ind.bbUp[i] == null) continue;
+            if (!started) { ctx.moveTo(xOf(i), yOf(ind.bbUp[i])); started = true; } else ctx.lineTo(xOf(i), yOf(ind.bbUp[i]));
+          }
+          for (let i = n - 1; i >= 0; i--) {
+            if (ind.bbDn[i] == null) continue;
+            ctx.lineTo(xOf(i), yOf(ind.bbDn[i]));
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(56,189,248,0.07)';
+          ctx.fill();
+          ctx.restore();
         }
 
-        // MA5 & MA20 + Strategy Signals
-        const { ma5, ma20, signals } = detectKlineSignals(candles);
-        const drawLine = (arr, color) => {
-          ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.beginPath();
+        const drawLine = (arr, color, width = 1.25, dashed = false) => {
+          ctx.save();
+          ctx.strokeStyle = color; ctx.lineWidth = width;
+          if (dashed) ctx.setLineDash([4, 3]);
+          ctx.beginPath();
           let started = false;
           arr.forEach((v, i) => {
             if (v == null) return;
@@ -29488,9 +29707,109 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
           });
           ctx.stroke();
+          ctx.restore();
         };
-        drawLine(ma5, '#38BDF8');
-        drawLine(ma20, '#A78BFA');
+
+        if (arenaKlineInd.bb) {
+          drawLine(ind.bbUp, 'rgba(56,189,248,0.5)', 1, true);
+          drawLine(ind.bbDn, 'rgba(56,189,248,0.5)', 1, true);
+        }
+
+        // Candles & Volume Energy Sub-panel (Taiwan Red=Up, Green=Down)
+        let lastNonZeroVol = 0;
+        for (let i = 0; i < n; i++) {
+          const b = candles[i];
+          const o = Number(b.open || b.close || 0);
+          const c = Number(b.close || o);
+          const h = Number(b.high || Math.max(o, c));
+          const l = Number(b.low || Math.min(o, c));
+          const v = Number(b.volume || 0);
+          if (v > 0) lastNonZeroVol = v;
+          const up = c >= o;
+          const col = up ? '#EF4444' : '#10B981';
+          const cx = xOf(i);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(cx, yOf(h)); ctx.lineTo(cx, yOf(l)); ctx.stroke();
+          const y1 = yOf(Math.max(o, c)), y2 = yOf(Math.min(o, c));
+          ctx.fillStyle = col;
+          ctx.fillRect(cx - barW / 2, y1, barW, Math.max(1.5, y2 - y1));
+
+          if (volH > 0) {
+            const vh = v > 0 ? Math.max(2, (v / maxV) * (volH - 8)) : 1;
+            const isSurge = ind.volMa5[i] > 0 && v >= ind.volMa5[i] * 1.8;
+            ctx.fillStyle = up ? (isSurge ? 'rgba(239,68,68,0.85)' : 'rgba(239,68,68,0.42)') : (isSurge ? 'rgba(16,185,129,0.85)' : 'rgba(16,185,129,0.42)');
+            ctx.fillRect(cx - barW / 2, volTop + (volH - vh), barW, vh);
+            if (isSurge) {
+              ctx.fillStyle = '#FACC15';
+              ctx.beginPath();
+              ctx.arc(cx, volTop + (volH - vh) - 3, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Volume MA5 curve + Right-Axis Latest Volume Pill (Shioaji Pro style)
+        if (volH > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#FB923C';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          let vStarted = false;
+          for (let i = 0; i < n; i++) {
+            const vm = ind.volMa5[i];
+            if (vm == null || vm <= 0) continue;
+            const vy = volTop + (volH - Math.max(2, (vm / maxV) * (volH - 8)));
+            if (!vStarted) { ctx.moveTo(xOf(i), vy); vStarted = true; } else ctx.lineTo(xOf(i), vy);
+          }
+          ctx.stroke();
+          ctx.restore();
+          if (lastNonZeroVol > 0) {
+            const vTxt = lastNonZeroVol >= 10000 ? `${(lastNonZeroVol / 1000).toFixed(1)}K` : String(Math.round(lastNonZeroVol));
+            ctx.fillStyle = '#EF4444';
+            ctx.fillRect(padL + plotW + 2, volTop + volH - 16, padR - 4, 15);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 9.5px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(vTxt, padL + plotW + 5, volTop + volH - 5);
+          }
+        }
+
+        // Technical Indicator Overlays (MA5 / MA20 / MA60 / VWAP)
+        if (arenaKlineInd.ma) {
+          drawLine(ind.ma5, '#38BDF8', 1.3);
+          drawLine(ind.ma20, '#A78BFA', 1.3);
+          drawLine(ind.ma60, '#F59E0B', 1.15);
+        }
+        if (arenaKlineInd.vwap) {
+          drawLine(ind.vwap, '#FBBF24', 1.25, true);
+        }
+
+        // Swing High / Swing Low Callout Badges (Shioaji Pro style: 最高 XXX / 最低 XXX)
+        const drawExtremeBadge = (idx, label, isHigh) => {
+          const b = candles[idx];
+          if (!b) return;
+          const pxVal = isHigh ? Number(b.high || b.close) : Number(b.low || b.close);
+          const cx = xOf(idx);
+          const cy = yOf(pxVal);
+          const txt = `${label} ${pxVal >= 100 ? pxVal.toFixed(1) : pxVal.toFixed(2)}`;
+          ctx.save();
+          ctx.font = '700 9.5px "Noto Sans TC", monospace';
+          const tw = ctx.measureText(txt).width + 10;
+          const bx = cx + 10 + tw < padL + plotW ? cx + 8 : Math.max(padL + 2, cx - tw - 8);
+          const by = isHigh ? Math.max(padT + 2, cy - 8) : Math.min(padT + plotH - 15, cy - 6);
+          ctx.fillStyle = 'rgba(15,23,42,0.9)';
+          ctx.strokeStyle = isHigh ? '#EF4444' : '#10B981';
+          ctx.lineWidth = 1;
+          ctx.fillRect(bx, by, tw, 15);
+          ctx.strokeRect(bx, by, tw, 15);
+          ctx.fillStyle = isHigh ? '#FCA5A5' : '#6EE7B7';
+          ctx.textAlign = 'left';
+          ctx.fillText(txt, bx + 5, by + 11);
+          ctx.restore();
+        };
+        drawExtremeBadge(hiIdx, '最高', true);
+        if (loIdx !== hiIdx) drawExtremeBadge(loIdx, '最低', false);
 
         // Position Entry / 4T Floor / SL / TP Dashed Lines
         const wcStop = window.SHL_WAR?.cfg?.()?.stops?.[sym] || null;
@@ -29513,98 +29832,128 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           drawHoriz(wcStop.tp, '#F87171', 'TP');
         }
 
-        // Strategy Signal Markers (★ 多訊 / ★ 空訊)
-        signals.slice(-8).forEach(sig => {
-          const cx = xOf(sig.idx);
-          const b = candles[sig.idx];
-          const isBuy = sig.dir > 0;
-          const anchorY = isBuy ? Math.min(padT + plotH - 6, yOf(Number(b.low || b.close)) + 12) : Math.max(padT + 12, yOf(Number(b.high || b.close)) - 12);
-          ctx.fillStyle = isBuy ? '#F59E0B' : '#34D399';
-          ctx.font = '800 9.5px "Noto Sans TC", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(sig.label, cx, anchorY);
-        });
-
-        // Real Executed Buy/Sell Trade Markers (from replayVisibleRows or state.orders)
-        const orderSrc = replayActive ? replayVisibleRows : (state.orders || []);
-        const symOrders = orderSrc.filter(o => String(o.symbol || '').toUpperCase() === sym).slice(0, 12);
+        // Strategy Signal Markers & Real Executed Buy/Sell Trade Markers
         let buyMarkCnt = 0, sellMarkCnt = 0;
-        symOrders.forEach((o, oi) => {
-          const oTime = String(o.time || o.created_at || '');
-          const oPx = Number(o.fill_price || o.price || o.execPrice || 0);
-          if (!oPx) return;
-          // Match nearest candle by timestamp prefix or place near right edge for today's fills
-          let mIdx = -1;
-          const hhmm = oTime.slice(11, 16);
-          const ymd = oTime.slice(0, 10);
-          for (let i = n - 1; i >= 0; i--) {
-            const bt = String(candles[i].time || candles[i].date || '');
-            if (hhmm && bt.includes(hhmm)) { mIdx = i; break; }
-            if (arenaKlineIv === 'D' && ymd && bt.startsWith(ymd)) { mIdx = i; break; }
-          }
-          if (mIdx < 0) mIdx = Math.max(0, n - 1 - (oi % Math.min(6, n)));
-          const cx = xOf(mIdx);
-          const isBuy = String(o.side || 'BUY').toUpperCase() === 'BUY';
-          if (isBuy) buyMarkCnt++; else sellMarkCnt++;
-          const cy = Math.max(padT + 10, Math.min(padT + plotH - 10, yOf(oPx)));
+        if (arenaKlineInd.sig) {
+          ind.signals.slice(-8).forEach(sig => {
+            const cx = xOf(sig.idx);
+            const b = candles[sig.idx];
+            const isBuy = sig.dir > 0;
+            const anchorY = isBuy ? Math.min(padT + plotH - 6, yOf(Number(b.low || b.close)) + 12) : Math.max(padT + 12, yOf(Number(b.high || b.close)) - 12);
+            ctx.fillStyle = isBuy ? '#F59E0B' : '#34D399';
+            ctx.font = '800 9.5px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(sig.label, cx, anchorY);
+          });
 
-          // Draw bold triangle marker + price badge
-          ctx.fillStyle = isBuy ? '#EF4444' : '#10B981';
-          ctx.beginPath();
-          if (isBuy) {
-            ctx.moveTo(cx, cy + 2); ctx.lineTo(cx - 6, cy + 12); ctx.lineTo(cx + 6, cy + 12);
-          } else {
-            ctx.moveTo(cx, cy - 2); ctx.lineTo(cx - 6, cy - 12); ctx.lineTo(cx + 6, cy - 12);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 1;
-          ctx.stroke();
+          const orderSrc = replayActive ? replayVisibleRows : (state.orders || []);
+          const symOrders = orderSrc.filter(o => String(o.symbol || '').toUpperCase() === sym).slice(0, 12);
+          symOrders.forEach((o, oi) => {
+            const oTime = String(o.time || o.created_at || '');
+            const oPx = Number(o.fill_price || o.price || o.execPrice || 0);
+            if (!oPx) return;
+            let mIdx = -1;
+            const hhmm = oTime.slice(11, 16);
+            const ymd = oTime.slice(0, 10);
+            for (let i = n - 1; i >= 0; i--) {
+              const bt = String(candles[i].label || candles[i].time || candles[i].date || '');
+              if (hhmm && bt.includes(hhmm)) { mIdx = i; break; }
+              if (reqIv === 'D' && ymd && bt.startsWith(ymd)) { mIdx = i; break; }
+            }
+            if (mIdx < 0) mIdx = Math.max(0, n - 1 - (oi % Math.min(6, n)));
+            const cx = xOf(mIdx);
+            const isBuy = String(o.side || 'BUY').toUpperCase() === 'BUY';
+            if (isBuy) buyMarkCnt++; else sellMarkCnt++;
+            const cy = Math.max(padT + 10, Math.min(padT + plotH - 10, yOf(oPx)));
+            ctx.fillStyle = isBuy ? '#EF4444' : '#10B981';
+            ctx.beginPath();
+            if (isBuy) {
+              ctx.moveTo(cx, cy + 2); ctx.lineTo(cx - 6, cy + 12); ctx.lineTo(cx + 6, cy + 12);
+            } else {
+              ctx.moveTo(cx, cy - 2); ctx.lineTo(cx - 6, cy - 12); ctx.lineTo(cx + 6, cy - 12);
+            }
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1; ctx.stroke();
+            const tag = `${isBuy ? '▲買' : '▼賣'}@${oPx}`;
+            ctx.font = '800 9.5px monospace';
+            const tw = ctx.measureText(tag).width + 8;
+            const bx = Math.max(padL + 2, Math.min(padL + plotW - tw - 2, cx - tw / 2));
+            const by = isBuy ? Math.min(padT + plotH - 14, cy + 14) : Math.max(padT + 2, cy - 26);
+            ctx.fillStyle = isBuy ? 'rgba(220,38,38,0.92)' : 'rgba(5,150,105,0.92)';
+            ctx.fillRect(bx, by, tw, 13);
+            ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left';
+            ctx.fillText(tag, bx + 4, by + 10);
+          });
+        }
 
-          const tag = `${isBuy ? '▲買' : '▼賣'}@${oPx}`;
-          ctx.font = '800 9.5px monospace';
-          const tw = ctx.measureText(tag).width + 8;
-          const bx = Math.max(padL + 2, Math.min(padL + plotW - tw - 2, cx - tw / 2));
-          const by = isBuy ? Math.min(padT + plotH - 14, cy + 14) : Math.max(padT + 2, cy - 26);
-          ctx.fillStyle = isBuy ? 'rgba(220,38,38,0.92)' : 'rgba(5,150,105,0.92)';
-          ctx.fillRect(bx, by, tw, 13);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.textAlign = 'left';
-          ctx.fillText(tag, bx + 4, by + 10);
-        });
-
-        // Live Last Price Line + Right Axis Pill
+        // Live Last Price Dashed Line + Right Axis Pill (Red/Green matching Shioaji Pro)
         if (lastPx > 0 && lastPx >= minP && lastPx <= maxP) {
           const ly = yOf(lastPx);
-          ctx.strokeStyle = 'rgba(251,191,36,0.7)';
+          const pCol = chgPct >= 0 ? '#EF4444' : '#10B981';
+          ctx.save();
+          ctx.strokeStyle = pCol;
           ctx.setLineDash([3, 3]);
           ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(padL + plotW, ly); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = '#F59E0B';
+          ctx.restore();
+          ctx.fillStyle = pCol;
           ctx.fillRect(padL + plotW + 2, ly - 8, padR - 4, 16);
-          ctx.fillStyle = '#0F172A';
+          ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 10px monospace';
           ctx.textAlign = 'left';
           ctx.fillText(lastPx.toFixed(lastPx >= 100 ? 1 : 2), padL + plotW + 5, ly + 3.5);
         }
 
-        // Bottom Time Labels
-        ctx.fillStyle = '#64748B';
+        // Bottom Time Labels (Fixed: reads label || time || date so never blank!)
+        ctx.fillStyle = '#94A3B8';
         ctx.font = '600 9.5px monospace';
         ctx.textAlign = 'center';
-        [0, Math.floor(n / 2), n - 1].forEach(ti => {
-          const rawT = String(candles[ti]?.time || candles[ti]?.date || '');
-          const shortT = rawT.length > 10 ? rawT.slice(5, 16) : rawT;
-          ctx.fillText(shortT, xOf(ti), H - 5);
+        const ticks = Array.from(new Set([0, Math.floor(n * 0.25), Math.floor(n * 0.5), Math.floor(n * 0.75), n - 1]));
+        ticks.forEach(ti => {
+          const rawT = String(candles[ti]?.label || candles[ti]?.time || candles[ti]?.date || '').trim();
+          const shortT = rawT.length > 11 ? rawT.slice(5, 16) : rawT;
+          if (shortT) ctx.fillText(shortT, Math.max(padL + 26, Math.min(padL + plotW - 26, xOf(ti))), H - 5);
         });
 
+        // Interactive Hover Crosshair (Shioaji Pro / TradingView style)
+        if (arenaKlineHoverIdx >= 0 && arenaKlineHoverIdx < n) {
+          const hb = candles[arenaKlineHoverIdx];
+          const hx = xOf(arenaKlineHoverIdx);
+          const hy = yOf(Number(hb.close || 0));
+          ctx.save();
+          ctx.strokeStyle = 'rgba(96,165,250,0.75)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, H - padB); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, hy); ctx.lineTo(padL + plotW, hy); ctx.stroke();
+          ctx.restore();
+          // Right-axis hover price badge
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(padL + plotW + 2, hy - 8, padR - 4, 16);
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = '700 10px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(Number(hb.close || 0).toFixed(Number(hb.close || 0) >= 100 ? 1 : 2), padL + plotW + 5, hy + 3.5);
+          // Bottom-axis hover time badge
+          const ht = String(hb.label || hb.time || hb.date || '').trim();
+          if (ht) {
+            ctx.font = '700 9.5px monospace';
+            const tw = ctx.measureText(ht).width + 10;
+            const bx = Math.max(padL, Math.min(padL + plotW - tw, hx - tw / 2));
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(bx, H - 17, tw, 15);
+            ctx.fillStyle = '#F8FAFC';
+            ctx.textAlign = 'center';
+            ctx.fillText(ht, bx + tw / 2, H - 6);
+          }
+        }
+
         ctx.restore();
+        updateArenaOhlcvHud(candles, arenaKlineHoverIdx, ind.volMa5);
 
         const sumEl = $('arenaKlineSignalSummary');
         if (sumEl) {
-          const lastSig = signals.length ? signals[signals.length - 1] : null;
-          sumEl.textContent = `成交標註：買${buyMarkCnt} / 賣${sellMarkCnt} · 策略訊號：${signals.length}點${lastSig ? `（最新 ${lastSig.label} @${lastSig.price}）` : ''}`;
+          const lastSig = ind.signals.length ? ind.signals[ind.signals.length - 1] : null;
+          sumEl.textContent = `成交：買${buyMarkCnt}/賣${sellMarkCnt} · 訊號：${ind.signals.length}點${lastSig ? `（最新 ${lastSig.label} @${lastSig.price}）` : ''}`;
         }
       }
 
@@ -29897,17 +30246,100 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           btn.addEventListener('click', () => {
             const iv = btn.getAttribute('data-arena-iv') || '5';
             arenaKlineIv = iv;
+            arenaKlineHoverIdx = -1;
             sec.querySelectorAll('[data-arena-iv]').forEach(b => {
               const on = b === btn;
               b.classList.toggle('active', on);
-              b.style.background = on ? '#0F172A' : '';
-              b.style.color = on ? '#fff' : '';
-              b.style.borderColor = on ? '#0F172A' : '';
+              b.style.background = on ? '#334155' : '#1E293B';
+              b.style.color = on ? '#fff' : '#CBD5E1';
+              b.style.borderColor = on ? '#64748B' : '#334155';
             });
             renderArenaKlineChart(arenaFocusSym, true);
           });
         });
-        $('btnArenaKlineRefresh')?.addEventListener('click', () => renderArenaKlineChart(arenaFocusSym, true));
+        sec.querySelectorAll('[data-arena-src]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const src = btn.getAttribute('data-arena-src') || 'auto';
+            arenaKlineSrc = src;
+            arenaKlineHoverIdx = -1;
+            const activeColors = {
+              auto: ['#2563EB', '#3B82F6'],
+              shioaji: ['#B91C1C', '#EF4444'],
+              yahoo: ['#6D28D9', '#8B5CF6'],
+              tv: ['#0369A1', '#38BDF8']
+            };
+            sec.querySelectorAll('[data-arena-src]').forEach(b => {
+              const sKey = b.getAttribute('data-arena-src') || 'auto';
+              const on = b === btn;
+              const [bg, bd] = activeColors[sKey] || ['#2563EB', '#3B82F6'];
+              b.style.background = on ? bg : '#1E293B';
+              b.style.color = on ? '#FFFFFF' : '#CBD5E1';
+              b.style.borderColor = on ? bd : '#334155';
+            });
+            renderArenaKlineChart(arenaFocusSym, true);
+          });
+        });
+        const indActiveStyles = {
+          ma: ['#1E3A5F', '#7DD3FC', '#0284C7'],
+          vwap: ['#451A03', '#FCD34D', '#D97706'],
+          bb: ['#164E63', '#67E8F9', '#06B6D4'],
+          vol: ['#14532D', '#86EFAC', '#16A34A'],
+          sig: ['#4C1D95', '#DDD6FE', '#7C3AED']
+        };
+        sec.querySelectorAll('[data-arena-ind]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.getAttribute('data-arena-ind');
+            if (!k || !(k in arenaKlineInd)) return;
+            arenaKlineInd[k] = !arenaKlineInd[k];
+            const on = arenaKlineInd[k];
+            const [bg, fg, bd] = indActiveStyles[k] || ['#1E3A5F', '#7DD3FC', '#0284C7'];
+            btn.style.background = on ? bg : '#1E293B';
+            btn.style.color = on ? fg : '#94A3B8';
+            btn.style.borderColor = on ? bd : '#334155';
+            renderArenaKlineChart(arenaFocusSym, false);
+          });
+        });
+        const runArenaQuickTrade = (side) => {
+          const sym = String(arenaFocusSym || getSyncedSymbols()[0] || '2330').trim().toUpperCase();
+          const lots = Math.max(1, Number($('arenaQuickLots')?.value || 1));
+          const px = Number(state.quotes?.[sym]?.price || arenaKlineLastGeom?.candles?.slice(-1)?.[0]?.close || 0);
+          if (!px) {
+            showToast('⚠️ 尚無現價', `請先等待 ${sym} 報價或 K 線載入完成再點價下單`, 'warn');
+            return;
+          }
+          if (typeof executeOrder === 'function') {
+            executeOrder({ symbol: sym, side, qty: lots, price: px, strategy: 'Shioaji Pro 點價快單', reason: `Arena 點價${side === 'BUY' ? '買進' : '賣出'} ${lots}張 @${px}` });
+            renderArenaKlineChart(sym, false);
+          } else {
+            showToast('ℹ️ 快速點價提示', `${sym} ${side} ${lots} 張 @${px}`, 'info');
+          }
+        };
+        $('btnArenaQuickBuy')?.addEventListener('click', () => runArenaQuickTrade('BUY'));
+        $('btnArenaQuickSell')?.addEventListener('click', () => runArenaQuickTrade('SELL'));
+        $('btnArenaKlineRefresh')?.addEventListener('click', () => {
+          arenaTvRenderedKey = '';
+          renderArenaKlineChart(arenaFocusSym, true);
+        });
+        const kCanvas = $('arenaKlineCanvas');
+        if (kCanvas) {
+          kCanvas.addEventListener('mousemove', (ev) => {
+            if (!arenaKlineLastGeom || !arenaKlineLastGeom.candles?.length) return;
+            const r = kCanvas.getBoundingClientRect();
+            const mx = ev.clientX - r.left;
+            const idx = Math.floor((mx - arenaKlineLastGeom.padL) / Math.max(1, arenaKlineLastGeom.stepX));
+            const clamped = Math.max(0, Math.min(arenaKlineLastGeom.candles.length - 1, idx));
+            if (clamped !== arenaKlineHoverIdx) {
+              arenaKlineHoverIdx = clamped;
+              renderArenaKlineChart(arenaKlineLastGeom.sym, false, arenaKlineLastGeom.dataObj);
+            }
+          });
+          kCanvas.addEventListener('mouseleave', () => {
+            if (arenaKlineHoverIdx !== -1 && arenaKlineLastGeom) {
+              arenaKlineHoverIdx = -1;
+              renderArenaKlineChart(arenaKlineLastGeom.sym, false, arenaKlineLastGeom.dataObj);
+            }
+          });
+        }
         window.addEventListener('resize', () => {
           if (sec.style.display !== 'none') renderArenaKlineChart();
         });

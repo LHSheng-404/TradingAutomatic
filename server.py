@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.46.0",
+    version="3.47.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -688,7 +688,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.46.0",
+        "version": "3.47.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -5025,6 +5025,99 @@ async def shioaji_status():
     }
 
 
+def _ensure_shioaji_local_vault_table() -> None:
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS shioaji_local_vault (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                sim_api_key TEXT DEFAULT '',
+                sim_secret_key TEXT DEFAULT '',
+                api_key TEXT DEFAULT '',
+                secret_key TEXT DEFAULT '',
+                http_url TEXT DEFAULT 'http://127.0.0.1:8080',
+                ca_path TEXT DEFAULT '',
+                ca_person_id TEXT DEFAULT '',
+                simulation INTEGER DEFAULT 1,
+                updated_at TEXT DEFAULT ''
+            )
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _save_shioaji_local_vault() -> None:
+    _ensure_shioaji_local_vault_table()
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute(
+            """
+            INSERT INTO shioaji_local_vault
+                (id, sim_api_key, sim_secret_key, api_key, secret_key, http_url, ca_path, ca_person_id, simulation, updated_at)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                sim_api_key=excluded.sim_api_key,
+                sim_secret_key=excluded.sim_secret_key,
+                api_key=excluded.api_key,
+                secret_key=excluded.secret_key,
+                http_url=excluded.http_url,
+                ca_path=excluded.ca_path,
+                ca_person_id=excluded.ca_person_id,
+                simulation=excluded.simulation,
+                updated_at=excluded.updated_at
+            """,
+            (
+                _SHIOAJI_CFG.get("sim_api_key", ""),
+                _SHIOAJI_CFG.get("sim_secret_key", ""),
+                _SHIOAJI_CFG.get("api_key", ""),
+                _SHIOAJI_CFG.get("secret_key", ""),
+                _SHIOAJI_CFG.get("http_url", "http://127.0.0.1:8080"),
+                _SHIOAJI_CFG.get("ca_path", "") or os.getenv("SHIOAJI_CA_PATH", ""),
+                _SHIOAJI_CFG.get("ca_person_id", "") or os.getenv("SHIOAJI_CA_PERSON_ID", ""),
+                1 if _SHIOAJI_CFG.get("simulation", True) else 0,
+                tw_now_str(),
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _load_shioaji_local_vault() -> dict[str, Any]:
+    _ensure_shioaji_local_vault_table()
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute("SELECT * FROM shioaji_local_vault WHERE id = 1").fetchone()
+    finally:
+        conn.close()
+    if row:
+        for k in ("sim_api_key", "sim_secret_key", "api_key", "secret_key", "http_url", "ca_path", "ca_person_id"):
+            val = str(row[k] or "").strip()
+            if val and not str(_SHIOAJI_CFG.get(k) or "").strip():
+                _SHIOAJI_CFG[k] = val
+    return {
+        "sim_api_key": str(_SHIOAJI_CFG.get("sim_api_key") or os.getenv("SHIOAJI_SIM_API_KEY", "")).strip(),
+        "sim_secret_key": str(_SHIOAJI_CFG.get("sim_secret_key") or os.getenv("SHIOAJI_SIM_SECRET_KEY", "")).strip(),
+        "api_key": str(_SHIOAJI_CFG.get("api_key") or os.getenv("SHIOAJI_API_KEY", "")).strip(),
+        "secret_key": str(_SHIOAJI_CFG.get("secret_key") or os.getenv("SHIOAJI_SECRET_KEY", "")).strip(),
+        "http_url": str(_SHIOAJI_CFG.get("http_url") or "http://127.0.0.1:8080").strip(),
+        "ca_path": str(_SHIOAJI_CFG.get("ca_path") or os.getenv("SHIOAJI_CA_PATH", "")).strip(),
+        "ca_person_id": str(_SHIOAJI_CFG.get("ca_person_id") or os.getenv("SHIOAJI_CA_PERSON_ID", "")).strip(),
+        "simulation": bool(_SHIOAJI_CFG.get("simulation", True)),
+        "updated_at": str(row["updated_at"] or "") if row else "",
+    }
+
+
+try:
+    _load_shioaji_local_vault()
+except Exception:
+    pass
+
+
 @app.post("/api/v1/shioaji/configure")
 async def shioaji_configure(req: ShioajiConfigRequest):
     if req.sim_api_key.strip():
@@ -5038,8 +5131,42 @@ async def shioaji_configure(req: ShioajiConfigRequest):
     if req.http_url.strip():
         _SHIOAJI_CFG["http_url"] = req.http_url.strip().rstrip("/")
     _SHIOAJI_CFG["simulation"] = bool(req.simulation)
+    try:
+        _save_shioaji_local_vault()
+    except Exception:
+        pass
     _SHIOAJI_MGR.reset("reconfigured")
     return await shioaji_status()
+
+
+@app.get("/api/v1/shioaji/local-vault")
+async def shioaji_local_vault_get(request: Request):
+    """v3.47.0: Return locally saved Shioaji SIM/LIVE credentials for auto-fill on sync/login (localhost or valid TOTP session)."""
+    client_host = request.client.host if request.client else ""
+    is_local = client_host in ("127.0.0.1", "::1", "localhost")
+    totp_sess = str(request.headers.get("X-Totp-Session") or "").strip()
+    sess_ok = False
+    if totp_sess:
+        try:
+            _ensure_totp_and_scheduler_tables()
+            conn = sqlite3.connect(DB_PATH)
+            row = conn.execute("SELECT 1 FROM totp_devices WHERE session_token = ? LIMIT 1", (totp_sess,)).fetchone()
+            conn.close()
+            sess_ok = bool(row)
+        except Exception:
+            sess_ok = False
+    if not (is_local or sess_ok):
+        raise HTTPException(status_code=403, detail="僅限本機連線或通過 Google Authenticator 驗證之裝置讀取本機金鑰")
+    creds = _load_shioaji_local_vault()
+    return JSONResponse(
+        {
+            "ok": True,
+            "has_sim": bool(creds["sim_api_key"] and creds["sim_secret_key"]),
+            "has_live": bool(creds["api_key"] and creds["secret_key"]),
+            "credentials": creds,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.post("/api/v1/shioaji/reconnect")
@@ -5263,6 +5390,10 @@ async def shioaji_clear_tokens(req: ShioajiClearRequest):
         _SHIOAJI_CFG["simulation"] = True
         os.environ.pop("SHIOAJI_API_KEY", None)
         os.environ.pop("SHIOAJI_SECRET_KEY", None)
+    try:
+        _save_shioaji_local_vault()
+    except Exception:
+        pass
     _SHIOAJI_MGR.reset("tokens_cleared")
     st = await shioaji_status()
     st["cleared_scope"] = scope
@@ -9239,12 +9370,13 @@ async def api_totp_verify(request: Request):
         conn.close()
 
     sj = _get_backend_shioaji_profile()
+    sj_creds = _load_shioaji_local_vault()
     cloud = _get_latest_cloud_backup_snapshot()
     _log_auth_sched_event("TOTP_VERIFY_OK", "OK", f"裝置 {row['device_id']} Google Authenticator 認證通過", row["device_id"])
     _log_auth_sched_event(
         "SHIOAJI_AUTO_APPLY",
         "OK" if sj["configured"] else "INFO",
-        f"登入後自動套用後台永豐 API（狀態：{'已就緒' if sj['configured'] else '未設定金鑰，暫用 TWSE MIS'}）",
+        f"登入後自動套用後台永豐 API（SIM={'有' if (sj_creds.get('sim_api_key') and sj_creds.get('sim_secret_key')) else '無'} · LIVE={'有' if (sj_creds.get('api_key') and sj_creds.get('secret_key')) else '無'}）",
         row["device_id"],
     )
     if cloud:
@@ -9265,10 +9397,23 @@ async def api_totp_verify(request: Request):
             "session_token": sess_tok,
             "verified_at": now_s,
             "shioaji": sj,
+            "shioaji_credentials": sj_creds,
             "cloud_backup": cloud,
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.post("/api/v1/auth/totp/audit-log")
+async def api_totp_audit_log(request: Request):
+    """v3.47.0: Allow authenticated frontend flows (e.g., Remote Shared Account auto-pull & API key auto-fill) to append SQLite audit logs."""
+    body = await request.json()
+    event_type = re.sub(r"[^A-Za-z0-9_]", "", str(body.get("event_type") or "CLIENT_SYNC"))[:40]
+    status = re.sub(r"[^A-Za-z0-9_]", "", str(body.get("status") or "OK"))[:16]
+    detail = str(body.get("detail") or "")[:300]
+    device_id = re.sub(r"[^A-Za-z0-9_\-.]", "", str(body.get("device_id") or ""))[:48]
+    _log_auth_sched_event(event_type, status, detail, device_id)
+    return {"ok": True}
 
 
 async def _execute_tw_wakeup_cycle(trigger_source: str = "AUTO_0830") -> dict[str, Any]:

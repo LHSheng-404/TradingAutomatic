@@ -51,7 +51,9 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             authenticate: (reason) => callNative('authenticate', { reason: reason || '驗證身分以解鎖 SHL TW 本機沙盒保險箱' }),
             keychainSet: (key, value) => callNative('keychainSet', { key, value }),
             keychainGet: (key) => callNative('keychainGet', { key }),
-            keychainDelete: (key) => callNative('keychainDelete', { key })
+            keychainDelete: (key) => callNative('keychainDelete', { key }),
+            nativeStorageSave: (key, value) => callNative('nativeStorageSave', { key, value }),
+            nativeStorageLoad: (key) => callNative('nativeStorageLoad', { key })
           };
         })();
         """
@@ -254,9 +256,56 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
             let status = keychainDelete(account: key)
             resolveJS(id: reqId, payload: ["ok": status == errSecSuccess || status == errSecItemNotFound])
 
+        case "nativeStorageSave":
+            guard let key = params["key"] as? String,
+                  let value = params["value"] as? String else {
+                resolveJS(id: reqId, payload: ["ok": false, "error": "invalid_params"])
+                return
+            }
+            let ok = writeNativeStorage(key: key, value: value)
+            resolveJS(id: reqId, payload: ["ok": ok])
+
+        case "nativeStorageLoad":
+            guard let key = params["key"] as? String else {
+                resolveJS(id: reqId, payload: ["ok": false, "error": "invalid_params"])
+                return
+            }
+            if let val = readNativeStorage(key: key) {
+                resolveJS(id: reqId, payload: ["ok": true, "value": val])
+            } else {
+                resolveJS(id: reqId, payload: ["ok": false, "notFound": true])
+            }
+
         default:
             resolveJS(id: reqId, payload: ["ok": false, "error": "unknown_action"])
         }
+    }
+
+    private func nativeStorageFileURL(key: String) -> URL? {
+        let safeKey = key.replacingOccurrences(of: "[^A-Za-z0-9_\\-\\.]", with: "_", options: .regularExpression)
+        guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let dir = appSupport.appendingPathComponent("SHL_TW_Persist", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("\(safeKey).json")
+    }
+
+    private func writeNativeStorage(key: String, value: String) -> Bool {
+        guard let url = nativeStorageFileURL(key: key),
+              let data = value.data(using: .utf8) else { return false }
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func readNativeStorage(key: String) -> String? {
+        guard let url = nativeStorageFileURL(key: key),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     private func resolveJS(id: String, payload: [String: Any]) {

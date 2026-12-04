@@ -130,29 +130,55 @@ jobs:
       - name: Generate Xcode Project & Build Native iOS App (.ipa)
         working-directory: mobile/ios
         shell: bash
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
         run: |
           VERSION="${{ inputs.version || github.ref_name }}"
           xcodegen generate
-          xcodebuild \
-            -project SynapseTW.xcodeproj \
-            -scheme SynapseTW \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
-          mkdir -p build/ipa/Payload
-          cp -R build/DerivedData/Build/Products/Release-iphoneos/SynapseTW.app build/ipa/Payload/
           mkdir -p ../../dist
-          (cd build/ipa && zip -qr "../../../../dist/SYNAPSE-TW-${VERSION}-ios-unsigned.ipa" Payload)
-          ls -lh "../../dist/SYNAPSE-TW-${VERSION}-ios-unsigned.ipa"
+          if [ -n "$IOS_P12_BASE64" ] && [ -n "$IOS_PROVISION_PROFILE_BASE64" ]; then
+            echo "🔐 Apple Developer signing secrets detected — building signed iOS IPA..."
+            CERT_PATH="$RUNNER_TEMP/ios_cert.p12"
+            PP_PATH="$RUNNER_TEMP/ios_profile.mobileprovision"
+            KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+            KEYCHAIN_PASS="shltw-ci-sign"
+            echo -n "$IOS_P12_BASE64" | base64 --decode -o "$CERT_PATH"
+            echo -n "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security import "$CERT_PATH" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security list-keychain -d user -s "$KEYCHAIN_PATH"
+            mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+            cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
+            xcodebuild -project SynapseTW.xcodeproj -scheme SynapseTW -configuration Release -sdk iphoneos -archivePath build/SynapseTW.xcarchive archive
+            mkdir -p build/ipa/Payload
+            cp -R build/SynapseTW.xcarchive/Products/Applications/SynapseTW.app build/ipa/Payload/
+            (cd build/ipa && zip -qr "../../../../dist/SYNAPSE-TW-${VERSION}-ios-signed.ipa" Payload)
+            ls -lh "../../dist/SYNAPSE-TW-${VERSION}-ios-signed.ipa"
+          else
+            xcodebuild \
+              -project SynapseTW.xcodeproj \
+              -scheme SynapseTW \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath build/DerivedData \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+            mkdir -p build/ipa/Payload
+            cp -R build/DerivedData/Build/Products/Release-iphoneos/SynapseTW.app build/ipa/Payload/
+            (cd build/ipa && zip -qr "../../../../dist/SYNAPSE-TW-${VERSION}-ios-unsigned.ipa" Payload)
+            ls -lh "../../dist/SYNAPSE-TW-${VERSION}-ios-unsigned.ipa"
+          fi
 
       - name: Upload iOS IPA to Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/v')
         with:
           files: |
-            dist/SYNAPSE-TW-*-ios-unsigned.ipa
+            dist/SYNAPSE-TW-*-ios-*.ipa

@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.46.0 · 版本說明
+              v3.47.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.46.0 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.47.0 · guard</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -7252,7 +7252,15 @@
         if (typeof saved.ext.liveActivityEnabled === 'boolean') state.ext.liveActivityEnabled = saved.ext.liveActivityEnabled;
         if (typeof saved.ext.liveActivityHoldings === 'boolean') state.ext.liveActivityHoldings = saved.ext.liveActivityHoldings;
         if (Array.isArray(saved.ext.signalHistory)) state.ext.signalHistory = saved.ext.signalHistory.slice(0, 100);
-        if (saved.ext.shioaji && typeof saved.ext.shioaji === 'object') state.ext.shioaji = Object.assign({ simApiKey: '', simSecretKey: '', apiKey: '', secretKey: '', httpUrl: 'http://127.0.0.1:8080', simulation: true }, saved.ext.shioaji);
+        if (saved.ext.shioaji && typeof saved.ext.shioaji === 'object') {
+          const prevSj = state.ext.shioaji || {};
+          const nextSj = Object.assign({ simApiKey: '', simSecretKey: '', apiKey: '', secretKey: '', httpUrl: 'http://127.0.0.1:8080', simulation: true }, prevSj, saved.ext.shioaji);
+          if (!nextSj.simApiKey && prevSj.simApiKey) nextSj.simApiKey = prevSj.simApiKey;
+          if (!nextSj.simSecretKey && prevSj.simSecretKey) nextSj.simSecretKey = prevSj.simSecretKey;
+          if (!nextSj.apiKey && prevSj.apiKey) nextSj.apiKey = prevSj.apiKey;
+          if (!nextSj.secretKey && prevSj.secretKey) nextSj.secretKey = prevSj.secretKey;
+          state.ext.shioaji = nextSj;
+        }
         if (saved.ext.sjIndicators && typeof saved.ext.sjIndicators === 'object') state.ext.sjIndicators = Object.assign({ ema: true, ma20: true, bb: false, vwap: true, signals: true }, saved.ext.sjIndicators);
         if (saved.ext.war && typeof saved.ext.war === 'object') state.ext.war = Object.assign({}, state.ext.war || {}, saved.ext.war);
         if (saved.ext.warTrend && typeof saved.ext.warTrend === 'object') state.ext.warTrend = saved.ext.warTrend;
@@ -7295,6 +7303,93 @@
       }
     }
 
+    // v3.47.0: Unified Shioaji SIM/LIVE API Key auto-fill (DOM + state + local backend vault + iOS Keychain)
+    async function shlSyncShioajiDomAndBackend(incoming = null, opts = {}) {
+      if (!state.ext.shioaji) state.ext.shioaji = { simApiKey: '', simSecretKey: '', apiKey: '', secretKey: '', httpUrl: 'http://127.0.0.1:8080', simulation: true };
+      const sj = state.ext.shioaji;
+      if (incoming && typeof incoming === 'object') {
+        const simAk = String(incoming.sim_api_key ?? incoming.simApiKey ?? '').trim();
+        const simSk = String(incoming.sim_secret_key ?? incoming.simSecretKey ?? '').trim();
+        const liveAk = String(incoming.api_key ?? incoming.apiKey ?? '').trim();
+        const liveSk = String(incoming.secret_key ?? incoming.secretKey ?? '').trim();
+        const hUrl = String(incoming.http_url ?? incoming.httpUrl ?? '').trim();
+        if (simAk) sj.simApiKey = simAk;
+        if (simSk) sj.simSecretKey = simSk;
+        if (liveAk) sj.apiKey = liveAk;
+        if (liveSk) sj.secretKey = liveSk;
+        if (hUrl) sj.httpUrl = hUrl;
+      }
+      if (opts.checkLocalVault) {
+        if (window.__SHL_IOS_BRIDGE__?.keychainGet) {
+          try {
+            const kr = await window.__SHL_IOS_BRIDGE__.keychainGet('shl_shioaji_creds_v1');
+            if (kr?.ok && kr.value) {
+              const kc = JSON.parse(kr.value);
+              if (!sj.simApiKey && kc.simApiKey) sj.simApiKey = kc.simApiKey;
+              if (!sj.simSecretKey && kc.simSecretKey) sj.simSecretKey = kc.simSecretKey;
+              if (!sj.apiKey && kc.apiKey) sj.apiKey = kc.apiKey;
+              if (!sj.secretKey && kc.secretKey) sj.secretKey = kc.secretKey;
+              if (kc.httpUrl && (!sj.httpUrl || sj.httpUrl === 'http://127.0.0.1:8080')) sj.httpUrl = kc.httpUrl;
+            }
+          } catch (_) {}
+        }
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (apiBase) {
+          try {
+            const totpSess = sessionStorage.getItem('shl_tw_totp_session') || '';
+            const hdrs = totpSess ? { 'X-Totp-Session': totpSess } : {};
+            const r = await fetch(`${apiBase}/api/v1/shioaji/local-vault`, { cache: 'no-store', headers: hdrs });
+            if (r.ok) {
+              const lv = await r.json();
+              const c = lv?.credentials || {};
+              if (!sj.simApiKey && c.sim_api_key) sj.simApiKey = c.sim_api_key;
+              if (!sj.simSecretKey && c.sim_secret_key) sj.simSecretKey = c.sim_secret_key;
+              if (!sj.apiKey && c.api_key) sj.apiKey = c.api_key;
+              if (!sj.secretKey && c.secret_key) sj.secretKey = c.secret_key;
+              if (c.http_url && (!sj.httpUrl || sj.httpUrl === 'http://127.0.0.1:8080')) sj.httpUrl = c.http_url;
+            }
+          } catch (_) {}
+        }
+      }
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+      setVal('shioajiSimApiKeyInput', sj.simApiKey);
+      setVal('shioajiSimSecretKeyInput', sj.simSecretKey);
+      setVal('shioajiApiKeyInput', sj.apiKey);
+      setVal('shioajiSecretKeyInput', sj.secretKey);
+      setVal('shioajiHttpUrlInput', sj.httpUrl || 'http://127.0.0.1:8080');
+      const hasSim = Boolean(sj.simApiKey && sj.simSecretKey);
+      const hasLive = Boolean(sj.apiKey && sj.secretKey);
+      if (state.backendHealth) {
+        if (hasSim) state.backendHealth.sim_token_configured = true;
+        if (hasLive) state.backendHealth.live_token_configured = true;
+        if (hasSim || hasLive) state.backendHealth.shioaji_configured = true;
+      }
+      if ((hasSim || hasLive) && window.__SHL_IOS_BRIDGE__?.keychainSet) {
+        window.__SHL_IOS_BRIDGE__.keychainSet('shl_shioaji_creds_v1', JSON.stringify(sj)).catch(() => {});
+      }
+      if (opts.pushToBackend !== false && (hasSim || hasLive)) {
+        const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (apiBase) {
+          try {
+            await fetch(`${apiBase}/api/v1/shioaji/configure`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sim_api_key: sj.simApiKey || '',
+                sim_secret_key: sj.simSecretKey || '',
+                api_key: sj.apiKey || '',
+                secret_key: sj.secretKey || '',
+                http_url: sj.httpUrl || 'http://127.0.0.1:8080',
+                simulation: state.envMode !== 'LIVE'
+              })
+            });
+          } catch (_) {}
+        }
+      }
+      persistState();
+      return { hasSim, hasLive, httpUrl: sj.httpUrl };
+    }
+
     function loadPersistedState() {
       // If Device Sandbox Vault is enabled, skip plaintext storage until user unlocks via Face ID / Password
       if (window.SHL_VAULT && window.SHL_VAULT.isEnabled()) {
@@ -7309,6 +7404,28 @@
           applyPersistedSnapshot(JSON.parse(raw));
         }
       } catch (e) {}
+
+      // v3.47.0: On iOS Native App, auto-hydrate from Application Support persistent file so iPhone never reloads from scratch
+      if (window.__SHL_IOS_BRIDGE__?.nativeStorageLoad) {
+        window.__SHL_IOS_BRIDGE__.nativeStorageLoad('shl_tw_state').then(res => {
+          if (res?.ok && res.value) {
+            try {
+              applyPersistedSnapshot(JSON.parse(res.value));
+              localStorage.setItem(STORAGE_KEY, res.value);
+              shlSyncShioajiDomAndBackend(null, { checkLocalVault: true, pushToBackend: true }).catch(() => {});
+              if (typeof renderAllViews === 'function') renderAllViews();
+            } catch (_) {}
+          }
+        }).catch(() => {});
+        window.__SHL_IOS_BRIDGE__.nativeStorageLoad('shl_tw_remote_acct').then(res => {
+          if (res?.ok && res.value && !localStorage.getItem('synapse_tw_remote_account_v1')) {
+            try {
+              localStorage.setItem('synapse_tw_remote_account_v1', res.value);
+              window.SHL_REMOTE_ACCOUNT?.refreshUI?.();
+            } catch (_) {}
+          }
+        }).catch(() => {});
+      }
 
       if (state.watchlist.length === 0) {
         state.watchlist = DEFAULT_WATCHLIST.map(x => ({ ...x }));
@@ -7326,7 +7443,11 @@
           window.SHL_VAULT.saveEncryptedSnapshot(snapshot);
           return;
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        const serialized = JSON.stringify(snapshot);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        if (window.__SHL_IOS_BRIDGE__?.nativeStorageSave) {
+          window.__SHL_IOS_BRIDGE__.nativeStorageSave('shl_tw_state', serialized).catch(() => {});
+        }
       } catch (e) {}
     }
 
@@ -22024,7 +22145,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         });
         document.getElementById('sjIndSearchInput')?.addEventListener('input', e => renderIndicatorPicker(e.target.value));
 
-        // v3.11.1 / v3.13.4: Separate SIM Market/Sim API Token save & live test (strictly isolated from LIVE)
+        // v3.11.1 / v3.47.0: Separate SIM Market/Sim API Token save & live test (also persisted to local vault & iOS Keychain)
         document.getElementById('btnSaveShioajiSimConfig')?.addEventListener('click', async () => {
           const apiBase = getApiBase();
           const simApiKey = (document.getElementById('shioajiSimApiKeyInput')?.value || '').trim();
@@ -22035,6 +22156,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           state.ext.shioaji.simSecretKey = simSecretKey;
           state.ext.shioaji.httpUrl = httpUrl;
           persistState();
+          if (window.__SHL_IOS_BRIDGE__?.keychainSet) {
+            window.__SHL_IOS_BRIDGE__.keychainSet('shl_shioaji_creds_v1', JSON.stringify(state.ext.shioaji)).catch(() => {});
+          }
           if (!apiBase) {
             showToast('已儲存 SIM 模擬行情設定（本機）', '啟動後端 server.py 或 shioaji server start 即可啟用永豐金秒級串流。', 'success');
             openLiveSafetyModal();
@@ -22054,13 +22178,13 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             if (r.ok) {
               const j = await r.json();
               if (state.backendHealth && simApiKey && simSecretKey) state.backendHealth.sim_token_configured = true;
-              showToast(j.ok ? 'SIM 秒級行情連線驗證完成' : 'SIM 行情提示', j.message || '已儲存 SIM 模擬行情 Token（與正式單完全隔離）。', j.ok ? 'success' : 'info');
+              showToast(j.ok ? 'SIM 秒級行情連線驗證完成' : 'SIM 行情提示', j.message || '已儲存 SIM 模擬行情 Token（已寫入本機保險箱，認證登入時自動帶入）。', j.ok ? 'success' : 'info');
             }
           } catch (e) {}
           openLiveSafetyModal();
         });
 
-        // Enhance Shioaji LIVE Token Save button (strictly LIVE only)
+        // Enhance Shioaji LIVE Token Save button (strictly LIVE only; persisted to local vault & iOS Keychain)
         document.getElementById('btnSaveShioajiConfig')?.addEventListener('click', async () => {
           const apiBase = getApiBase();
           const apiKey = (document.getElementById('shioajiApiKeyInput')?.value || '').trim();
@@ -22071,8 +22195,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           state.ext.shioaji.secretKey = secretKey;
           state.ext.shioaji.httpUrl = httpUrl;
           persistState();
+          if (window.__SHL_IOS_BRIDGE__?.keychainSet) {
+            window.__SHL_IOS_BRIDGE__.keychainSet('shl_shioaji_creds_v1', JSON.stringify(state.ext.shioaji)).catch(() => {});
+          }
           if (!apiBase || !apiKey || !secretKey) { openLiveSafetyModal(); return; }
           try {
+            await fetch(`${apiBase}/api/v1/shioaji/configure`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ api_key: apiKey, secret_key: secretKey, http_url: httpUrl, simulation: state.envMode !== 'LIVE' })
+            });
             const r = await fetch(`${apiBase}/api/v1/shioaji/test-token`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -22081,7 +22213,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             if (r.ok) {
               const j = await r.json();
               if (state.backendHealth) state.backendHealth.live_token_configured = true;
-              showToast(j.ok ? '永豐金 LIVE 正式單 Token 驗證結果' : '永豐金驗證提示', j.message || '已完成連線測試', j.ok ? 'success' : 'warn');
+              showToast(j.ok ? '永豐金 LIVE 正式單 Token 驗證結果' : '永豐金驗證提示', j.message || '已完成連線測試並寫入本機保險箱', j.ok ? 'success' : 'warn');
             }
           } catch (e) {}
           openLiveSafetyModal();
@@ -22478,7 +22610,25 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!cfg.loggedIn) { await login(); if (!readCfg().loggedIn) return; }
         const active = readCfg();
         try {
+          // v3.47.0: Capture any entered SIM/LIVE Shioaji API keys before encrypting remote snapshot
+          if (!state.ext.shioaji) state.ext.shioaji = { simApiKey: '', simSecretKey: '', apiKey: '', secretKey: '', httpUrl: 'http://127.0.0.1:8080', simulation: true };
+          const simAk = (document.getElementById('shioajiSimApiKeyInput')?.value || '').trim();
+          const simSk = (document.getElementById('shioajiSimSecretKeyInput')?.value || '').trim();
+          const liveAk = (document.getElementById('shioajiApiKeyInput')?.value || '').trim();
+          const liveSk = (document.getElementById('shioajiSecretKeyInput')?.value || '').trim();
+          const hUrl = (document.getElementById('shioajiHttpUrlInput')?.value || '').trim();
+          if (simAk) state.ext.shioaji.simApiKey = simAk;
+          if (simSk) state.ext.shioaji.simSecretKey = simSk;
+          if (liveAk) state.ext.shioaji.apiKey = liveAk;
+          if (liveSk) state.ext.shioaji.secretKey = liveSk;
+          if (hUrl) state.ext.shioaji.httpUrl = hUrl;
+          if (typeof shlSyncShioajiDomAndBackend === 'function') {
+            await shlSyncShioajiDomAndBackend(null, { checkLocalVault: true, pushToBackend: false });
+          }
           const payloadJson = await encryptSnapshot(collectPersistableSnapshot(), c.pass || active.pass);
+          if (window.__SHL_IOS_BRIDGE__?.nativeStorageSave) {
+            window.__SHL_IOS_BRIDGE__.nativeStorageSave('shl_tw_remote_acct', JSON.stringify(active)).catch(() => {});
+          }
           if (active.mode === 'gist') {
             const fname = `shl-tw-remote-${active.accountId}.enc.json`;
             const r = await androidProxyFetch(`https://api.github.com/gists/${encodeURIComponent(active.gistId)}`, {
@@ -22491,7 +22641,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             active.lastSyncAt = nowTwDateTime();
             writeCfg(active);
             refreshUI();
-            showToast('已加密上傳至遠端共享帳號', `手機端點擊「從遠端拉取同步」即可立即取得最新設定與資料！`, 'success');
+            showToast('已加密上傳至遠端共享帳號', `含永豐 API Key、自選股、策略與訂單，已安全同步至遠端！`, 'success');
             return;
           }
           const apiBase = getApiBase();
@@ -22507,16 +22657,21 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           active.lastSyncAt = j.updated_at;
           writeCfg(active);
           refreshUI();
-          showToast('已加密上傳至雲端後端帳號', `版本 rev #${j.revision} 已同步。`, 'success');
+          showToast('已加密上傳至雲端後端帳號', `版本 rev #${j.revision}（含永豐 API Key）已同步。`, 'success');
         } catch (err) {
           showToast('遠端上傳失敗', err.message, 'error');
         }
       }
 
-      async function pull() {
+      async function pull(opts = {}) {
+        const isAuto = Boolean(opts && opts.auto);
         const active = readCfg();
         const c = collectFormCreds();
-        if (!active.loggedIn) { await login(); if (!readCfg().loggedIn) return; }
+        if (!active.loggedIn) {
+          if (isAuto) return { ok: false, skipped: true, reason: 'not_logged_in' };
+          await login();
+          if (!readCfg().loggedIn) return { ok: false, reason: 'login_cancelled' };
+        }
         const cur = readCfg();
         try {
           let payloadJson = '';
@@ -22542,13 +22697,20 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             cur.revision = j.revision || cur.revision;
           }
           if (!payloadJson || JSON.parse(payloadJson).empty) {
-            showToast('遠端尚無同步資料', '請先在另一台裝置點擊「⬆️ 上傳同步至遠端」。', 'info');
-            return;
+            if (!isAuto) showToast('遠端尚無同步資料', '請先在另一台裝置點擊「⬆️ 上傳同步至遠端」。', 'info');
+            return { ok: false, empty: true, accountId: cur.accountId, mode: cur.mode };
           }
           const decrypted = await decryptSnapshot(payloadJson, c.pass || cur.pass);
           applyPersistedSnapshot(decrypted);
+          // v3.47.0: Also check local backend vault & iOS Keychain, auto-fill Shioaji SIM/LIVE API Key fields & apply to backend
+          const sjSyncRes = typeof shlSyncShioajiDomAndBackend === 'function'
+            ? await shlSyncShioajiDomAndBackend(null, { checkLocalVault: true, pushToBackend: true })
+            : { hasSim: false, hasLive: false };
           persistState();
           populateSettingsInputs();
+          if (window.__SHL_IOS_BRIDGE__?.nativeStorageSave) {
+            window.__SHL_IOS_BRIDGE__.nativeStorageSave('shl_tw_remote_acct', JSON.stringify(cur)).catch(() => {});
+          }
           // v3.11.3: Hydrate LINE / Telegram push notification bindings & direct mobile TG mode immediately after pull
           if (!getApiBase() && state.notifier.tgToken && typeof applyTelegramBindingState === 'function' && typeof buildClientTgStatePayload === 'function') {
             applyTelegramBindingState(buildClientTgStatePayload(), false);
@@ -22564,9 +22726,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           cur.lastSyncAt = nowTwDateTime();
           writeCfg(cur);
           refreshUI();
-          showToast('遠端共享帳號拉取同步成功！', '自選群組、最新報價快照、AI 金鑰、LINE／Telegram 推播資訊、策略與訂單皆已同步至本機！', 'success');
+          const keyNote = (sjSyncRes.hasSim || sjSyncRes.hasLive)
+            ? `（已自動帶入永豐 API Key：${sjSyncRes.hasSim ? 'SIM ✓ ' : ''}${sjSyncRes.hasLive ? 'LIVE ✓' : ''}）`
+            : '';
+          if (!isAuto) {
+            showToast('遠端共享帳號拉取同步成功！', `自選群組、AI 金鑰、LINE／Telegram、策略訂單皆已同步${keyNote}`, 'success');
+          }
+          return { ok: true, accountId: cur.accountId, mode: cur.mode, shioajiFilled: sjSyncRes };
         } catch (err) {
-          showToast('遠端拉取解密失敗', err.message || '請確認遠端共享密碼與另一台裝置相同。', 'error');
+          if (!isAuto) showToast('遠端拉取解密失敗', err.message || '請確認遠端共享密碼與另一台裝置相同。', 'error');
+          return { ok: false, error: err.message || 'pull_failed', accountId: cur.accountId, mode: cur.mode };
         }
       }
 
@@ -22871,8 +23040,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.46.0';
+      const CURRENT_VERSION = 'v3.47.0';
       const HISTORY = [
+        {
+          ver: 'v3.47.0',
+          items: [
+            'Google Authenticator 認證與遠端共享帳號完全綁定：6 位數認證通過後自動觸發 SHL_REMOTE_ACCOUNT.pull({ auto: true })（如 GitHub Private Gist「tradingnotify」或雲端後端），無需再手動點擊拉取，全程寫入前端與後端 SQLite 審計 Log（[REMOTE_SHARED_AUTO_PULL]）',
+            '證券 App 級永豐 API Key 自動帶入與多層持久化：後端新增 SQLite shioaji_local_vault 表與 GET /api/v1/shioaji/local-vault；儲存 SIM／LIVE 金鑰時一併寫入本機保險箱、iOS Keychain 與 E2EE 遠端加密快照；認證通過或遠端同步時自動檢查本機金鑰並自動填入 UI 與後端連線（絕不以空白覆蓋有效金鑰）',
+            'iOS 原生安裝檔（.ipa）本機持久化與安裝執行升級：LocalAssetServer.swift 新增 SO_REUSEPORT 鎖定固定 18432 埠避免換埠清資料；ViewController.swift 新增 Application Support 檔案持久化橋接（nativeStorageSave/Load）搭配 Keychain，開啟 iPhone App 即刻秒開免重載；release.yml 支援可選 Apple Developer 憑證簽署 Secrets（有設定自動輸出 ios-signed.ipa，未設定輸出 Sideload 就緒版 .ipa）'
+          ]
+        },
         {
           ver: 'v3.46.0',
           items: [
@@ -30944,6 +31121,18 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         return j;
       }
 
+      async function appendBackendAuditLog(eventType, status, detail) {
+        const base = typeof getApiBase === 'function' ? getApiBase() : '';
+        if (!base) return;
+        try {
+          await fetch(`${base}/api/v1/auth/totp/audit-log`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event_type: eventType, status, detail, device_id: getDeviceId() })
+          });
+        } catch (_) {}
+      }
+
       async function verifyAndApply(rawCode) {
         const base = typeof getApiBase === 'function' ? getApiBase() : '';
         const fb = $('totpVerifyFeedback');
@@ -30965,13 +31154,52 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         sessionStorage.setItem(SESS_KEY, j.session_token || 'verified');
         window.SHL_ACTION_LOG?.log('system', 'TOTP_VERIFY_OK', `Google Authenticator 驗證成功（${j.verified_at}）`, 'OK', '安全認證');
         applyBackendShioaji(j.shioaji);
+
+        // 1. Brokerage-App Style: Unlock & auto-fill locally saved Shioaji SIM/LIVE API Keys immediately
+        let sjFillRes = { hasSim: false, hasLive: false };
+        if (typeof shlSyncShioajiDomAndBackend === 'function') {
+          sjFillRes = await shlSyncShioajiDomAndBackend(j.shioaji_credentials || null, { checkLocalVault: true, pushToBackend: true });
+          const sjNote = (sjFillRes.hasSim || sjFillRes.hasLive)
+            ? `已自動帶入永豐 API Key（${sjFillRes.hasSim ? 'SIM ✓ ' : ''}${sjFillRes.hasLive ? 'LIVE ✓' : ''}）`
+            : '本機尚無已儲存永豐 API Key';
+          window.SHL_ACTION_LOG?.log('system', 'SHIOAJI_KEY_AUTO_FILL', sjNote, (sjFillRes.hasSim || sjFillRes.hasLive) ? 'OK' : 'INFO', '金鑰帶入');
+          await appendBackendAuditLog('SHIOAJI_KEY_AUTO_FILL', (sjFillRes.hasSim || sjFillRes.hasLive) ? 'OK' : 'INFO', sjNote);
+        }
+
+        // 2. Apply backend SQLite cloud backup snapshot if present
         const cloudLoaded = applyCloudBackupSnapshot(j.cloud_backup);
+
+        // 3. Auto-trigger Remote Shared Account pull (e.g. GitHub Private Gist "tradingnotify" or Backend Remote Account)
+        let remotePullRes = { ok: false, skipped: true };
+        if (window.SHL_REMOTE_ACCOUNT && typeof window.SHL_REMOTE_ACCOUNT.pull === 'function') {
+          remotePullRes = await window.SHL_REMOTE_ACCOUNT.pull({ auto: true });
+          if (remotePullRes && remotePullRes.ok) {
+            const msg = `Google 認證通過 → 自動從遠端共享帳號（${remotePullRes.accountId || 'remote'} · ${remotePullRes.mode || 'gist'}）拉取並套用全部資料`;
+            window.SHL_ACTION_LOG?.log('system', 'REMOTE_SHARED_AUTO_PULL', msg, 'OK', '遠端同步');
+            await appendBackendAuditLog('REMOTE_SHARED_AUTO_PULL', 'OK', msg);
+            if (remotePullRes.shioajiFilled) {
+              sjFillRes = {
+                hasSim: sjFillRes.hasSim || remotePullRes.shioajiFilled.hasSim,
+                hasLive: sjFillRes.hasLive || remotePullRes.shioajiFilled.hasLive
+              };
+            }
+          } else if (remotePullRes && !remotePullRes.skipped) {
+            const errMsg = `自動拉取遠端共享帳號提示：${remotePullRes.error || remotePullRes.reason || '尚無遠端資料'}`;
+            window.SHL_ACTION_LOG?.log('warn', 'REMOTE_SHARED_AUTO_PULL', errMsg, 'WARN', '遠端同步');
+            await appendBackendAuditLog('REMOTE_SHARED_AUTO_PULL', 'WARN', errMsg);
+          }
+        }
+
         if (fb) {
           fb.style.color = '#16A34A';
-          fb.textContent = `✅ 認證通過！已自動套用永豐 API（${j.shioaji?.configured ? 'Shioaji 就緒' : 'MIS 備援'}）＋ ${cloudLoaded ? '已自動載入雲端備份' : '雲端無歷史備份'}`;
+          const parts = [
+            `永豐 API（${sjFillRes.hasSim ? 'SIM✓' : ''}${sjFillRes.hasSim && sjFillRes.hasLive ? '/' : ''}${sjFillRes.hasLive ? 'LIVE✓' : ''}${(!sjFillRes.hasSim && !sjFillRes.hasLive) ? (j.shioaji?.configured ? '就緒' : 'MIS備援') : ''}）`,
+            remotePullRes.ok ? `已自動拉取遠端共享帳號 (${remotePullRes.accountId})` : (cloudLoaded ? '已自動載入雲端備份' : '已維持本機資料')
+          ];
+          fb.textContent = `✅ 認證通過！${parts.join(' ＋ ')}`;
         }
         await refreshStatus(false);
-        return { ok: true, shioaji: j.shioaji, cloudLoaded };
+        return { ok: true, shioaji: j.shioaji, shioajiFilled: sjFillRes, cloudLoaded, remotePull: remotePullRes };
       }
 
       function open() {

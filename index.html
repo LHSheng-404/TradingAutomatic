@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.47.0 · 版本說明
+              v3.48.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3139,7 +3139,7 @@
             <div class="tfc-step-tag"><span>STEP 4 · RISK GATE</span><span id="tfcBadge4">🛡️ 通過</span></div>
             <div class="tfc-title">硬風控＆整張複利閘門</div>
             <div id="tfcVal4" class="tfc-val mono">最低 1,000股(1張) · 0.00%</div>
-            <div id="tfcSub4" class="tfc-sub">日虧 -2% 熔斷 · 13:25 強平</div>
+            <div id="tfcSub4" class="tfc-sub">波段策略 · 日虧 -3% 熔斷 · 可跨日留倉</div>
           </button>
           <div class="tfc-arrow" aria-hidden="true">➜</div>
           <!-- STEP 5 -->
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.47.0 · guard</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.48.0 · swing</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -3789,6 +3789,7 @@
             <button class="shl-arena-btn" id="btnArenaStartAuto" type="button">▶ 啟動高頻交易 (Step2+3 連動)</button>
             <button class="shl-arena-btn" id="btnArenaScan4h1h" type="button">⚡ 立即 4H+1H/5m+1m 掃描</button>
             <button class="shl-arena-btn" id="btnArenaGrokWf" type="button">🏆 Grok Walk-Forward 優化</button>
+            <button class="shl-arena-btn" id="btnArenaDailyReview" type="button" style="background:#0F766E;color:#fff;border-color:#14B8A6;" title="每日收盤自動復盤損益，未獲利時重新檢測波段策略直到開始賺錢">📊 每日收盤復盤優化</button>
             <button class="shl-arena-btn" id="btnArenaReplayFooter" type="button">🎬 盤後重播歷史回測</button>
             <button class="shl-arena-btn" id="btnArenaShioajiDiag" type="button">🔄 永豐重連 / 同步紀錄</button>
             <button class="shl-arena-btn" id="btnArenaAuditOrders" type="button">🔍 複盤異常稽核</button>
@@ -23040,8 +23041,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.47.0';
+      const CURRENT_VERSION = 'v3.48.0';
       const HISTORY = [
+        {
+          ver: 'v3.48.0',
+          items: [
+            '交易策略全面由當沖改為「波段策略（Swing Trading）」：預設 tradingStyle="swing"、forceExit=false（取消 13:20/13:25 強制尾盤平倉，支援跨日留倉與波段證交稅 0.3% 模型），開放日K（1D）／4H／1H 級距，並保留 4 Tick 盈利保底、>10 Tick 移動出場（預設回檔 4 Tick 可改）與 SMC+OF 動量反轉優先出單',
+            '徹底移除「25 分無動能時間停損（釋放資金／回補）」判斷：多單與空單皆不再因盤整 25 分鐘而強制進出，大幅減少過於頻繁買賣與交易摩擦損耗',
+            '新增「每日收盤自動復盤與策略重新檢測優化引擎（直到開始賺錢）」：後端新增 SQLite daily_strategy_reviews 表、POST /api/v1/strategy/daily-close-review、GET /api/v1/strategy/daily-close-review/history 與台股交易日 13:35 自動排程；收盤若尚未獲利自動重跑 Grok Walk-Forward OOS 挑選正報酬波段策略家族並寫入 Log；前端 Arena 底部新增「📊 每日收盤復盤優化」一鍵執行與自動套用'
+          ]
+        },
         {
           ver: 'v3.47.0',
           items: [
@@ -23780,7 +23789,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // =========================================================================
     window.SHL_WAR = (function createWarRoom() {
       const DEF = {
-        dataMode: 'auto', indMode: 'fvg', universe: 'all', minValueM: 100, iv: '60',
+        tradingStyle: 'swing', removeTimeStop: true, dailyCloseAutoReview: true, swingMigratedV348: true,
+        dataMode: 'auto', indMode: 'fvg', universe: 'all', minValueM: 100, iv: 'D',
         slMode: 'smc', atrMult: 1.2, slPct: 4, rrr: 2.0, riskPct: 4, capital: 1000000, maxLev: 1,
         ofFilter: true, volFilter: true, volMult: 1.5, imbalance: 1.5,
         be: true, fib: true, granville: true, minHold: 2, cooldown: 1,
@@ -23788,7 +23798,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         grokFamily: 'auto', gapMaxPct: 4, dailyLossLimitPct: 3,
         boxLen: 20, squeezeMax: 3, fvgMinTicks: 1, fvgAge: 60,
         feePct: 0.1425, taxDayPct: 0.15, taxSwingPct: 0.3, shortFeePct: 0.08,
-        chartOverlay: true, autoTrade: false, forceExit: true, scanSec: 5, earlyBePct: 0.45, stops: {}, lastAuto: {}
+        chartOverlay: true, autoTrade: false, forceExit: false, scanSec: 5, earlyBePct: 0.45, stops: {}, lastAuto: {}
       };
       let timer = null;
       let lastRank = null;
@@ -23798,9 +23808,17 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         state.ext = state.ext || {};
         if (!state.ext.war || typeof state.ext.war !== 'object') state.ext.war = {};
         Object.keys(DEF).forEach(k => { if (state.ext.war[k] === undefined) state.ext.war[k] = (typeof DEF[k] === 'object' ? JSON.parse(JSON.stringify(DEF[k])) : DEF[k]); });
-        // v3.34.0: Quant trading strictly uses 4H (240) & 1H (60); auto-migrate legacy 1m/5m/15m/30m/D
-        if (!['240', '60'].includes(String(state.ext.war.iv || ''))) {
-          state.ext.war.iv = '60';
+        // v3.48.0: One-time migration from legacy day-trade defaults (forceExit: true) to Swing Trading
+        if (!state.ext.war.swingMigratedV348) {
+          state.ext.war.tradingStyle = 'swing';
+          state.ext.war.forceExit = false;
+          state.ext.war.removeTimeStop = true;
+          state.ext.war.dailyCloseAutoReview = true;
+          state.ext.war.swingMigratedV348 = true;
+        }
+        // v3.48.0: Swing trading supports Daily (D), 4H (240), and 1H (60)
+        if (!['D', '240', '60'].includes(String(state.ext.war.iv || ''))) {
+          state.ext.war.iv = 'D';
         }
         return state.ext.war;
       }
@@ -24164,7 +24182,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label>訊號模式<select id="wrIndMode"><option value="fvg">BOS + FVG 回測（Pine 預設）</option><option value="bos">僅 SMC BOS</option><option value="fvgOnly">僅 FVG 回測</option></select></label>
               <label>多50＋空50＋自選股範圍<select id="wrUniverse"><option value="all">多50＋空50＋自選股（全市場含ETF）</option><option value="stocks">多50＋空50＋自選股（僅台股個股）</option><option value="liquid">多50＋空50＋自選股（成交值≥門檻）</option><option value="bull50">僅多方前50＋自選股</option><option value="bear50">僅空方前50＋自選股</option><option value="chain">12 大產業鏈＋自選股</option></select></label>
               <label>成交值門檻(百萬)<input id="wrMinVal" type="number" min="0" step="10"></label>
-              <label>量化 K 線級距<select id="wrIv"><option value="240">4 小時 (4H)</option><option value="60">1 小時 (1H)</option></select></label>
+              <label>量化 K 線級距<select id="wrIv"><option value="D">日線 (1D 波段)</option><option value="240">4 小時 (4H 波段)</option><option value="60">1 小時 (1H)</option></select></label>
               <label>止損模式<select id="wrSlMode"><option value="smc">SMC 結構邊界</option><option value="atr">ATR 動態</option><option value="pct">固定百分比</option></select></label>
               <label>ATR 倍數<input id="wrAtr" type="number" step="0.1" min="0.3"></label>
               <label>固定止損 %<input id="wrSlPct" type="number" step="0.5" min="0.5"></label>
@@ -24186,7 +24204,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrBe">1R 保本</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrFib">Fib 0.382 移動停利</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrGran">Granville MA50 反轉出場</label>
-              <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrForce">13:25 尾盤強制出場</label>
+              <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrForce">13:25 尾盤強制出場（波段策略預設關閉）</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrOverlay">K 線圖顯示進出場／FVG</label>
               <label style="flex-direction:row;align-items:center;gap:4px;color:#b91c1c"><input type="checkbox" id="wrAuto">🤖 多50+空50+自選股自動進出場（SIM／LIVE 共用止盈止損，每 60 秒）</label>
             </div>
@@ -24851,7 +24869,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 if (nsl > st.sl) { st.sl = nsl; st.stage = st.stage || '🔒 Fib追蹤(≥4T)'; }
               }
 
-              const deadMoney = holdMs >= 25 * 60 * 1000 && Math.abs((px - st.entry) / st.entry) < 0.003;
+              // v3.48.0: 25-min no-momentum time-stop removed to prevent over-trading in Swing mode
               // v3.41.0: 5m/1m SMC BOS + Order Flow Momentum Reversal Detection
               const diagResList = (window.SHL_DIAG_NET && typeof window.SHL_DIAG_NET.getLastResults === 'function')
                 ? (window.SHL_DIAG_NET.getLastResults() || [])
@@ -24892,9 +24910,6 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 }
                 reason = inProfit ? `多單${st.stage || '4-Tick保底止贏'}` : `多單止損保護（跌破 SL ${st.sl}）`;
                 exitType = inProfit ? 'TP' : 'SL';
-              } else if (deadMoney && s.open) {
-                reason = '時間停損（25分無動能釋放資金）';
-                exitType = px >= fourTickFloor ? 'TP' : 'SL';
               } else if (c.forceExit && s.open && hmNum >= 1320) {
                 if (hmNum >= 1325 || px <= st.entry || momentumReversed) {
                   reason = hmNum >= 1325 ? '多單 13:25 尾盤強制平倉' : '多單 13:20 收盤判斷出場';
@@ -24908,7 +24923,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 await executeOrder({
                   symbol: sym, side: 'SELL', qty: exitLots, unit: '張', price: exitPx,
                   source: momentumReversed ? 'MOMENTUM_REV_EXIT_LONG' : (exitType === 'TP' ? 'QUANT_TP_LONG' : 'QUANT_SL_LONG'),
-                  dayTrade: isIntra(c.iv),
+                  dayTrade: Boolean(c.forceExit && c.tradingStyle === 'daytrade'),
                   tpSlMeta: { type: exitType, tag: tpSlTag, tp: st.tp, sl: st.sl, entryPrice: st.entry, reason, tickSize: st.tickSize, fourTickFloor }
                 });
                 if (!posOf(sym)) {
@@ -24942,11 +24957,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                   st.stage = `🚀 空單>${trailTrigTicks}T移動出場(回檔${trailPullTicks}T)`;
                 }
               } else if (extTicks >= floorTicks) {
-                const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, true) : snap(st.entry * 0.9975, sym, 'down');
+                const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, Boolean(c.forceExit)) : snap(st.entry * 0.9975, sym, 'down');
                 const floorPx = Math.min(fourTickFloor, trueBe);
                 if (floorPx < st.sl) { st.sl = floorPx; st.stage = `🛡️ ${floorTicks}-Tick保底鎖利`; }
               } else if (c.be && run >= rUnit) {
-                const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, true) : snap(st.entry * 0.9975, sym, 'down');
+                const trueBe = tk ? tk.calcNetBreakeven(st.entry, -1, sym, Boolean(c.forceExit)) : snap(st.entry * 0.9975, sym, 'down');
                 if (trueBe < st.sl) { st.sl = trueBe; st.stage = '🛡️ 真保本'; }
               }
               if (run >= rUnit * 1.5) {
@@ -24970,7 +24985,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                   || Number(smcCached.energy_score || 0) >= 25
                 )
               );
-              const deadMoney = holdMs >= 25 * 60 * 1000 && Math.abs((st.entry - px) / st.entry) < 0.003;
+              // v3.48.0: 25-min no-momentum time-stop removed for Swing mode
               if (smcBullRev && (gainTicks >= 4.0 || gainTicks <= -2.0)) {
                 reason = `⚡ 空單動量反轉優先回補（SMC:${smcCached.bos_state} OF:${smcCached.energy_score} · ${gainTicks >= 0 ? '+' : ''}${gainTicks.toFixed(1)}T）`;
                 exitType = px <= fourTickFloor ? 'TP' : 'SL';
@@ -24981,9 +24996,6 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 const inProfit = px <= fourTickFloor;
                 reason = inProfit ? `空單${st.stage || '4-Tick保底止贏'}` : `空單止損回補（突破 SL ${st.sl}）`;
                 exitType = inProfit ? 'TP' : 'SL';
-              } else if (deadMoney && s.open) {
-                reason = '空單時間停損（25分無動能回補）';
-                exitType = px <= fourTickFloor ? 'TP' : 'SL';
               } else if (c.forceExit && s.open && hmNum >= 1325) {
                 reason = '現沖空單 13:25 尾盤強制回補';
                 exitType = px <= fourTickFloor ? 'TP' : 'SL';
@@ -24995,7 +25007,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 await executeOrder({
                   symbol: sym, side: 'BUY', qty: exitLots, unit: '張', price: coverPx,
                   source: smcBullRev ? 'MOMENTUM_REV_EXIT_SHORT' : (exitType === 'TP' ? 'QUANT_TP_SHORT' : 'QUANT_SL_SHORT'),
-                  dayTrade: true,
+                  dayTrade: Boolean(c.forceExit && c.tradingStyle === 'daytrade'),
                   tpSlMeta: { type: exitType, tag: tpSlTag, tp: st.tp, sl: st.sl, entryPrice: st.entry, reason, tickSize: st.tickSize, fourTickFloor }
                 });
                 if (!posOf(sym)) {
@@ -27342,7 +27354,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const blocked = Boolean(state.killSwitch || dailyHit);
         if ($('tfcBadge4')) $('tfcBadge4').textContent = state.killSwitch ? '🛑 已熔斷' : (dailyHit ? '🛑 日虧-2%' : '🛡️ 通過');
         if ($('tfcVal4')) $('tfcVal4').textContent = `候選 ${qualCnt} 檔 · 1,000股整張 · ${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`;
-        if ($('tfcSub4')) $('tfcSub4').textContent = blocked ? '硬風控阻擋開新倉！' : `本金 $${Math.round(baseCap).toLocaleString()} · 日虧-2% / 13:25強平`;
+        if ($('tfcSub4')) $('tfcSub4').textContent = blocked ? '硬風控阻擋開新倉！' : `本金 $${Math.round(baseCap).toLocaleString()} · 波段策略 / 無 25 分時間停損`;
         setNodeClass('tfcNode4', blocked ? 'st-block' : 'st-ok');
 
         // STEP 5 strictly reflects execution & active positions from STEP 4
@@ -29254,20 +29266,25 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
         const rulesEl = $('arenaRulesList');
         if (rulesEl) {
+          const lastRev = state.ext?.dailyReview?.latest || null;
+          const revBadge = lastRev
+            ? `${lastRev.profitable ? '✅已獲利' : '🔄優化中'} · ${lastRev.chosen_family || grokFam}`
+            : '每日 13:35 自動重測直到賺錢';
           const rules = [
             ['本金', `${fmtN(cap)} TWD`],
+            ['交易模式', wc.forceExit ? '當沖模式（13:25強平）' : '波段策略（可跨日留倉）'],
             ['選股組合', '多50＋空50＋自選股（自動調整）'],
-            ['Grok 獲利策略', `${grokFam} · 2×ATR停損`],
-            ['交易方向', wc.allowShortExecution ? '多空雙向（做多＋現沖先賣）' : '僅做多'],
+            ['Grok 波段策略', `${grokFam} · 2×ATR停損`],
+            ['時間停損', '已移除 25 分無動能停損（減頻率）'],
+            ['交易方向', wc.allowShortExecution ? '多空雙向（做多＋放空皆可做）' : '僅做多'],
             ['盈利保底', `多空正獲利皆 ≥ ${flT} tick 保底`],
             ['移動出場', `>${trT} tick 啟動（回檔 ${pbT} tick · 可改）`],
             ['動量反轉', '優先出單（5m/1m SMC+OF）'],
             ['跳空防追高 / 熔斷', `跳空 ≤ ${gapMax}% · 日虧 -${dayLossMax}% 停機`],
             ['擬價 vs 對手價', '≤ 2 tick'],
-            ['單位 / 上限', '整張 1000 股（每次 1 張 · 上限 3 張）'],
-            ['不新建倉 / 強平', '13:00 禁新建倉 · 13:25 尾盤強平'],
+            ['每日收盤復盤', revBadge],
             ['永豐連線 / CORS', '實時偵測自動重連 · 預檢 24h'],
-            ['手續費 / 證交稅', `0.1425%×${disc}折 · 股0.3%/ETF0.1%`]
+            ['手續費 / 證交稅', `0.1425%×${disc}折 · 波段0.3%/ETF0.1%`]
           ];
           rulesEl.innerHTML = rules.map(r => `<div class="shl-arena-rule"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
         }
@@ -30528,7 +30545,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         renderChecksTable();
 
         if ($('arenaFootStatus')) {
-          $('arenaFootStatus').textContent = `${isLive ? 'LIVE 永豐實盤' : 'PAPER ONLY · SIM'} · 4-Tick保底＋動量反轉優先出單 · ${sessInfo.nowStr}`;
+          const rev = state.ext?.dailyReview?.latest || null;
+          const revTag = rev ? ` · 📊復盤:${rev.profitable ? '已獲利' : '優化中'}(${rev.chosen_family})` : '';
+          $('arenaFootStatus').textContent = `${isLive ? 'LIVE 永豐實盤' : 'PAPER ONLY · SIM'} · 波段策略 · 4T保底＋反轉優先${revTag} · ${sessInfo.nowStr}`;
         }
 
         const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30582,6 +30601,105 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             }
           } finally {
             if (btn) { btn.disabled = false; btn.textContent = '🏆 Grok Walk-Forward 優化'; }
+          }
+        });
+        window.SHL_DAILY_REVIEW = (function createDailyCloseReviewController() {
+          async function run(opts = {}) {
+            const triggerSource = opts.triggerSource || (opts.auto ? 'AUTO_1335_FRONTEND' : 'MANUAL_ARENA_REVIEW');
+            const wc = window.SHL_WAR?.cfg?.() || {};
+            const orders = Array.isArray(state.orders) ? state.orders : [];
+            const closedOrders = orders.filter(o => o && Number.isFinite(Number(o.realizedPnl ?? o.pnl)));
+            const realizedPnl = closedOrders.reduce((acc, o) => acc + Number(o.realizedPnl ?? o.pnl ?? 0), 0);
+            const wins = closedOrders.filter(o => Number(o.realizedPnl ?? o.pnl ?? 0) > 0).length;
+            const winRate = closedOrders.length > 0 ? (wins / closedOrders.length) * 100 : 0;
+            let unrealizedPnl = 0;
+            (state.positions || []).forEach(p => {
+              if (!p || !p.symbol || !p.shares) return;
+              const px = Number(state.quotes?.[p.symbol]?.price || p.avgPrice || p.avgCost || 0);
+              const avg = Number(p.avgPrice || p.avgCost || px);
+              if (px > 0 && avg > 0) unrealizedPnl += (px - avg) * Number(p.shares || 0);
+            });
+            const syms = (window.SHL_ARENA?.getSyncedSymbols?.() || (state.watchlist || []).map(w => w.symbol)).slice(0, 8);
+            const apiBase = (typeof getApiBase === 'function' ? getApiBase() : '') || '';
+            const payload = {
+              trigger_source: triggerSource,
+              trading_style: 'swing',
+              symbols: syms.length ? syms : ['2330', '2317', '2454', '2603', '0050'],
+              realized_pnl: Number(realizedPnl.toFixed(2)),
+              unrealized_pnl: Number(unrealizedPnl.toFixed(2)),
+              trades_count: closedOrders.length,
+              win_rate: Number(winRate.toFixed(2)),
+              capital: Number(wc.capital || 1000000),
+              current_family: String(wc.grokFamily || 'auto'),
+              force_retest: Boolean(opts.forceRetest),
+            };
+            const resp = await fetch(`${apiBase}/api/v1/strategy/daily-close-review`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const data = await resp.json();
+            if (data && data.ok) {
+              state.ext = state.ext || {};
+              state.ext.dailyReview = state.ext.dailyReview || { history: [] };
+              state.ext.dailyReview.lastDate = data.review_date;
+              state.ext.dailyReview.latest = data;
+              state.ext.dailyReview.history = [data, ...(state.ext.dailyReview.history || []).slice(0, 29)];
+              if (window.SHL_WAR && typeof window.SHL_WAR.cfg === 'function') {
+                const c = window.SHL_WAR.cfg();
+                c.tradingStyle = 'swing';
+                c.forceExit = false;
+                c.removeTimeStop = true;
+                if (data.chosen_family) {
+                  c.grokActiveFamily = data.chosen_family;
+                  c.grokFamily = data.chosen_family;
+                }
+              }
+              try { if (typeof persistState === 'function') persistState(); } catch (_) {}
+              const foot = $('arenaFootStatus');
+              if (foot) foot.textContent = `📊 ${data.summary}`;
+              if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
+            }
+            return data;
+          }
+          async function fetchHistory(limit = 20) {
+            const apiBase = (typeof getApiBase === 'function' ? getApiBase() : '') || '';
+            const resp = await fetch(`${apiBase}/api/v1/strategy/daily-close-review/history?limit=${encodeURIComponent(limit)}`, { cache: 'no-store' });
+            return await resp.json();
+          }
+          // Auto-trigger once per weekday after 13:35 Taipei time
+          setInterval(() => {
+            try {
+              const twNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
+              const wd = twNow.getDay();
+              const hhmm = twNow.getHours() * 100 + twNow.getMinutes();
+              const todayStr = `${twNow.getFullYear()}-${String(twNow.getMonth() + 1).padStart(2, '0')}-${String(twNow.getDate()).padStart(2, '0')}`;
+              const lastDate = state.ext?.dailyReview?.lastDate || '';
+              if (wd >= 1 && wd <= 5 && hhmm >= 1335 && lastDate !== todayStr) {
+                run({ auto: true }).catch(() => {});
+              }
+            } catch (_) {}
+          }, 60000);
+          return { run, fetchHistory };
+        })();
+        $('btnArenaDailyReview')?.addEventListener('click', async () => {
+          const btn = $('btnArenaDailyReview');
+          if (btn) { btn.disabled = true; btn.textContent = '⏳ 收盤復盤重測策略中…'; }
+          try {
+            const res = await window.SHL_DAILY_REVIEW.run({ triggerSource: 'MANUAL_ARENA_REVIEW', forceRetest: true });
+            if (res && res.ok) {
+              showToast(
+                res.profitable ? '✅ 收盤復盤：策略已開始獲利' : '🔄 收盤復盤：已重新檢測並切換波段策略',
+                res.action_taken || res.summary || `波段策略：${res.chosen_family}`,
+                res.profitable ? 'success' : 'info'
+              );
+            } else {
+              showToast('⚠️ 收盤復盤提示', res?.detail || '請確認後端服務是否啟動', 'warn');
+            }
+          } catch (err) {
+            showToast('⚠️ 收盤復盤連線異常', String(err?.message || err), 'warn');
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '📊 每日收盤復盤優化'; }
           }
         });
         $('btnArenaReplayFooter')?.addEventListener('click', () => {

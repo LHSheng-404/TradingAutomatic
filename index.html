@@ -2929,7 +2929,7 @@
             SHL TW
             <span class="badge badge-blue">全自動台股中控台</span>
             <button type="button" id="btnOpenChangelog" class="badge mono" style="cursor:pointer;background:#0f172a;color:#fde68a;border:1px solid #334155;font-weight:800;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;" title="點此查看當前版本號與完整歷史修改／新增紀錄清單">
-              v3.48.0 · 版本說明
+              v3.49.0 · 版本說明
             </button>
           </h1>
           <p class="brand-sub">永豐金 Shioaji Pro 即時行情 × FinMind 盤後輔助 × 六模型 AI × 多 Agent 自動買賣</p>
@@ -3594,7 +3594,7 @@
         <div class="shl-arena-hd">
           <div class="shl-arena-logo"><div><i></i><i></i></div></div>
           <div>
-            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.48.0 · swing</span></div>
+            <div class="shl-arena-ttl"><b>SHL TW</b> Quant Arena<span class="shl-arena-ver">v3.49.0 · swing/無券放空</span></div>
             <div class="shl-arena-run off" id="arenaRunState"><span class="dot"></span><span id="arenaRunText">連線中…</span></div>
             <div class="shl-arena-tag" id="arenaSourceTag">2 TICK GUARD · 報價來源同步中</div>
             <div class="shl-arena-tl" id="arenaEqSub">每一筆下單前都再看一次真實對手價 · 總權益 1,000,000 TWD</div>
@@ -3667,6 +3667,7 @@
                 <div id="arenaFuturesBar" class="mono" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 8px;margin-bottom:8px;border-radius:7px;background:rgba(30,41,59,0.85);border:1px solid #334155;font-size:10.5px;">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span id="arenaFutSessionBadge" style="padding:1px 7px;border-radius:999px;background:#172554;color:#93C5FD;border:1px solid #3B82F6;font-weight:800;font-size:10px;">⚡ 期貨近月偵測中</span>
+                    <span id="arenaTxfBiasBadge" style="padding:1px 7px;border-radius:999px;background:#1E293B;color:#E2E8F0;border:1px solid #475569;font-weight:800;font-size:10px;" title="台指期下跌時自動將今日自動交易切換為「無券放空」基準">📊 當日基準：波段多空（台指期跌→無券放空）</span>
                     <button type="button" class="shl-arena-btn" data-arena-fut="TXF" style="padding:2px 8px;font-size:10.5px;background:#0F172A;color:#F8FAFC;border-color:#475569;" title="點擊查看大台指近月即時日盤／夜盤 K 線"><b>TXF大台</b> <span id="arenaFutTXF" style="color:#94A3B8;">--</span></button>
                     <button type="button" class="shl-arena-btn" data-arena-fut="MXF" style="padding:2px 8px;font-size:10.5px;background:#0F172A;color:#F8FAFC;border-color:#475569;" title="點擊查看小台指近月即時日盤／夜盤 K 線"><b>MXF小台</b> <span id="arenaFutMXF" style="color:#94A3B8;">--</span></button>
                     <button type="button" class="shl-arena-btn" data-arena-fut="TMF" style="padding:2px 8px;font-size:10.5px;background:#0F172A;color:#F8FAFC;border-color:#475569;" title="點擊查看微台指近月即時日盤／夜盤 K 線"><b>TMF微台</b> <span id="arenaFutTMF" style="color:#94A3B8;">--</span></button>
@@ -13010,7 +13011,7 @@
     }
     window.verifyOrderPriceWithSnapshot = verifyOrderPriceWithSnapshot;
 
-    async function executeOrder({ symbol, side, qty, unit, price, orderType = 'LMT', tif = 'ROD', source = 'WEB_UI', dayTrade = null, allowShort = false, tpSlMeta = null }) {
+    async function executeOrder({ symbol, side, qty, unit, price, orderType = 'LMT', tif = 'ROD', source = 'WEB_UI', dayTrade = null, allowShort = false, nakedShort = false, tpSlMeta = null }) {
       if (state.killSwitch) {
         showToast('下單已攔截', '目前處於緊急熔斷狀態，請先解除熔斷。', 'error');
         return;
@@ -13035,16 +13036,17 @@
         return;
       }
 
-      // v3.38.0: Long-Only Default Guard (short-sell built & preserved behind allowShortExecution flag, disabled by default)
-      const shortEnabled = Boolean(window.SHL_WAR?.cfg?.()?.allowShortExecution);
-      if (allowShort && !shortEnabled) {
-        showToast('🔒 只做多模式（暫不放空）', `${meta.symbol} 空單訊號已保留記錄，目前系統鎖定只做多、不放空、不融資、不槓桿。`, 'info');
+      // v3.49.0: Support 無券放空 (allowShortExecution OR TXF-drop auto naked short)
+      const txfNakedActive = Boolean(window.SHL_TXF_BIAS?.getBias?.()?.nakedShortMode);
+      const shortEnabled = Boolean(window.SHL_WAR?.cfg?.()?.allowShortExecution || txfNakedActive || nakedShort);
+      if ((allowShort || nakedShort) && !shortEnabled) {
+        showToast('🔒 只做多模式（暫不放空）', `${meta.symbol} 空單訊號已保留記錄，目前系統鎖定只做多、不放空。`, 'info');
         window.SHL_ACTION_LOG?.log('system', 'LONG_ONLY_GUARD', `${meta.symbol} 放空訊號依只做多規則略過`, 'INFO', '交易規則');
         return;
       }
 
       const todayStr = exactTime.slice(0, 10);
-      const isDayTrade = false; // v3.38.0: Standard TW tax assumptions (Stock 0.3%, ETF 0.1%)
+      const isDayTrade = false; // Standard TW tax assumptions (Stock 0.3%, ETF 0.1%)
 
       // v3.23.0: Hard 1,000-share (1 張) integer multiple rule — never allow < 1,000 shares or odd lots
       const rawShares = unit === '張' ? Math.round(Number(qty || 0)) * 1000 : Math.round(Number(qty || 0));
@@ -13063,6 +13065,14 @@
       const existingPosForCap = (state.positions || []).find(p => p.symbol === symbol);
       const isClosingExisting = (side === 'SELL' && existingPosForCap && existingPosForCap.shares > 0 && shares <= existingPosForCap.shares)
         || (side === 'BUY' && existingPosForCap && existingPosForCap.shares < 0 && shares <= Math.abs(existingPosForCap.shares));
+      const isNakedShortEntry = Boolean(
+        side === 'SELL' && (nakedShort || allowShort) && !isClosingExisting
+      );
+      const isNakedShortCover = Boolean(
+        side === 'BUY' && existingPosForCap && existingPosForCap.shares < 0 && (existingPosForCap.nakedShort || existingPosForCap.shortLabel === '無券放空')
+      );
+      const tradeTag = isNakedShortEntry ? '無券放空' : (isNakedShortCover ? '無券放空回補' : '');
+      if (isNakedShortEntry) allowShort = true;
 
       // v3.38.0: No new entries after 13:00 (13:00 後不新建倉，13:20 判斷收盤出場)
       if (side === 'BUY' && !isClosingExisting && !allowAfterHours && hhmm >= 1300) {
@@ -13261,6 +13271,8 @@
                 pos.shares = -remShort;
                 pos.avgPrice = fillPx;
                 pos.side = 'SHORT';
+                pos.nakedShort = true;
+                pos.shortLabel = '無券放空';
                 pos.entryTime = exactTime;
               } else {
                 state.positions = state.positions.filter(p => p.symbol !== symbol);
@@ -13268,7 +13280,7 @@
             } else {
               const marginNeed = fillNotional + fee + tax;
               if (isSim && marginNeed > state.simCashTwd) {
-                showToast('現沖先賣保證金不足', `先賣 ${shares} 股需預留 ${fmtMoney(marginNeed)}，目前可用 ${fmtMoney(state.simCashTwd)}。`, 'warn');
+                showToast('無券放空保證金不足', `無券放空 ${shares} 股需預留 ${fmtMoney(marginNeed)}，目前可用 ${fmtMoney(state.simCashTwd)}。`, 'warn');
                 return false;
               }
               if (isSim) state.simCashTwd -= marginNeed;
@@ -13278,13 +13290,15 @@
                 pos.avgPrice = Number(((pos.avgPrice * prevAbs + fillNotional) / nextAbs).toFixed(2));
                 pos.shares = -nextAbs;
                 pos.side = 'SHORT';
+                pos.nakedShort = true;
+                pos.shortLabel = '無券放空';
               } else {
-                state.positions.push({ symbol: meta.symbol, name: meta.name, shares: -shares, avgPrice: fillPx, entryTime: exactTime, envMode: state.envMode, side: 'SHORT' });
+                state.positions.push({ symbol: meta.symbol, name: meta.name, shares: -shares, avgPrice: fillPx, entryTime: exactTime, envMode: state.envMode, side: 'SHORT', nakedShort: true, shortLabel: '無券放空' });
               }
             }
           } else {
             if (isSim) {
-              showToast('模擬持股不足', `${meta.symbol} ${meta.name} 目前持有 ${pos ? pos.shares : 0} 股（若要「現股當沖先賣」請勾選現股當沖）。`, 'warn');
+              showToast('模擬持股不足', `${meta.symbol} ${meta.name} 目前持有 ${pos ? pos.shares : 0} 股（若要「無券放空」請啟用多空雙向或由台指期下跌自動啟動）。`, 'warn');
               return false;
             }
           }
@@ -13319,7 +13333,7 @@
               unit,
               price,
               fee_discount: state.feeDiscount,
-              source
+              source: isNakedShortEntry ? `${source}|無券放空` : source
             })
           });
           const data = await resp.json();
@@ -13338,12 +13352,16 @@
           data.entry_avg_price = entryAvgBeforeSell;
           data.slippage_twd = 0;
           data.day_trade = isDayTrade;
+          data.naked_short = isNakedShortEntry;
+          data.naked_short_cover = isNakedShortCover;
+          data.trade_tag = tradeTag;
           data.fill_confirmed = true;
           state.ext.monthlyRebateLedger[monthKey] = (state.ext.monthlyRebateLedger[monthKey] || 0) + monthlyRebateTwd;
           state.orders.unshift(data);
           persistState();
-          triggerHandshake('CORE', 'BROKER', '#dc2626', 'ORDER', true, 48, `LIVE 委託送出 ${meta.symbol} ${meta.name} ${side} ${qty}${unit}`);
-          showToast('實盤委託已送出（永豐 API + 憑證）', `${meta.symbol} ${meta.name} ${side} ${qty}${unit} @ ${liveFillPx}（${exactTime} · 金額 ${fmtMoney(netAmount)} · 月結折讓 +${fmtMoney(monthlyRebateTwd)}）`, 'success');
+          const liveSideLbl = isNakedShortEntry ? '無券放空' : (isNakedShortCover ? '無券放空回補' : side);
+          triggerHandshake('CORE', 'BROKER', '#dc2626', isNakedShortEntry ? '無券放空' : 'ORDER', true, 48, `LIVE ${liveSideLbl}送出 ${meta.symbol} ${meta.name} ${qty}${unit}`);
+          showToast(isNakedShortEntry ? '實盤無券放空委託已送出' : '實盤委託已送出（永豐 API + 憑證）', `${meta.symbol} ${meta.name} ${liveSideLbl} ${qty}${unit} @ ${liveFillPx}（${exactTime} · 金額 ${fmtMoney(netAmount)} · 月結折讓 +${fmtMoney(monthlyRebateTwd)}）`, 'success');
         } catch (err) {
           showToast('真實下單失敗', err.message, 'error');
           return;
@@ -13354,7 +13372,7 @@
         state.ext.monthlyRebateLedger[monthKey] = (state.ext.monthlyRebateLedger[monthKey] || 0) + monthlyRebateTwd;
 
         const rec = {
-          order_id: `SIM-${meta.symbol}-${Date.now().toString().slice(-6)}`,
+          order_id: `${isNakedShortEntry ? 'SIM-NS' : 'SIM'}-${meta.symbol}-${Date.now().toString().slice(-6)}`,
           iso_time: exactTime,
           env_mode: 'SIM',
           symbol: meta.symbol,
@@ -13376,6 +13394,10 @@
           realized_pnl_twd: realizedPnlTwd,
           entry_avg_price: entryAvgBeforeSell,
           day_trade: isDayTrade,
+          naked_short: isNakedShortEntry,
+          naked_short_cover: isNakedShortCover,
+          trade_tag: tradeTag,
+          source,
           fill_confirmed: true,
           status: 'FILLED_SIM'
         };
@@ -13391,13 +13413,14 @@
             body: JSON.stringify({
               env_mode: 'SIM', symbol: meta.symbol, stock_name: meta.name,
               side, order_type: orderType, tif, qty, unit, price,
-              fee_discount: state.feeDiscount, source, allow_after_hours: allowAfterHours
+              fee_discount: state.feeDiscount, source: isNakedShortEntry ? `${source}|無券放空` : source, allow_after_hours: allowAfterHours
             })
           }).catch(() => {});
         }
 
-        triggerHandshake('CORE', 'BROKER', side === 'BUY' ? '#dc2626' : '#059669', side === 'BUY' ? 'BUY' : 'SELL', true, 18, `SIM 成交 ${meta.symbol} ${meta.name} ${side} ${qty}${unit} @${price}`);
-        showToast('模擬下單成交', `${meta.symbol} ${meta.name} ${side === 'BUY' ? '買進' : '賣出'} ${qty}${unit} @ ${fmtNum(price, 2)}`, 'success');
+        const simSideLbl = isNakedShortEntry ? '無券放空' : (isNakedShortCover ? '無券放空回補' : (side === 'BUY' ? '買進' : '賣出'));
+        triggerHandshake('CORE', 'BROKER', side === 'BUY' ? '#dc2626' : '#059669', isNakedShortEntry ? '無券放空' : (side === 'BUY' ? 'BUY' : 'SELL'), true, 18, `SIM ${simSideLbl}成交 ${meta.symbol} ${meta.name} ${qty}${unit} @${price}`);
+        showToast(isNakedShortEntry ? '模擬無券放空成交' : (isNakedShortCover ? '模擬無券放空回補成交' : '模擬下單成交'), `${meta.symbol} ${meta.name} ${simSideLbl} ${qty}${unit} @ ${fmtNum(price, 2)}`, 'success');
       }
 
       const finalFillPrice = state.envMode === 'LIVE' ? price : execPrice;
@@ -13712,7 +13735,7 @@
             const pnl = cur !== null ? Math.round((cur - p.avgPrice) * p.shares) : null;
             const pnlCls = pnl === null ? '' : (pnl >= 0 ? 'text-up' : 'text-down');
             const dirTag = isShort
-              ? '<span class="badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-size:10px;padding:1px 5px;margin-left:4px;">空單·現沖</span>'
+              ? `<span class="badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-size:10px;padding:1px 5px;margin-left:4px;font-weight:800;">${escapeHtml(p.shortLabel || '無券放空')}</span>`
               : '<span class="badge" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;font-size:10px;padding:1px 5px;margin-left:4px;">多單</span>';
             return `
               <tr>
@@ -13722,7 +13745,7 @@
                 <td class="num-right mono" style="font-weight:700;">${cur !== null ? fmtNum(cur, 2) : '待同步'}</td>
                 <td class="num-right mono ${pnlCls}" style="font-weight:800;">${pnl !== null ? (pnl >= 0 ? '+' : '') + fmtMoney(pnl) : '--'}</td>
                 <td class="num-right">
-                  <button type="button" class="btn btn-sm" data-close-pos="${escapeHtml(p.symbol)}">${isShort ? '市價回補' : '市價平倉'}</button>
+                  <button type="button" class="btn btn-sm" data-close-pos="${escapeHtml(p.symbol)}">${isShort ? '無券放空回補' : '市價平倉'}</button>
                 </td>
               </tr>
             `;
@@ -13746,8 +13769,8 @@
                 price: q.price,
                 orderType: 'MKT',
                 tif: 'IOC',
-                dayTrade: isShort ? true : null,
-                source: isShort ? 'COVER_SHORT_POSITION' : 'CLOSE_POSITION'
+                dayTrade: false,
+                source: isShort ? 'COVER_NAKED_SHORT' : 'CLOSE_POSITION'
               });
             });
           });
@@ -13766,16 +13789,24 @@
             const tax = Number(o.tax_twd || 0);
             const netAmt = Number(o.net_amount_twd || (o.side === 'BUY' ? (notional + fee) : (notional - fee - tax)));
             const isDt = Boolean(o.day_trade);
+            const isNs = Boolean(o.naked_short || o.trade_tag === '無券放空' || String(o.source || '').includes('NAKED_SHORT') || String(o.source || '').includes('無券放空'));
+            const isNsCover = Boolean(o.naked_short_cover || o.trade_tag === '無券放空回補');
+            const tagBadge = isNs
+              ? '<span class="badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;margin-left:3px;font-weight:800;">無券放空</span>'
+              : (isNsCover
+                ? '<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;margin-left:3px;font-weight:800;">無券放空回補</span>'
+                : (isDt ? '<span class="badge badge-amber" style="margin-left:3px;">當沖</span>' : '<span class="badge badge-slate" style="margin-left:3px;opacity:.75;">波段</span>'));
+            const sideText = isNs ? '無券放空' : (isNsCover ? '無券放空回補' : (o.side === 'BUY' ? '買進' : '賣出'));
             const filledTxt = o.env_mode === 'LIVE' ? '✓ 實盤真實成交' : '✓ 模擬真實價成交';
             return `
               <tr>
                 <td class="mono" style="font-size:11px;color:var(--ink-2);white-space:nowrap;">${escapeHtml(String(o.iso_time || '--'))}</td>
                 <td>
                   <span class="badge ${o.env_mode === 'LIVE' ? 'badge-up' : 'badge-blue'}">${escapeHtml(o.env_mode)}</span>
-                  ${isDt ? '<span class="badge badge-amber" style="margin-left:3px;">當沖</span>' : '<span class="badge badge-slate" style="margin-left:3px;opacity:.75;">現股</span>'}
+                  ${tagBadge}
                 </td>
                 <td><strong class="mono">${escapeHtml(o.symbol)}</strong> ${escapeHtml(o.stock_name || '')}</td>
-                <td class="mono ${o.side === 'BUY' ? 'text-up' : 'text-down'}" style="font-weight:700;white-space:nowrap;">${o.side === 'BUY' ? '買進' : '賣出'} ${o.qty}${escapeHtml(o.unit)}</td>
+                <td class="mono ${o.side === 'BUY' ? 'text-up' : 'text-down'}" style="font-weight:700;white-space:nowrap;">${sideText} ${o.qty}${escapeHtml(o.unit)}</td>
                 <td class="num-right mono" style="font-weight:700;">${fmtNum(o.price, 2)}</td>
                 <td class="num-right mono" style="font-size:11.5px;white-space:nowrap;">
                   <div style="font-weight:800;color:var(--ink-1);">${fmtMoney(netAmt)}</div>
@@ -23041,8 +23072,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     // v3.11.2 CURRENT VERSION & CHANGELOG HISTORY VIEWER (window.SHL_CHANGELOG)
     // =========================================================================
     window.SHL_CHANGELOG = (function createChangelogViewer() {
-      const CURRENT_VERSION = 'v3.48.0';
+      const CURRENT_VERSION = 'v3.49.0';
       const HISTORY = [
+        {
+          ver: 'v3.49.0',
+          items: [
+            '自動交易策略加入「無券放空」與台指期漲跌即時連動（GET /api/v1/strategy/txf-daily-bias ＋ window.SHL_TXF_BIAS）：當日偵測到台指期近月（TXF）為下跌時，自動切換為「無券放空」當日基準，抑制逆勢新建多單並優先對弱勢轉空標的執行無券放空',
+            '無券放空全程明確標註為「無券放空」：持倉列表、歷史委託紀錄、診斷矩陣、Toast 通知、推播回報與 SHL TW Quant Arena 皆以「無券放空」／「無券放空回補」清楚標示，並於 Arena 期貨列即時顯示台指期漲跌與當日無券放空基準徽章',
+            '徹底清除前後端所有殘留的「25 分無動能／時間停損」邏輯分支（包含 server.py 與 index.html 虧損診斷器），確保全系統完全不觸發 25 分無動能進出'
+          ]
+        },
         {
           ver: 'v3.48.0',
           items: [
@@ -23790,6 +23829,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
     window.SHL_WAR = (function createWarRoom() {
       const DEF = {
         tradingStyle: 'swing', removeTimeStop: true, dailyCloseAutoReview: true, swingMigratedV348: true,
+        autoNakedShortOnTxfDrop: true, nakedShortEnabled: true,
         dataMode: 'auto', indMode: 'fvg', universe: 'all', minValueM: 100, iv: 'D',
         slMode: 'smc', atrMult: 1.2, slPct: 4, rrr: 2.0, riskPct: 4, capital: 1000000, maxLev: 1,
         ofFilter: true, volFilter: true, volMult: 1.5, imbalance: 1.5,
@@ -24198,7 +24238,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <label title="單日權益回落達此 % 自動暫停新建倉（Grok 預設 3%）">日虧損熔斷 (%)<input id="wrDailyLossPct" type="number" step="0.5" min="1" max="10"></label>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12px">
-              <label style="flex-direction:row;align-items:center;gap:4px;color:#0f766e;font-weight:700"><input type="checkbox" id="wrAllowShort">⚡ 多空雙向交易（做多＋現沖先賣皆可做）</label>
+              <label style="flex-direction:row;align-items:center;gap:4px;color:#0f766e;font-weight:700"><input type="checkbox" id="wrAllowShort">⚡ 多空雙向交易（做多＋無券放空皆可做）</label>
+              <label style="flex-direction:row;align-items:center;gap:4px;color:#047857;font-weight:700"><input type="checkbox" id="wrNakedShortTxf">📉 台指期下跌自動以「無券放空」為當日基準</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrOf">大單/OF Delta 過濾</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrVol">爆量 1.5× 過濾</label>
               <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" id="wrBe">1R 保本</label>
@@ -24247,10 +24288,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         };
         [['wrDataMode', 'dataMode'], ['wrIndMode', 'indMode'], ['wrUniverse', 'universe'], ['wrIv', 'iv'], ['wrSlMode', 'slMode'], ['wrGrokFamily', 'grokFamily']].forEach(a => bindSel(a[0], a[1]));
         [['wrMinVal', 'minValueM'], ['wrAtr', 'atrMult'], ['wrSlPct', 'slPct'], ['wrRrr', 'rrr'], ['wrRisk', 'riskPct'], ['wrCap', 'capital'], ['wrLev', 'maxLev'], ['wrProfitFloorTicks', 'profitFloorTicks'], ['wrTrailTriggerTicks', 'trailTriggerTicks'], ['wrTrailPullbackTicks', 'trailPullbackTicks'], ['wrGapMaxPct', 'gapMaxPct'], ['wrDailyLossPct', 'dailyLossLimitPct']].forEach(a => bindSel(a[0], a[1], true));
-        [['wrAllowShort', 'allowShortExecution'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, key]) => {
+        [['wrAllowShort', 'allowShortExecution'], ['wrNakedShortTxf', 'autoNakedShortOnTxfDrop'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, key]) => {
           const el = $(id);
           if (!el) return;
-          el.onchange = () => { cfg()[key] = el.checked; save(); if (key === 'autoTrade') applyAuto(); if (key === 'allowShortExecution') window.SHL_ARENA?.sync?.(); if (key === 'chartOverlay' && typeof renderRawPriceChart === 'function') renderRawPriceChart(); };
+          el.onchange = () => { cfg()[key] = el.checked; save(); if (key === 'autoTrade') applyAuto(); if (key === 'allowShortExecution' || key === 'autoNakedShortOnTxfDrop') window.SHL_ARENA?.sync?.(); if (key === 'chartOverlay' && typeof renderRawPriceChart === 'function') renderRawPriceChart(); };
         });
         $('wrBtnTrend').onclick = refreshTrend; $('wrBtnRank').onclick = refreshRank; $('wrBtnWatch').onclick = () => scanWatch(false);
         $('wrBtnOne').onclick = () => analyzeOne($('wrSym').value.trim().toUpperCase());
@@ -24264,7 +24305,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         set('wrMinVal', c.minValueM); set('wrAtr', c.atrMult); set('wrSlPct', c.slPct); set('wrRrr', c.rrr); set('wrRisk', c.riskPct); set('wrCap', c.capital); set('wrLev', c.maxLev);
         set('wrProfitFloorTicks', c.profitFloorTicks ?? 4); set('wrTrailTriggerTicks', c.trailTriggerTicks ?? 10); set('wrTrailPullbackTicks', c.trailPullbackTicks ?? 4);
         set('wrGapMaxPct', c.gapMaxPct ?? 4); set('wrDailyLossPct', c.dailyLossLimitPct ?? 3);
-        [['wrAllowShort', 'allowShortExecution'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, k]) => { const el = $(id); if (el) el.checked = !!c[k]; });
+        [['wrAllowShort', 'allowShortExecution'], ['wrNakedShortTxf', 'autoNakedShortOnTxfDrop'], ['wrOf', 'ofFilter'], ['wrVol', 'volFilter'], ['wrBe', 'be'], ['wrFib', 'fib'], ['wrGran', 'granville'], ['wrForce', 'forceExit'], ['wrOverlay', 'chartOverlay'], ['wrAuto', 'autoTrade']].forEach(([id, k]) => { const el = $(id); if (el) el.checked = !!c[k]; });
         const ob = $('wrBtnOrder');
         if (ob) ob.textContent = state.envMode === 'LIVE' ? '依訊號下單（永豐實盤）' : '依訊號下單（模擬單）';
         const b = $('wrSrcBadge');
@@ -24712,10 +24753,11 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         return false;
       }
 
-      async function placeShort(sym, sig, price, tag) {
+      async function placeShort(sym, sig, price, tag, opts = {}) {
         const c = cfg();
-        // v3.38.0: 只做多、不放空（已保留完整空單邏輯，待日後開啟 allowShortExecution 時啟用）
-        if (!c.allowShortExecution) {
+        const txfBias = window.SHL_TXF_BIAS?.getBias?.() || { nakedShortMode: false };
+        const isNakedShort = Boolean(opts.nakedShort !== false || txfBias.nakedShortMode);
+        if (!c.allowShortExecution && !txfBias.nakedShortMode) {
           return false;
         }
         if (posOf(sym) || !price) return false;
@@ -24731,14 +24773,16 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         const tickVal = tk ? tk.tickSize(entryPx, sym) : tick(entryPx, sym);
         const risk = Math.max(tickVal * 3, entryPx * 0.005, Math.abs(slPx - entryPx));
         const tpPx = tk ? tk.snapDown(Math.max(0.01, entryPx - risk * c.rrr), sym) : snap(entryPx - risk * c.rrr, sym, 'down');
-        // 現股當沖先賣（空單進場）：嚴格以整張 1,000 股倍數下單，SIM 與 LIVE 共用止損止盈
+        const shortTag = txfBias.nakedShortMode ? '無券放空（台指期跌基準）' : '無券放空';
+        // 無券放空進場：嚴格以整張 1,000 股倍數下單，SIM 與 LIVE 共用止損止盈
         await executeOrder({
           symbol: sym, side: 'SELL', qty: lots, unit: '張', price: entryPx,
-          source: tag || 'MINK_PV_SHORT', dayTrade: true, allowShort: true,
-          tpSlMeta: { type: 'ENTRY', tag: '📌 已掛載TP/SL', dir: -1, entryPrice: entryPx, sl: slPx, tp: tpPx, reason: sig?.why || '自動現沖先賣' }
+          source: tag || (txfBias.nakedShortMode ? 'NAKED_SHORT_TXF_DROP' : 'NAKED_SHORT_SELL'),
+          dayTrade: false, allowShort: true, nakedShort: isNakedShort,
+          tpSlMeta: { type: 'ENTRY', tag: `📌 ${shortTag}·已掛載TP/SL`, dir: -1, entryPrice: entryPx, sl: slPx, tp: tpPx, reason: sig?.why || shortTag }
         });
         if (posOf(sym)) {
-          ensureStopForPosition(sym, entryPx, -1, slPx, tpPx, sig?.why || '自動現沖先賣');
+          ensureStopForPosition(sym, entryPx, -1, slPx, tpPx, sig?.why || shortTag);
           window.SHL_DAILY_PNL?.recordToday?.(); return true;
         }
         return false;
@@ -24750,12 +24794,12 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (!nw) { showToast('作戰室', '目前無符合分K價量或 SMC 之可下單訊號（或資金不足 1 張）', 'warn'); return; }
         const price = +oneCtx.q?.price || nw.entry;
         const ok = nw.dir < 0
-          ? await placeShort(oneCtx.sym, Object.assign({}, nw, { sl: nw.sl }), price, 'MINK_PV_MANUAL_SHORT')
+          ? await placeShort(oneCtx.sym, Object.assign({}, nw, { sl: nw.sl }), price, 'NAKED_SHORT_MANUAL', { nakedShort: true })
           : await placeLong(oneCtx.sym, Object.assign({}, nw, { sl: nw.sl }), price, 'MINK_PV_MANUAL_LONG');
         showToast(
           '作戰室',
           ok
-            ? `已依訊號${nw.dir < 0 ? '現沖先賣（空單）' : '買進（多單）'} ${oneCtx.sym} @${price}（${state.envMode === 'LIVE' ? '永豐實盤' : '模擬單'} · SL ${nw.sl}）`
+            ? `已依訊號${nw.dir < 0 ? '無券放空' : '買進（多單）'} ${oneCtx.sym} @${price}（${state.envMode === 'LIVE' ? '永豐實盤' : '模擬單'} · SL ${nw.sl}）`
             : '下單未成立（可能資金不足 1 張、冷卻中、日虧熔斷、已持有或非盤中時段）',
           ok ? 'info' : 'warn'
         );
@@ -24764,9 +24808,14 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       async function autoAct(sym, a, q, candles) {
         const c = cfg();
         if (!sessionOk()) return;
+        const txfBias = window.SHL_TXF_BIAS?.getBias?.() || { nakedShortMode: false };
         // 優先採用 SMC/FVG 訊號，無則採用分K價量順勢突破／跌破訊號（雙向皆可自動進場）
         const nw = (a.now && a.now.taken) ? a.now : evalMinuteKPriceVolume(candles, q, c);
         if (!nw) return;
+        // v3.49.0: 若當日偵測台指期為跌，則當天依照「無券放空」為基準（不逆勢開多單）
+        if (txfBias.nakedShortMode && nw.dir > 0) {
+          return;
+        }
         const key = sym + '|' + (nw.dir > 0 ? 'L' : 'S') + '|' + (candles[nw.idx]?.date || candles[nw.idx]?.time || nw.idx);
         if (c.lastAuto[sym] === key) return;
         const price = +q?.price || 0;
@@ -24777,8 +24826,9 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             showToast('🤖 量化自動順勢買入', `${sym} @${price}（${state.envMode === 'LIVE' ? '永豐實盤' : '模擬單'}）· ${nw.why}`, 'success');
           }
         } else {
-          if (await placeShort(sym, nw, price, 'MINK_PV_AUTO_SHORT')) {
-            showToast('🤖 量化自動現沖先賣（空單）', `${sym} @${price}（${state.envMode === 'LIVE' ? '永豐實盤' : '模擬單'}）· ${nw.why}`, 'info');
+          const src = txfBias.nakedShortMode ? 'NAKED_SHORT_TXF_DROP' : 'NAKED_SHORT_AUTO';
+          if (await placeShort(sym, nw, price, src, { nakedShort: true })) {
+            showToast(txfBias.nakedShortMode ? '🤖 台指期跌·自動無券放空' : '🤖 量化自動無券放空', `${sym} @${price}（無券放空 · ${state.envMode === 'LIVE' ? '永豐實盤' : '模擬單'}）· ${nw.why}`, 'info');
           }
         }
       }
@@ -26067,8 +26117,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
         if (ok) {
           r.order_executed = 1;
           r.order_id = newestOrd?.order_id || newestOrd?.id || 'EXEC_OK';
-          r.order_msg = `已實際送出${r.bestSig.dir > 0 ? '買入(多單)' : '現沖先賣(空單)'} @${fx(r.price)} · 單號 ${r.order_id}`;
-          triggerHandshake('CORE', 'BROKER', r.bestSig.dir > 0 ? '#dc2626' : '#059669', r.bestSig.dir > 0 ? 'BUY' : 'SHORT', true, 120, r.order_msg);
+          r.order_msg = `已實際送出${r.bestSig.dir > 0 ? '買入(多單)' : '無券放空(空單)'} @${fx(r.price)} · 單號 ${r.order_id}`;
+          triggerHandshake('CORE', 'BROKER', r.bestSig.dir > 0 ? '#dc2626' : '#059669', r.bestSig.dir > 0 ? 'BUY' : '無券放空', true, 120, r.order_msg);
           if (window.SHL_ARENA && typeof window.SHL_ARENA.sync === 'function') {
             try {
               window.SHL_ARENA.sync({
@@ -26076,6 +26126,8 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 symbol: r.symbol,
                 stock_name: r.stock_name,
                 side: r.bestSig.dir > 0 ? 'BUY' : 'SHORT_SELL',
+                nakedShort: r.bestSig.dir < 0,
+                tradeTag: r.bestSig.dir < 0 ? '無券放空' : '',
                 price: r.price,
                 order_id: r.order_id,
                 reason: r.final_action_label || r.primary_strat_note || 'Step 2+3 達標自動下單'
@@ -26100,7 +26152,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const dirHtml = r.direction === 'LONG'
             ? '<span style="color:#dc2626;font-weight:800;">🔴 多方</span>'
             : (r.direction === 'SHORT'
-                ? '<span style="color:#059669;font-weight:800;">🟢 空方·現沖</span>'
+                ? '<span style="color:#059669;font-weight:800;">🟢 空方·無券放空</span>'
                 : '<span style="color:#64748b;font-weight:700;">⚪ 盤整</span>');
           const passCnt = (r.strategies || []).filter(s => s.pass).length;
           const totalCnt = (r.strategies || []).length;
@@ -26109,7 +26161,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             : (r.final_action === 'BUY'
                 ? '<span class="badge" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;">▲ 達標買入</span>'
                 : (r.final_action === 'SHORT_SELL'
-                    ? '<span class="badge" style="background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;">▼ 達標現沖先賣</span>'
+                    ? '<span class="badge" style="background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;font-weight:800;">▼ 達標無券放空</span>'
                     : '<span class="badge badge-gray">⏸ 觀望</span>'));
           return `
             <tr class="diag-row ${isFoc ? 'is-focused' : ''}" data-diag-row="${esc(r.symbol)}">
@@ -26122,7 +26174,7 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               <td>${actBadge}<div style="font-size:10.5px;color:#475569;margin-top:2px;">${esc(r.order_msg || '')}</div></td>
               <td style="white-space:nowrap;">
                 <button type="button" class="btn btn-sm" data-diag-chart="${esc(r.symbol)}" style="padding:3px 7px;font-size:11px;">圖表</button>
-                ${r.bestSig && !r.order_executed ? `<button type="button" class="btn btn-sm btn-primary" data-diag-exec="${esc(r.symbol)}" style="padding:3px 7px;font-size:11px;">${r.bestSig.dir > 0 ? '買入' : '先賣'}</button>` : ''}
+                ${r.bestSig && !r.order_executed ? `<button type="button" class="btn btn-sm btn-primary" data-diag-exec="${esc(r.symbol)}" style="padding:3px 7px;font-size:11px;">${r.bestSig.dir > 0 ? '買入' : '無券放空'}</button>` : ''}
               </td>
             </tr>`;
         }).join('');
@@ -26277,19 +26329,36 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
             // v3.41.0: 5m/1m Order Flow anti-reversal filter — do NOT buy into strong bearish BOS / negative OF energy
             const smcBlocksBuy = Boolean(bestSig && bestSig.dir > 0 && smcOf && (smcOf.reversal_signal === 'BEAR_TURN' || smcOf.energy_score <= -25));
 
+            // v3.49.0: Check Taiwan Index Futures (TXF) daily bias — if TXF is down, today's baseline is 無券放空
+            const txfBias = window.SHL_TXF_BIAS?.getBias?.() || { nakedShortMode: false };
+            const txfNakedMode = Boolean(txfBias.nakedShortMode);
+            let effSig = bestSig;
+            if (txfNakedMode && (!effSig || effSig.dir > 0)) {
+              const bearReady = (direction === 'SHORT') || (chgPct <= -0.5 && smcOf && Number(smcOf.energy_score || 0) <= -15);
+              if (bearReady) {
+                effSig = { dir: -1, sl: smcOf?.swing_high_5m || px * 1.015, tp: px * 0.975, why: `台指期跌(${txfBias.txfDiff}) · 無券放空基準` };
+              }
+            }
+
             let finalAction = 'HOLD';
             let finalLabel = '觀望（4H+1H 與 5m/1m SMC+OF 尚未共振）';
             let orderMsg = '等待 4H/1H 趨勢與 5m/1m SMC BOS + Order Flow 多空能量共振';
-            if (bestSig && aiConfirms && !smcBlocksBuy) {
-              if (bestSig.dir > 0) {
+            if (txfNakedMode && bestSig && bestSig.dir > 0 && (!effSig || effSig.dir > 0)) {
+              finalAction = 'HOLD';
+              finalLabel = '📉 台指期跌（今日無券放空基準 · 略過做多）';
+              orderMsg = `台指期下跌 (${txfBias.txfDiff >= 0 ? '+' : ''}${txfBias.txfDiff})，今日以「無券放空」為基準，暫不逆勢開多單`;
+            } else if (effSig && (txfNakedMode && effSig.dir < 0 ? true : aiConfirms) && !smcBlocksBuy) {
+              if (effSig.dir > 0) {
                 finalAction = 'BUY';
                 finalLabel = `量化買入 · ${smcOf ? `OF多${smcOf.bull_energy_pct}%` : '4H+1H'}`;
                 orderMsg = autoExec ? '準備自動送出多單（含 4-Tick 保底＋動量反轉優先出單）...' : '達標待執行（開啟自動下單或點右側買入）';
                 buyCnt++;
               } else {
                 finalAction = 'SHORT_SELL';
-                finalLabel = `量化先賣 · ${smcOf ? `OF空${smcOf.bear_energy_pct}%` : '4H+1H'}`;
-                orderMsg = autoExec ? '準備自動送出現沖先賣空單（含自動 TP/SL）...' : '達標待執行（開啟自動下單或點右側先賣）';
+                finalLabel = txfNakedMode
+                  ? `📉 無券放空（台指期跌基準）· ${smcOf ? `OF空${smcOf.bear_energy_pct}%` : '4H+1H'}`
+                  : `📉 無券放空 · ${smcOf ? `OF空${smcOf.bear_energy_pct}%` : '4H+1H'}`;
+                orderMsg = autoExec ? '準備自動送出「無券放空」（含 4T 保底＋自動 TP/SL）...' : '達標待執行（開啟自動下單或點右側無券放空）';
                 shortSigCnt++;
               }
             } else if (smcBlocksBuy) {
@@ -26311,13 +26380,14 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
               direction,
               strategies,
               tradingAgents: taLocal,
-              primary_strat_note: smcOf ? smcOf.summary : (bestSig ? bestSig.why.slice(0, 32) : trend4h),
+              primary_strat_note: smcOf ? smcOf.summary : (effSig ? effSig.why.slice(0, 32) : trend4h),
               ai_score: taLocal ? taLocal.confidence : ai.score,
               ai_verdict: smcOf ? `${smcOf.bos_state} · OF${smcOf.energy_score >= 0 ? '+' : ''}${smcOf.energy_score}` : (taLocal ? `${taLocal.decision} · 4H+1H` : ai.bias),
               ai_reason: taLocal ? `${taLocal.debate?.bull_case || ''} ｜ ${smcOf ? smcOf.summary : ''}` : ((ai.tags || []).join(' / ') || '量價結構中性'),
               final_action: finalAction,
               final_action_label: finalLabel,
-              bestSig: (bestSig && aiConfirms && !smcBlocksBuy) ? bestSig : null,
+              naked_short: finalAction === 'SHORT_SELL',
+              bestSig: (finalAction !== 'HOLD' && effSig) ? effSig : null,
               order_executed: 0,
               order_id: '',
               order_msg: orderMsg,
@@ -28482,8 +28552,6 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
 
       function diagnoseLocal(entryPx, exitPx, reason, pnl) {
         const pct = entryPx > 0 ? Math.abs((exitPx - entryPx) / entryPx * 100) : 0;
-        const r = String(reason || '');
-        if (r.includes('時間停損')) return { diagnosis: `盤整無動能出場（波動 ${pct.toFixed(2)}%，虧損 ${Math.round(pnl)}元）`, fix_action: '提高量比門檻 volMult ≥ 1.4x，過濾盤整雜訊' };
         if (pct < 0.7) return { diagnosis: `止損過窄遭雜訊洗盤（幅寬 ${pct.toFixed(2)}%，虧損 ${Math.round(pnl)}元）`, fix_action: '放寬止損至 1.2×ATR 並啟用 +0.45% 極速含稅保本' };
         return { diagnosis: `逆勢假突破觸及止損（幅寬 ${pct.toFixed(2)}%，虧損 ${Math.round(pnl)}元）`, fix_action: '強化 4H 趨勢 ＋ TradingAgents 四代理共識門檻' };
       }
@@ -29270,13 +29338,15 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
           const revBadge = lastRev
             ? `${lastRev.profitable ? '✅已獲利' : '🔄優化中'} · ${lastRev.chosen_family || grokFam}`
             : '每日 13:35 自動重測直到賺錢';
+          const txfBias = window.SHL_TXF_BIAS?.getBias?.() || { nakedShortMode: false, label: '台指期跌→無券放空' };
           const rules = [
             ['本金', `${fmtN(cap)} TWD`],
-            ['交易模式', wc.forceExit ? '當沖模式（13:25強平）' : '波段策略（可跨日留倉）'],
+            ['交易模式', txfBias.nakedShortMode ? '📉 無券放空基準（台指期跌）' : (wc.forceExit ? '當沖模式（13:25強平）' : '波段策略（可跨日留倉）')],
+            ['台指期連動', txfBias.nakedShortMode ? `跌 ${txfBias.txfDiff} (${txfBias.txfDiffPct}%) → 無券放空` : '台指期跌自動切換無券放空'],
             ['選股組合', '多50＋空50＋自選股（自動調整）'],
             ['Grok 波段策略', `${grokFam} · 2×ATR停損`],
-            ['時間停損', '已移除 25 分無動能停損（減頻率）'],
-            ['交易方向', wc.allowShortExecution ? '多空雙向（做多＋放空皆可做）' : '僅做多'],
+            ['時間停損', '已完全移除 25 分無動能策略'],
+            ['交易方向', wc.allowShortExecution ? '多空雙向（做多＋無券放空）' : '僅做多（台指期跌切無券放空）'],
             ['盈利保底', `多空正獲利皆 ≥ ${flT} tick 保底`],
             ['移動出場', `>${trT} tick 啟動（回檔 ${pbT} tick · 可改）`],
             ['動量反轉', '優先出單（5m/1m SMC+OF）'],
@@ -29400,6 +29470,89 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
       function isFuturesSym(s) {
         return ['TXF', 'TXFR1', 'MXF', 'MXFR1', 'TMF', 'TMFR1'].includes(String(s || '').trim().toUpperCase());
       }
+      window.SHL_TXF_BIAS = (function createTxfDailyBiasEngine() {
+        let stateBias = {
+          txfPrice: 0,
+          txfDiff: 0,
+          txfDiffPct: 0,
+          txfIsDown: false,
+          nakedShortMode: false,
+          dailyBias: 'SWING_BOTH',
+          tradeTag: '波段多空',
+          label: '📊 當日基準：波段多空（台指期跌→無券放空）',
+          updatedAt: ''
+        };
+        function renderBadge() {
+          const el = $('arenaTxfBiasBadge');
+          if (!el) return;
+          el.textContent = stateBias.label;
+          if (stateBias.nakedShortMode) {
+            el.style.background = '#064E3B';
+            el.style.color = '#6EE7B7';
+            el.style.borderColor = '#10B981';
+          } else {
+            el.style.background = '#1E293B';
+            el.style.color = '#E2E8F0';
+            el.style.borderColor = '#475569';
+          }
+        }
+        function updateFromQuote(q) {
+          if (!q) return stateBias;
+          const price = Number(q.price || 0);
+          const diff = Number(q.diff ?? q.txf_diff ?? 0);
+          const diffPct = Number(q.diff_pct ?? q.changePct ?? q.txf_diff_pct ?? 0);
+          const wc = window.SHL_WAR?.cfg?.() || {};
+          const autoOn = wc.autoNakedShortOnTxfDrop !== false;
+          const isDown = (diff < 0) || (diffPct < 0);
+          const nsMode = Boolean(autoOn && isDown);
+          stateBias = {
+            txfPrice: price,
+            txfDiff: Number(diff.toFixed(2)),
+            txfDiffPct: Number(diffPct.toFixed(2)),
+            txfIsDown: isDown,
+            nakedShortMode: nsMode,
+            dailyBias: nsMode ? 'NAKED_SHORT' : 'SWING_BOTH',
+            tradeTag: nsMode ? '無券放空' : '波段多空',
+            label: nsMode
+              ? `📉 台指期跌 ${diff >= 0 ? '+' : ''}${Math.round(diff)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(2)}%) → 今日基準：無券放空`
+              : (price > 0
+                ? `📈 台指期 ${diff >= 0 ? '+' : ''}${Math.round(diff)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(2)}%) → 今日基準：波段多空`
+                : '📊 當日基準：波段多空（台指期跌→無券放空）'),
+            updatedAt: nowTwDateTime()
+          };
+          renderBadge();
+          return stateBias;
+        }
+        async function refresh() {
+          const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
+          if (!apiBase) return stateBias;
+          try {
+            const r = await fetch(`${apiBase}/api/v1/strategy/txf-daily-bias`, { cache: 'no-store' });
+            if (!r.ok) return stateBias;
+            const j = await r.json();
+            if (j && j.ok) {
+              updateFromQuote({ price: j.txf_price, diff: j.txf_diff, diff_pct: j.txf_diff_pct });
+            }
+          } catch (_) {}
+          return stateBias;
+        }
+        function getBias() {
+          const wc = window.SHL_WAR?.cfg?.() || {};
+          const autoOn = wc.autoNakedShortOnTxfDrop !== false;
+          const nsMode = Boolean(autoOn && stateBias.txfIsDown);
+          return Object.assign({}, stateBias, {
+            nakedShortMode: nsMode,
+            dailyBias: nsMode ? 'NAKED_SHORT' : 'SWING_BOTH',
+            tradeTag: nsMode ? '無券放空' : '波段多空'
+          });
+        }
+        function setOverride(diff, diffPct, price = 22000) {
+          const res = updateFromQuote({ price, diff, diff_pct: diffPct });
+          if (window.SHL_ARENA?.sync) window.SHL_ARENA.sync();
+          return res;
+        }
+        return { getBias, updateFromQuote, refresh, setOverride };
+      })();
       async function refreshArenaFuturesNearMonth() {
         const apiBase = typeof getApiBase === 'function' ? getApiBase() : '';
         if (!apiBase) return;
@@ -29434,6 +29587,10 @@ plot(ema_slow, color=color.orange, title="EMA 12")`;
                 source: `${q.session_label} ${q.contract_code}`
               });
             });
+            const txfQ = j.quotes.TXF || j.quotes.MXF || j.quotes.TMF;
+            if (txfQ && window.SHL_TXF_BIAS) {
+              window.SHL_TXF_BIAS.updateFromQuote(txfQ);
+            }
           }
         } catch (_) {}
       }

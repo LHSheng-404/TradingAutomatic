@@ -545,7 +545,7 @@ def tw_now_str() -> str:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="SHL TW — 全自動台股交易系統 API",
-    version="3.48.0",
+    version="3.49.0",
 )
 
 _ALLOWED_ORIGINS_RAW = os.getenv("SHL_ALLOWED_ORIGINS", "").strip()
@@ -688,7 +688,7 @@ async def health_check():
     ca_ready = bool(ca_path and Path(ca_path).exists())
     return {
         "status": "ok",
-        "version": "3.48.0",
+        "version": "3.49.0",
         "e2ee_sync_supported": True,
         "realtime_relay_supported": True,
         "device_pairing_supported": True,
@@ -8631,11 +8631,6 @@ def _ensure_hft_tables() -> None:
 def _diagnose_loss(entry_px: float, exit_px: float, reason: str, pnl: float) -> tuple[str, str]:
     r = str(reason or "")
     pct = abs((exit_px - entry_px) / entry_px * 100.0) if entry_px > 0 else 0.0
-    if "時間停損" in r:
-        return (
-            f"盤整無動能耗時出場（波動 {pct:.2f}%，虧損 {pnl:.0f} 元）",
-            "提高量比門檻 volMult 至 ≥1.4x，濾除低量盤整假訊號",
-        )
     if pct < 0.7:
         return (
             f"止損過窄遭短線雜訊洗盤（幅寬 {pct:.2f}%，虧損 {pnl:.0f} 元）",
@@ -9875,6 +9870,55 @@ async def api_strategy_daily_close_review_history(limit: int = 20):
                 "last_review_status": _SCHEDULER_STATE.get("last_review_status", ""),
                 "last_review_summary": _SCHEDULER_STATE.get("last_review_summary", ""),
             },
+            "server_time": tw_now_str(),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/v1/strategy/txf-daily-bias")
+async def api_strategy_txf_daily_bias(session: str = "auto"):
+    """v3.49.0: Detect Taiwan Index Futures (TXF) daily up/down to set today's auto-trading baseline (TXF down -> 無券放空)."""
+    quotes_map: dict[str, Any] = {}
+    session_info: dict[str, Any] = _get_tw_futures_session_info()
+    try:
+        resp = await asyncio.wait_for(futures_nearmonth_quotes(symbols="TXF,MXF,TMF", session=session), timeout=6.0)
+        body = json.loads(resp.body.decode("utf-8")) if hasattr(resp, "body") else (resp if isinstance(resp, dict) else {})
+        quotes_map = dict(body.get("quotes") or {})
+        if body.get("session_info"):
+            session_info = body["session_info"]
+    except Exception:
+        pass
+
+    q = quotes_map.get("TXF") or quotes_map.get("MXF") or quotes_map.get("TMF") or {}
+    txf_price = float(q.get("price") or 0.0)
+    txf_diff = float(q.get("diff") or 0.0)
+    txf_diff_pct = float(q.get("diff_pct") or 0.0)
+    contract_code = str(q.get("contract_code") or "TXF")
+    txf_is_down = (txf_diff < 0.0) or (txf_diff_pct < 0.0)
+    daily_bias = "NAKED_SHORT" if txf_is_down else "SWING_BOTH"
+    label = (
+        f"📉 台指期跌 {txf_diff:+.0f} ({txf_diff_pct:+.2f}%) → 今日基準：無券放空"
+        if txf_is_down
+        else (
+            f"📈 台指期 {txf_diff:+.0f} ({txf_diff_pct:+.2f}%) → 今日基準：波段多空"
+            if txf_price > 0
+            else "⚡ 台指期報價同步中（預設波段多空 · 跌即切無券放空）"
+        )
+    )
+    return JSONResponse(
+        {
+            "ok": True,
+            "contract_code": contract_code,
+            "txf_price": txf_price,
+            "txf_diff": round(txf_diff, 2),
+            "txf_diff_pct": round(txf_diff_pct, 2),
+            "txf_is_down": txf_is_down,
+            "daily_bias": daily_bias,
+            "naked_short_active": txf_is_down,
+            "trade_tag": "無券放空" if txf_is_down else "波段多空",
+            "label": label,
+            "session_info": session_info,
             "server_time": tw_now_str(),
         },
         headers={"Cache-Control": "no-store"},
